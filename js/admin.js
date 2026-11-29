@@ -1037,9 +1037,11 @@ async function renderDeliveries() {
         ${o.ship_notes ? `<div class="small muted">Nota: ${esc(o.ship_notes)}</div>` : ''}
         <div class="row" style="gap:.4rem;margin-top:.55rem;flex-wrap:wrap">
           ${tel ? `<a class="btn sm ghost" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}
-          ${activo && puedeEscanear ? `<button class="btn sm" data-cr-scan="${o.id}">📷 Escanear bultos</button>` : ''}
-          ${o.status === 'listo' ? `<button class="btn sm primary" data-cr-go="${o.id}">🚀 Salir a ruta</button>` : ''}
-          ${activo ? `<button class="btn sm ${completo ? 'primary' : 'ghost'}" data-cr-done="${o.id}" ${completo ? '' : 'disabled title="Escaneá los bultos antes de cerrar la entrega"'}>✅ Entregado</button>` : ''}
+          ${activo && puedeEscanear
+            ? `<button class="btn sm primary" data-cr-scan="${o.id}">
+                 📷 ${o.status === 'listo' ? 'Escanear para salir a ruta' : 'Escanear entrega'}
+               </button>`
+            : ''}
         </div>
       </div>`;
     })
@@ -1069,6 +1071,7 @@ function startDeliveryScan(orderId) {
   if (!order) return;
 
   const st = order.scan_state || { required: 0, scanned: 0 };
+  const enRutaAntes = order.status === 'en_ruta';
   const label = (s) => `Escanea los bultos de ${order.code} · ${s.scanned}/${s.required}`;
 
   scanStream({
@@ -1090,6 +1093,13 @@ function startDeliveryScan(orderId) {
         if (data.complete) {
           scanFeedback(`✓ ${nombre} · completo ${data.scanned}/${data.required}`, 'hit');
           stopScan();
+          // si ya venía en ruta, este escaneo ES la entrega: abrimos el acta
+          if (enRutaAntes) {
+            setTimeout(() => { renderDeliveries(); openActa(orderId); }, 700);
+          } else {
+            toast('Bultos completos: el pedido salió a ruta');
+            setTimeout(() => renderDeliveries(), 700);
+          }
         } else {
           scanFeedback(`✓ ${nombre} · ${data.scanned}/${data.required}`, 'hit');
         }
@@ -1101,45 +1111,73 @@ function startDeliveryScan(orderId) {
 }
 
 /* ---------------- acta de entrega ---------------- */
-function openActa(orderId, btn) {
+async function openActa(orderId) {
+  const { data: d, error: eD } = await sb.rpc('ts_courier_order_detail', { p_order_id: orderId });
+  if (eD) return toast(errMessage(eD), 'err');
+
+  const yaEntregado = ['entregado'].includes(d.status);
+  const dir = d.fulfillment === 'retiro'
+    ? 'Retiro en tienda'
+    : [d.address, d.city].filter(Boolean).join(', ') || 'Sin dirección';
+
   openDrawer({
     title: 'Acta de entrega',
-    subtitle: `Pedido ${orderId} · quien recibe firma la conformidad`,
+    subtitle: `${d.code} · verificá el DUI y que el cliente firme`,
     body: `
-      <div class="field">
-        <label>Nombre de quien recibe *</label>
-        <input id="acNombre" placeholder="Nombre completo" autocomplete="off">
+      <div class="panel" style="padding:.7rem;background:rgba(0,0,0,.03);margin-bottom:.8rem">
+        <div class="small" style="margin-bottom:.35rem"><b>Datos del cliente</b></div>
+        <div class="small" style="line-height:1.55">
+          <div><b>Nombre:</b> ${esc(d.customer_name || '—')}</div>
+          <div><b>DUI:</b> <span class="mono" style="font-size:1rem">${esc(d.dui || 'no registrado')}</span></div>
+          <div><b>Entrega:</b> ${esc(dir)}</div>
+          ${d.phone ? `<div><b>WhatsApp:</b> ${esc(d.phone)}</div>` : ''}
+        </div>
       </div>
-      <div class="field">
-        <label>DUI o documento (opcional)</label>
-        <input id="acDoc" placeholder="00000000-0" inputmode="numeric" autocomplete="off">
+
+      <div class="small muted" style="margin:0 0 .7rem">
+        Compará el DUI de la persona con el de arriba. Si no coincide, no entregues.
       </div>
+
+      <div class="field">
+        <label>Productos que se entregan</label>
+        <div class="small">${(d.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div>
+      </div>
+
       <div class="field">
         <label>Foto del paquete entregado (opcional)</label>
         <input id="acFoto" type="file" accept="image/*" capture="environment">
       </div>
+
       <div class="field">
         <label>Firma del cliente *</label>
         <canvas id="acPad" width="600" height="220"
           style="width:100%;height:150px;background:#fff;border-radius:8px;touch-action:none;display:block"></canvas>
         <div class="row" style="justify-content:space-between;margin-top:.35rem">
-          <span class="small muted">Firmá con el dedo dentro del recuadro</span>
+          <span class="small muted">El cliente firma con el dedo</span>
           <button class="btn sm ghost" id="acClear" type="button">Borrar firma</button>
         </div>
       </div>
+
       <label class="row" style="align-items:center;gap:.5rem;margin-top:.8rem">
         <input type="checkbox" id="acOk" checked style="width:auto;margin:0">
         <span class="small">El cliente recibió el pedido conforme y en buen estado</span>
       </label>
+
       <div class="field" style="margin-top:.8rem">
         <label>Observaciones (opcional)</label>
         <input id="acNotes" placeholder="Ej: caja abollada, entregado a un familiar…" autocomplete="off">
       </div>
+
+      <input type="hidden" id="acNombre" value="${esc(d.customer_name || '')}">
+      <input type="hidden" id="acDoc" value="${esc(d.dui || '')}">
       <div class="msg" id="acMsg" style="margin-top:.6rem"></div>`,
-    foot: `
-      <button class="btn ghost" data-close-drawer type="button">Cancelar</button>
-      <button class="btn primary" id="acSave" type="button">Confirmar entrega</button>`,
+    foot: yaEntregado
+      ? `<button class="btn" data-close-drawer type="button">Cerrar</button>`
+      : `<button class="btn ghost" data-close-drawer type="button">Cancelar</button>
+         <button class="btn primary" id="acSave" type="button">✅ Aceptado por el cliente</button>`,
   });
+
+  if (yaEntregado) return; // acta ya firmada: solo consulta
 
   const pad = document.getElementById('acPad');
   const ctx = pad.getContext('2d');
@@ -1235,7 +1273,7 @@ function openActa(orderId, btn) {
       if (insErr) throw insErr;
 
       const { error } = await conTimeout(
-        sb.rpc('ts_courier_set_status', { p_order_id: orderId, p_status: 'entregado' }),
+        sb.rpc('ts_courier_deliver', { p_order_id: orderId }),
         15000, 'El cambio de estado');
       if (error) {
         // no dejamos actas de entregas que no se completaron
@@ -1259,25 +1297,10 @@ function openActa(orderId, btn) {
   };
 }
 
-$('#delList').addEventListener('click', async (e) => {
+$('#delList').addEventListener('click', (e) => {
+  // único camino: escanear. No hay botón de entrega directa.
   const scan = e.target.closest('[data-cr-scan]');
-  const go = e.target.closest('[data-cr-go]');
-  const done = e.target.closest('[data-cr-done]');
-
   if (scan) return startDeliveryScan(scan.dataset.crScan);
-  if (!go && !done) return;
-
-  const id = (go || done).dataset[go ? 'crGo' : 'crDone'];
-  const status = go ? 'en_ruta' : 'entregado';
-  if (done) return openActa(id, done);
-
-  const btn = (go || done);
-  btn.disabled = true;
-  const { error } = await sb.rpc('ts_courier_set_status', { p_order_id: id, p_status: status });
-  btn.disabled = false;
-  if (error) return toast(errMessage(error), 'err');
-  toast(status === 'en_ruta' ? 'Marcado en ruta' : 'Entrega confirmada');
-  renderDeliveries();
 });
 
 /* ---------------- caja / arqueo ---------------- */
