@@ -291,3 +291,8 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 @media (max-width:420px){
   #profileForm .field-row{grid-template-columns:1fr !important}
 }
+/* perfil: sin scroll en escritorio */
+#accountView{padding-top:1.1rem !important}
+#accountView .section-head{margin-bottom:.7rem !important}
+.acc-card h2{margin-bottom:.55rem}
+.acc-card .btn[type=submit]{padding:.55rem}
