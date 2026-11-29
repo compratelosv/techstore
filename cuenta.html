@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=d233cb28">
+<link rel="stylesheet" href="css/tienda.css?v=6668b103">
 </head>
 <body>
 <header data-header></header>
@@ -125,12 +125,34 @@
             </div>
           </div>
         </div>
+
+        <details class="panel acc-card danger-zone" id="dangerZone">
+          <summary>Eliminar mi cuenta</summary>
+          <p class="small muted" style="margin:.5rem 0">
+            Se borran tu nombre, teléfono, correo, DUI y el acceso a la cuenta.
+            Tus compras se conservan <b>sin tus datos personales</b>, solo como estadística.
+            Esto no se puede deshacer.
+          </p>
+          <div class="field">
+            <label for="delPass">Tu contraseña</label>
+            <input id="delPass" type="password" autocomplete="current-password">
+          </div>
+          <div class="field">
+            <label for="delReason">Motivo</label>
+            <input id="delReason" placeholder="Ej: ya no la uso">
+          </div>
+          <div class="field">
+            <label for="delConfirm">Escribe ELIMINAR para confirmar</label>
+            <input id="delConfirm" placeholder="ELIMINAR" autocomplete="off">
+          </div>
+          <button class="btn" id="delBtn" type="button" style="width:100%;border-color:#c0392b;color:#c0392b">Eliminar mi cuenta definitivamente</button>
+        </details>
       </aside>
     </div>
   </section>
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=d198f06b"></script>
+<script type="module" src="js/account.js?v=a94bb8e4"></script>
 </body>
 </html>

@@ -362,3 +362,38 @@ document.addEventListener('click', (e) => {
   if (form) form.hidden = false;
   document.getElementById('vPhone')?.focus();
 });
+
+/* ---- eliminar mi cuenta ---- */
+document.getElementById('delBtn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('delBtn');
+  const pass = document.getElementById('delPass').value;
+  const motivo = document.getElementById('delReason').value.trim();
+  const conf = document.getElementById('delConfirm').value.trim().toUpperCase();
+
+  if (!pass) return toast('Escribe tu contraseña', 'err');
+  if (motivo.length < 5) return toast('Escribe el motivo (mínimo 5 caracteres)', 'err');
+  if (conf !== 'ELIMINAR') return toast('Escribe ELIMINAR para confirmar', 'err');
+
+  if (!confirm('¿Seguro que querés eliminar tu cuenta?\n\nSe borran tus datos y no vas a poder entrar más. Tus compras quedan solo como estadística.\n\nEsto NO se puede deshacer.')) return;
+
+  btn.disabled = true; btn.textContent = 'Eliminando…';
+  try {
+    const user = await getUser();
+    if (!user) throw new Error('Tu sesión expiró. Entrá de nuevo.');
+
+    // 1) verificar contraseña de verdad
+    const { error: authErr } = await sb.auth.signInWithPassword({ email: user.email, password: pass });
+    if (authErr) throw new Error('Contraseña incorrecta: no se eliminó nada');
+
+    // 2) borrar
+    const { data, error } = await sb.rpc('ts_delete_my_account', { p_confirmacion: 'ELIMINAR', p_reason: motivo });
+    if (error) throw error;
+
+    await sb.auth.signOut().catch(() => {});
+    alert('Tu cuenta fue eliminada.\n\nSe conservaron ' + (data?.pedidos_conservados || 0) + ' compra(s) sin tus datos personales. Gracias por haber comprado en TechStore.');
+    location.href = 'index.html';
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Eliminar mi cuenta definitivamente';
+    toast(e.message || String(e), 'err');
+  }
+});
