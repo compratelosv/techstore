@@ -146,11 +146,29 @@ async function openScan() {
     feedback(msg, 'miss');
     api.toast(msg, 'err');
   }
+
+  // respaldo: si la cámara no sirve, el código se escribe a mano
+  const manual = $('#scanManual');
+  const submitManual = () => {
+    const v = (manual?.value || '').trim().toUpperCase();
+    if (!v) return;
+    manual.value = '';
+    handleScanned(v);
+  };
+  const goBtn = $('#scanManualGo');
+  if (goBtn) goBtn.onclick = submitManual;
+  if (manual) {
+    manual.onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitManual(); }
+    };
+  }
 }
 
 function closeScan() {
   scanner?.stop();
   scanner = null;
+  const mano = $('#scanManual');
+  if (mano) mano.value = '';
   $('#scanOverlay').classList.add('hidden');
   if (pendingScan) {
     const resolve = pendingScan;

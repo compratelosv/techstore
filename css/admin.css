@@ -508,3 +508,8 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
   .cal-cell{min-height:74px;padding:.25rem}
   .cal-chip{font-size:.58rem}
 }
+
+.scan-manual{position:absolute;left:0;right:0;bottom:calc(4.7rem + env(safe-area-inset-bottom,0px));padding:0 1.1rem;display:flex;gap:.45rem;z-index:4}
+.scan-manual input{flex:1;background:#ffffff1f;border:1px solid #ffffff4a;color:#fff;border-radius:9px;padding:.5rem .7rem;font-size:.9rem;text-transform:uppercase;letter-spacing:.04em}
+.scan-manual input::placeholder{color:#ffffff96;text-transform:none;letter-spacing:0}
+.scan-manual .btn{background:#ffffff29;color:#fff;border-color:#ffffff4a;white-space:nowrap}
