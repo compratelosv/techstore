@@ -86,14 +86,11 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
     if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
     return toast('El nombre no puede quedar vacío', 'err');
   }
-  const { error } = await sb
-    .from('ts_profiles')
-    .update({
-      full_name: nombre,
-      dui: document.getElementById('pDui').value.trim() || null,
-      address: document.getElementById('pAddress').value.trim() || null,
-    })
-    .eq('id', user.id);
+  const { error } = await sb.rpc('ts_update_my_profile', {
+    p_full_name: nombre,
+    p_dui: document.getElementById('pDui').value.trim() || null,
+    p_address: document.getElementById('pAddress').value.trim() || null,
+  });
   if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
   if (error) return toast(errMessage(error), 'err');
   toast('Datos actualizados');
