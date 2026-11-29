@@ -79,15 +79,25 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const user = await getUser();
   if (!user) return;
+  const btn = e.target.querySelector('button[type=submit]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+  const nombre = document.getElementById('pName').value.trim();
+  if (!nombre) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
+    return toast('El nombre no puede quedar vacío', 'err');
+  }
   const { error } = await sb
     .from('ts_profiles')
     .update({
-      full_name: document.getElementById('pName').value.trim(),
-      phone: document.getElementById('pPhone').value.trim(),
+      full_name: nombre,
+      dui: document.getElementById('pDui').value.trim() || null,
+      address: document.getElementById('pAddress').value.trim() || null,
     })
     .eq('id', user.id);
+  if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
   if (error) return toast(errMessage(error), 'err');
-  toast('Datos guardados');
+  toast('Datos actualizados');
+  await render();
 });
 
 async function renderOrders(user) {
@@ -152,7 +162,10 @@ async function render() {
   const profile = await getProfile();
   document.getElementById('whoami').textContent = user.email;
   document.getElementById('pName').value = profile?.full_name || user.user_metadata?.full_name || '';
-  document.getElementById('pPhone').value = profile?.phone || '';
+  document.getElementById('pDui').value = profile?.dui || '';
+  document.getElementById('pAddress').value = profile?.address || '';
+  document.getElementById('pPhoneView').value = profile?.phone || '(sin verificar)';
+  document.getElementById('pEmailView').value = user.email || '';
 
   const st = document.getElementById('phoneStatus');
   if (profile?.phone_verified) {

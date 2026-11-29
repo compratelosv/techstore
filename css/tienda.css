@@ -276,3 +276,15 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
   .main-nav{order:5;flex:1 1 100%;overflow-x:auto;gap:.95rem;padding-bottom:.15rem}
   .main-nav a{font-size:.85rem;white-space:nowrap}
 }
+
+/* perfil del cliente en dos columnas */
+.acc-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.95fr);gap:1rem;align-items:start}
+.acc-side{display:flex;flex-direction:column;gap:1rem}
+.acc-card{padding:1rem 1.1rem;margin:0}
+.acc-card h2{font-size:1.02rem;margin:0 0 .7rem}
+.acc-card .field{margin-bottom:.65rem}
+.acc-card input[readonly]{background:rgba(0,0,0,.03);cursor:default}
+@media (max-width:860px){
+  .acc-grid{grid-template-columns:1fr;gap:.9rem}
+  .acc-card{padding:.85rem .9rem}
+}

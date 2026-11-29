@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=f3e834fa">
+<link rel="stylesheet" href="css/tienda.css?v=45cb2c9a">
 </head>
 <body>
 <header data-header></header>
@@ -39,8 +39,8 @@
   </section>
 
   <!-- con sesión -->
-  <section id="accountView" hidden style="padding:2rem 0 3rem">
-    <div class="section-head">
+  <section id="accountView" hidden style="padding:1.6rem 0 3rem">
+    <div class="section-head" style="margin-bottom:1rem">
       <div>
         <h1 style="margin-bottom:.2rem">Mi cuenta</h1>
         <p class="muted small" id="whoami"></p>
@@ -48,47 +48,69 @@
       <button class="btn ghost" id="logoutBtn">Cerrar sesión</button>
     </div>
 
-    <h2 style="font-size:1.25rem;margin-top:2rem">Mis pedidos</h2>
-    <div id="ordersList"></div>
-    <p class="empty" id="ordersEmpty" hidden>Aún no tienes pedidos. <a href="index.html#catalogo">Ver catálogo</a></p>
-
-    <h2 style="font-size:1.25rem;margin-top:2.5rem">Mis datos</h2>
-    <form class="panel" id="profileForm" style="max-width:460px">
-      <div class="field">
-        <label for="pName">Nombre</label>
-        <input id="pName" autocomplete="name">
-      </div>
-      <div class="field">
-        <label for="pPhone">Teléfono de WhatsApp</label>
-        <input id="pPhone" inputmode="tel" autocomplete="tel" placeholder="7000 0000">
-        <span class="hint" id="phoneStatus">—</span>
-      </div>
-      <button class="btn primary" type="submit">Guardar datos</button>
-    </form>
-
-    <h2 id="whatsapp" style="font-size:1.25rem;margin-top:2rem">Verificar WhatsApp</h2>
-    <div class="panel" style="max-width:460px">
-      <p class="small muted" style="margin-top:0">
-        Necesario para comprar: por ahí te avisamos del día de entrega. Escribe tu número, pide el código y confírmalo.
-      </p>
-      <div class="field">
-        <label for="vPhone">Número (8 dígitos)</label>
-        <input id="vPhone" inputmode="tel" placeholder="7123 4567">
-      </div>
-      <button class="btn" id="vSend" type="button" style="width:100%">Enviar código</button>
-      <div id="vCodeBox" hidden style="margin-top:.8rem">
-        <div class="field">
-          <label for="vCode">Código de 6 dígitos</label>
-          <input id="vCode" inputmode="numeric" maxlength="6" placeholder="000000">
-          <span class="hint" id="vMode"></span>
+    <div class="acc-grid">
+      <div class="acc-main">
+        <div class="panel acc-card">
+          <h2>Mis pedidos</h2>
+          <div id="ordersList"></div>
+          <p class="empty" id="ordersEmpty" hidden>Aún no tienes pedidos. <a href="index.html#catalogo">Ver catálogo</a></p>
         </div>
-        <button class="btn primary" id="vConfirm" type="button" style="width:100%">Confirmar código</button>
       </div>
+
+      <aside class="acc-side">
+        <div class="panel acc-card">
+          <h2>Mis datos</h2>
+          <form id="profileForm">
+            <div class="field">
+              <label for="pName">Nombre completo</label>
+              <input id="pName" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="pDui">DUI (opcional)</label>
+              <input id="pDui" inputmode="numeric" placeholder="00000000-0">
+            </div>
+            <div class="field">
+              <label for="pAddress">Dirección de entrega (opcional)</label>
+              <input id="pAddress" placeholder="Colonia, calle, casa, ciudad">
+            </div>
+            <div class="field">
+              <label for="pPhoneView">Teléfono de WhatsApp</label>
+              <input id="pPhoneView" readonly tabindex="-1">
+              <span class="hint" id="phoneStatus">—</span>
+            </div>
+            <div class="field" style="margin-bottom:.4rem">
+              <label for="pEmailView">Correo</label>
+              <input id="pEmailView" readonly tabindex="-1">
+            </div>
+            <button class="btn primary" type="submit" style="width:100%">Guardar cambios</button>
+          </form>
+        </div>
+
+        <div class="panel acc-card" id="whatsapp">
+          <h2>Verificar WhatsApp</h2>
+          <p class="small muted" style="margin-top:0">
+            Necesario para comprar: por ahí te avisamos del día de entrega.
+          </p>
+          <div class="field">
+            <label for="vPhone">Número (8 dígitos)</label>
+            <input id="vPhone" inputmode="tel" placeholder="7123 4567">
+          </div>
+          <button class="btn" id="vSend" type="button" style="width:100%">Enviar código</button>
+          <div id="vCodeBox" hidden style="margin-top:.8rem">
+            <div class="field">
+              <label for="vCode">Código de 6 dígitos</label>
+              <input id="vCode" inputmode="numeric" maxlength="6" placeholder="000000">
+              <span class="hint" id="vMode"></span>
+            </div>
+            <button class="btn primary" id="vConfirm" type="button" style="width:100%">Confirmar código</button>
+          </div>
+        </div>
+      </aside>
     </div>
   </section>
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=704a8bb5"></script>
+<script type="module" src="js/account.js?v=3cbf2a91"></script>
 </body>
 </html>
