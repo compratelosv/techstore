@@ -1446,7 +1446,10 @@ function mostrarOpcionesCliente(hechos, order) {
       return;
     }
     const h = pendientes[idx];
-    document.getElementById('dTitle').textContent = 'El cliente debe elegir';
+    const elT = document.getElementById('dCode');
+    if (elT) elT.textContent = 'El cliente debe elegir';
+    const elM = document.getElementById('dMeta');
+    if (elM) elM.textContent = 'Mostrale la pantalla y que toque una opción';
     document.getElementById('dBody').innerHTML = `
       <div class="small muted" style="margin-bottom:.4rem">
         Producto ${idx + 1} de ${pendientes.length} · contingencia ${esc(h.folio)}
