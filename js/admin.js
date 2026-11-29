@@ -5051,7 +5051,7 @@ document.addEventListener('click', async (e) => {
   });
 
   const cl = document.getElementById('alertClose');
-  if (cl) cl.onclick = cerrarDrawer;
+  if (cl) cl.onclick = closeDrawerUI;
 
   document.querySelectorAll('[data-alert-done]').forEach((x) => {
     x.onclick = async () => {
