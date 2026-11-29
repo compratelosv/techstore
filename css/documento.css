@@ -102,3 +102,9 @@ body { background: #eef0f3; }
   .doc { box-shadow: none; border-radius: 0; max-width: 100%; padding: 0; font-size: 11pt; }
   .doc-items td, .doc-items th { font-size: 10pt; }
 }
+
+.doc-sent{
+  max-width:560px;margin:0 auto .6rem;background:#e8f5ec;color:#0f6b3f;
+  border:1px solid #b7e0c6;border-radius:9px;padding:.5rem .7rem;
+  font-size:.78rem;font-weight:600;text-align:center;
+}

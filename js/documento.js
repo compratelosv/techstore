@@ -57,8 +57,6 @@ async function cargar() {
 
   wrap.innerHTML = `
     <article class="doc">
-      ${d.is_demo ? '<div class="doc-demo">DOCUMENTO DE PRUEBA · SIN VALOR FISCAL</div>' : ''}
-
       <header class="doc-head">
         <div class="doc-brand">
           <div class="doc-logo">TS</div>
@@ -127,7 +125,6 @@ async function cargar() {
           <div class="doc-lbl">Resumen fiscal</div>
           <div class="doc-line">Operación: <b>Venta a consumidor final</b></div>
           <div class="doc-line">Condición de pago: <b>Contado</b></div>
-          <div class="doc-line">Ambiente: <b>${esc(em.env === 'produccion' ? 'Producción' : 'Pruebas')}</b></div>
         </section>`}
 
       <footer class="doc-foot">
@@ -139,11 +136,20 @@ async function cargar() {
   document.getElementById('docActions').hidden = false;
 
   document.getElementById('docPrint').onclick = () => window.print();
-  document.getElementById('docShare').onclick = () => {
-    const url = location.href;
-    const txt = `${TITULOS[tipo]} ${d.folio} — pedido ${d.order_code}. ` +
-      `Total ${money(d.total)}. Descargalo aquí: ${url}`;
-    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  document.getElementById('docShare').onclick = async (ev) => {
+    const btn = ev.currentTarget;
+    const prev = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    const { data: r, error: eW } = await sb.rpc('ts_send_document_whatsapp', {
+      p_order_id: orderId, p_kind: tipo,
+    });
+    btn.disabled = false; btn.textContent = prev;
+    if (eW) { alert('No se pudo enviar: ' + errMessage(eW)); return; }
+    alert(`Simulado: ${TITULOS[tipo]} ${r.folio}\n\nSe habría enviado al WhatsApp ${r.telefono || '(sin número)'}.\nNo se despachó ningún mensaje real.`);
+    const marca = document.createElement('div');
+    marca.className = 'doc-sent';
+    marca.textContent = `Envío simulado a ${r.telefono || 'sin número'} · ${r.folio}`;
+    wrap.prepend(marca);
   };
 }
 
