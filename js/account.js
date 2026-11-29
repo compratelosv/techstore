@@ -87,11 +87,15 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
     return toast('El nombre no puede quedar vacío', 'err');
   }
 
+  const partes = partesDireccion();
+  const direccionTexto = textoDireccion(partes) || null;
+
   const { data, error } = await sb.rpc('ts_update_my_profile', {
     p_full_name: nombre,
     p_dui: document.getElementById('pDui').value.trim() || null,
-    p_address: document.getElementById('pAddress').value.trim() || null,
+    p_address: direccionTexto,
     p_phone: document.getElementById('pPhoneEdit').value.trim() || null,
+    p_address_parts: partes,
   });
   if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
   if (error) return toast(errMessage(error), 'err');
@@ -110,6 +114,14 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
   } else {
     toast('Datos actualizados');
   }
+
+  // si vino desde el checkout, lo devolvemos a terminar la compra
+  try {
+    if (sessionStorage.getItem('ts_return') === 'checkout') {
+      sessionStorage.removeItem('ts_return');
+      setTimeout(() => { location.href = 'checkout.html'; }, 900);
+    }
+  } catch {}
 });
 
 /* ---- alternar entre ver y editar datos ---- */
@@ -210,8 +222,8 @@ async function render() {
   document.getElementById('pName').value = profile?.full_name || user.user_metadata?.full_name || '';
   document.getElementById('pDui').value = profile?.dui || '';
   document.getElementById('pPhoneEdit').value = profile?.phone || '';
-  document.getElementById('pAddress').value = profile?.address || '';
   document.getElementById('pEmailView').value = user.email || '';
+  await cargarDireccion(profile);
 
   const st = document.getElementById('phoneStatus');
   // si ya está verificado no hace falta mostrar el formulario completo
@@ -397,3 +409,86 @@ document.getElementById('delBtn')?.addEventListener('click', async () => {
     toast(e.message || String(e), 'err');
   }
 });
+
+/* ---- atajos de entrada desde el checkout ---- */
+document.addEventListener('DOMContentLoaded', () => {
+  if (location.hash === '#datos') setTimeout(abrirEdicion, 600);
+});
+if (location.hash === '#datos') setTimeout(abrirEdicion, 800);
+
+/* ---------- direccion estructurada (El Salvador) ---------- */
+let SV = null;
+
+async function cargarCatalogo() {
+  if (SV) return SV;
+  try {
+    const r = await fetch('assets/data/el-salvador.json', { cache: 'force-cache' });
+    SV = await r.json();
+  } catch { SV = {}; }
+  return SV;
+}
+
+const opt = (v) => `<option value="${esc(v)}">${esc(v)}</option>`;
+
+async function cargarDireccion(profile) {
+  const dept = document.getElementById('pDept');
+  if (!dept) return;
+  const data = await cargarCatalogo();
+
+  dept.innerHTML = '<option value="">Departamento…</option>' +
+    Object.keys(data).sort().map(opt).join('');
+
+  const parts = profile?.address_parts || {};
+  if (parts.departamento) {
+    dept.value = parts.departamento;
+    llenarMunicipios(parts.municipio);
+    if (parts.municipio) llenarDistritos(parts.distrito);
+  }
+  document.getElementById('pColonia').value = parts.colonia || '';
+  document.getElementById('pCalle').value = parts.calle || '';
+  document.getElementById('pCasa').value = parts.casa || '';
+  document.getElementById('pPoligono').value = parts.poligono || '';
+}
+
+function llenarMunicipios(sel) {
+  const dept = document.getElementById('pDept').value;
+  const mun = document.getElementById('pMun');
+  const dist = document.getElementById('pDist');
+  const data = SV || {};
+  const lista = dept && data[dept] ? Object.keys(data[dept]).sort() : [];
+  mun.innerHTML = '<option value="">Municipio…</option>' + lista.map(opt).join('');
+  if (sel) mun.value = sel;
+  dist.innerHTML = '<option value="">Distrito…</option>';
+}
+
+function llenarDistritos(sel) {
+  const dept = document.getElementById('pDept').value;
+  const mun = document.getElementById('pMun').value;
+  const dist = document.getElementById('pDist');
+  const lista = (SV?.[dept]?.[mun] || []).slice().sort();
+  dist.innerHTML = '<option value="">Distrito…</option>' + lista.map(opt).join('');
+  if (sel) dist.value = sel;
+}
+
+document.getElementById('pDept')?.addEventListener('change', () => llenarMunicipios());
+document.getElementById('pMun')?.addEventListener('change', () => llenarDistritos());
+
+function partesDireccion() {
+  const g = (id) => (document.getElementById(id)?.value || '').trim();
+  return {
+    departamento: g('pDept'), municipio: g('pMun'), distrito: g('pDist'),
+    colonia: g('pColonia'), calle: g('pCalle'), casa: g('pCasa'), poligono: g('pPoligono'),
+  };
+}
+
+function textoDireccion(p) {
+  const trozos = [];
+  if (p.casa) trozos.push('Casa ' + p.casa);
+  if (p.calle) trozos.push(p.calle);
+  if (p.colonia) trozos.push(p.colonia);
+  if (p.poligono) trozos.push(p.poligono);
+  if (p.distrito) trozos.push(p.distrito);
+  if (p.municipio) trozos.push(p.municipio);
+  if (p.departamento) trozos.push(p.departamento);
+  return trozos.filter(Boolean).join(', ');
+}

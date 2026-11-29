@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=6668b103">
+<link rel="stylesheet" href="css/tienda.css?v=5bbe2b95">
 </head>
 <body>
 <header data-header></header>
@@ -81,6 +81,7 @@
               <div class="field">
                 <label for="pDui">DUI</label>
                 <input id="pDui" inputmode="numeric" placeholder="00000000-0">
+                <span class="hint">Lo pedimos para la seguridad de la entrega: entregamos únicamente con DUI en mano. No se usa para ningún otro fin.</span>
               </div>
               <div class="field">
                 <label for="pPhoneEdit">WhatsApp</label>
@@ -88,9 +89,43 @@
               </div>
             </div>
             <p class="hint" id="phoneStatus" style="margin:-.35rem 0 .55rem">—</p>
+
+            <div class="field" style="margin-bottom:.35rem">
+              <label>Dirección</label>
+            </div>
+            <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">
+              <div class="field">
+                <label for="pDept" class="sr-lbl">Departamento</label>
+                <select id="pDept"><option value="">Departamento…</option></select>
+              </div>
+              <div class="field">
+                <label for="pMun" class="sr-lbl">Municipio</label>
+                <select id="pMun"><option value="">Municipio…</option></select>
+              </div>
+            </div>
+            <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">
+              <div class="field">
+                <label for="pDist" class="sr-lbl">Distrito</label>
+                <select id="pDist"><option value="">Distrito…</option></select>
+              </div>
+              <div class="field">
+                <label for="pColonia" class="sr-lbl">Colonia o barrio</label>
+                <input id="pColonia" placeholder="Colonia o barrio">
+              </div>
+            </div>
+            <div class="field-row" style="display:grid;grid-template-columns:1.2fr .8fr;gap:.55rem">
+              <div class="field">
+                <label for="pCalle" class="sr-lbl">Calle o avenida</label>
+                <input id="pCalle" placeholder="Calle, avenida, pasaje">
+              </div>
+              <div class="field">
+                <label for="pCasa" class="sr-lbl">Casa / número</label>
+                <input id="pCasa" placeholder="# 12">
+              </div>
+            </div>
             <div class="field">
-              <label for="pAddress">Dirección de entrega</label>
-              <input id="pAddress" placeholder="Colonia, calle, casa, ciudad">
+              <label for="pPoligono" class="sr-lbl">Polígono / bloque (opcional)</label>
+              <input id="pPoligono" placeholder="Ej: polígono C, bloque 3">
             </div>
             <div class="field" style="margin-bottom:.6rem">
               <label for="pEmailView">Correo</label>
@@ -153,6 +188,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=a94bb8e4"></script>
+<script type="module" src="js/account.js?v=03a72768"></script>
 </body>
 </html>

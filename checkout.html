@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finalizar compra · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=6668b103">
+<link rel="stylesheet" href="css/tienda.css?v=5bbe2b95">
 </head>
 <body>
 <header data-header></header>
@@ -15,21 +15,29 @@
   <div class="cart-layout">
     <form class="panel" id="checkoutForm" novalidate>
       <h3>1 · Datos de contacto</h3>
-      <div class="field-row">
-        <div class="field">
-          <label for="cName">Nombre completo</label>
-          <input id="cName" required autocomplete="name">
-        </div>
-        <div class="field">
-          <label for="cPhone">WhatsApp verificado</label>
-          <input id="cPhone" required inputmode="tel" autocomplete="tel" readonly>
-          <span class="small muted" id="phoneState">—</span>
+      <div class="co-read" id="coRead">
+        <div class="acc-row"><span>Nombre</span><b id="coName">—</b></div>
+        <div class="acc-row"><span>WhatsApp</span><b id="coPhone">—</b></div>
+        <div class="acc-row"><span>Correo</span><b id="coEmail">—</b></div>
+      </div>
+      <p class="small muted" id="coReadNote" style="margin:.15rem 0 0">
+        Son los datos de tu cuenta. <a href="#" id="coChange">¿Querés cambiar tu número de WhatsApp?</a>
+      </p>
+
+      <div id="coConfirmPhone" hidden class="co-confirm">
+        <p class="small" style="margin:0 0 .5rem">
+          El número con el que te contactamos para la entrega es <b id="coPhoneConfirm">—</b>. ¿Es correcto?
+        </p>
+        <div class="row" style="gap:.5rem">
+          <button class="btn sm primary" type="button" id="coPhoneOk">Sí, es correcto</button>
+          <button class="btn sm ghost" type="button" id="coPhoneNo">No, quiero cambiarlo</button>
         </div>
       </div>
-      <div class="field">
-        <label for="cEmail">Correo</label>
-        <input id="cEmail" type="email" required autocomplete="email">
-      </div>
+
+      <!-- inputs ocultos: el pedido se sigue armando igual, pero el cliente no los edita -->
+      <input id="cName" type="hidden">
+      <input id="cPhone" type="hidden">
+      <input id="cEmail" type="hidden">
 
       <h3 style="margin-top:1.5rem">2 · Entrega</h3>
       <div class="radio-cards">
@@ -138,6 +146,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/checkout.js?v=244a213b"></script>
+<script type="module" src="js/checkout.js?v=66e94c1e"></script>
 </body>
 </html>

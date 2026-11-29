@@ -127,20 +127,29 @@ async function boot() {
   const phoneEl = document.getElementById('cPhone');
   const stateEl = document.getElementById('phoneState');
   phoneEl.value = profile?.phone || '';
+
+  // datos como texto, no como formulario editable
+  const txt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || '—'; };
+  txt('coName', profile?.full_name || user.user_metadata?.full_name);
+  txt('coPhone', profile?.phone ? `${profile.phone}${profile.phone_verified ? ' ✓' : ' (sin verificar)'}` : 'sin número');
+  txt('coEmail', user.email);
+  txt('coPhoneConfirm', profile?.phone || 'sin número');
+  if (stateEl) stateEl.textContent = '';
+  window.__profile = profile;
+
   if (profile?.phone_verified) {
-    stateEl.textContent = '✓ Verificado';
-    stateEl.style.color = 'var(--ok, #4ec9a5)';
+    document.getElementById('waBlock')?.remove();
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Confirmar pedido';
   } else {
-    stateEl.innerHTML = '<span style="color:var(--bad,#f06b6b)">Sin verificar</span> · <a href="cuenta.html#whatsapp">verifica tu WhatsApp</a>';
-    // recordar que venía del checkout para devolverlo ahí tras verificar
     try { sessionStorage.setItem('ts_return', 'checkout'); } catch {}
     if (!document.getElementById('waBlock')) {
       const box = document.createElement('div');
       box.id = 'waBlock';
-      box.style.cssText = 'margin:.5rem 0 0;padding:.7rem .8rem;border:1px solid var(--bad,#f06b6b);border-radius:8px;background:rgba(240,107,107,.08)';
-      box.innerHTML = '<p class="small" style="margin:0 0 .5rem"><strong>Falta verificar tu WhatsApp.</strong> Es el número por donde te avisamos el día de la entrega. Sin eso no podemos cerrar el pedido.</p>'
+      box.style.cssText = 'margin:.6rem 0 0;padding:.7rem .8rem;border:1px solid var(--bad,#f06b6b);border-radius:8px;background:rgba(240,107,107,.08)';
+      box.innerHTML = '<p class="small" style="margin:0 0 .5rem"><strong>Falta verificar tu WhatsApp.</strong> Es el número por donde te avisamos el día de la entrega.</p>'
         + '<a class="btn sm primary" href="cuenta.html#whatsapp" id="waGo">Verificar mi WhatsApp ahora</a>';
-      stateEl.parentElement.appendChild(box);
+      (document.getElementById('coRead') || stateEl?.parentElement || submitBtn.parentElement).after(box);
     }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifica tu WhatsApp para comprar';
@@ -301,3 +310,28 @@ form.addEventListener('submit', async (e) => {
 });
 
 boot().catch((err) => toast(errMessage(err), 'err'));
+
+/* ---- confirmar o cambiar el WhatsApp desde el checkout ---- */
+document.getElementById('coChange')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('coConfirmPhone').hidden = false;
+  document.getElementById('coReadNote').hidden = true;
+});
+document.getElementById('coPhoneOk')?.addEventListener('click', () => {
+  document.getElementById('coConfirmPhone').hidden = true;
+  document.getElementById('coReadNote').hidden = false;
+});
+document.getElementById('coPhoneNo')?.addEventListener('click', () => {
+  try { sessionStorage.setItem('ts_return', 'checkout'); } catch {}
+  location.href = 'cuenta.html#datos';
+});
+
+/* si vuelve del perfil con el número cambiado, refrescar la vista */
+window.addEventListener('pageshow', () => {
+  const p = window.__profile;
+  if (p && typeof p === 'object') {
+    const txt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || '—'; };
+    txt('coPhone', p.phone ? `${p.phone}${p.phone_verified ? ' ✓' : ' (sin verificar)'}` : 'sin número');
+    txt('coPhoneConfirm', p.phone || 'sin número');
+  }
+});
