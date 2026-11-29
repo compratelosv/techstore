@@ -148,20 +148,7 @@ async function openScan() {
   }
 
   // respaldo: si la cámara no sirve, el código se escribe a mano
-  const manual = $('#scanManual');
-  const submitManual = () => {
-    const v = (manual?.value || '').trim().toUpperCase();
-    if (!v) return;
-    manual.value = '';
-    handleScanned(v);
-  };
-  const goBtn = $('#scanManualGo');
-  if (goBtn) goBtn.onclick = submitManual;
-  if (manual) {
-    manual.onkeydown = (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); submitManual(); }
-    };
-  }
+  // (el enganche de los botones está abajo, por delegación global)
 }
 
 function closeScan() {
@@ -958,3 +945,26 @@ export function initBarcodeGun() {
     true
   );
 }
+
+/* ---------- respaldo del escáner: código escrito a mano ---------- */
+function enviarCodigoManual() {
+  const m = document.getElementById('scanManual');
+  const v = (m?.value || '').trim().toUpperCase();
+  if (!v) return;
+  m.value = '';
+  handleScanned(v);
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'scanManualGo') {
+    e.preventDefault();
+    enviarCodigoManual();
+  }
+}, true);
+
+document.addEventListener('keydown', (e) => {
+  if (e.target && e.target.id === 'scanManual' && e.key === 'Enter') {
+    e.preventDefault();
+    enviarCodigoManual();
+  }
+}, true);
