@@ -18,6 +18,8 @@ function setMode(next) {
   authTitle.textContent = isSignup ? 'Crear cuenta' : 'Ingresar';
   authSubmit.textContent = isSignup ? 'Crear cuenta' : 'Ingresar';
   nameField.hidden = !isSignup;
+  const refField = document.getElementById('refField');
+  if (refField) refField.hidden = !isSignup;
   switchText.textContent = isSignup ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?';
   switchMode.textContent = isSignup ? 'Ingresar' : 'Crear cuenta';
 }
@@ -47,6 +49,16 @@ authForm.addEventListener('submit', async (e) => {
         },
       });
       if (error) throw error;
+
+      // si lo invitó alguien, registrar la referencia
+      const codigoInvita = document.getElementById('aRef')?.value.trim();
+      if (codigoInvita && data.session) {
+        try {
+          const r = await sb.rpc('ts_redeem_referral', { p_code: codigoInvita });
+          if (r.error) toast('No pudimos registrar tu invitación: ' + errMessage(r.error), 'err');
+        } catch {}
+      }
+
       if (!data.session) {
         toast('Cuenta creada. Revisa tu correo para confirmarla.');
         setMode('login');
@@ -244,6 +256,7 @@ async function render() {
 
   await renderCoupons();
   await renderOrders(user);
+  pintarInvitacion();
 }
 
 async function renderCoupons() {
@@ -492,3 +505,38 @@ function textoDireccion(p) {
   if (p.departamento) trozos.push(p.departamento);
   return trozos.filter(Boolean).join(', ');
 }
+
+/* ---------- invita a un amigo ---------- */
+async function pintarInvitacion() {
+  const card = document.getElementById('inviteCard');
+  if (!card) return;
+  try {
+    const { data } = await sb.rpc('ts_my_referral');
+    if (!data) return;
+    document.getElementById('refCode').value = data.code || '';
+    document.getElementById('refStats').textContent =
+      `${data.exitosos} de ${data.limite_anual} referidos exitosos · te quedan ${data.disponibles} este año`;
+    card.dataset.code = data.code || '';
+  } catch { }
+}
+
+document.getElementById('refCopy')?.addEventListener('click', async () => {
+  const code = document.getElementById('refCode')?.value || '';
+  if (!code) return;
+  try {
+    await navigator.clipboard.writeText(code);
+    toast('Código copiado');
+  } catch {
+    document.getElementById('refCode').select();
+    toast('Copiá el código con Ctrl+C');
+  }
+});
+
+document.getElementById('refShare')?.addEventListener('click', () => {
+  const code = document.getElementById('refCode')?.value || '';
+  if (!code) return;
+  const txt = `Comprá en TechStore SV con mi código ${code} y llevate 10% de descuento en tu primera compra: https://compratelosv.github.io/techstore/`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+});
+
+setTimeout(pintarInvitacion, 1500);
