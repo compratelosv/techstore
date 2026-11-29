@@ -26,7 +26,7 @@ async function cargar() {
     return;
   }
 
-  const { data: user } = await getUser();
+  const user = await getUser();
   if (!user) {
     location.href = 'cuenta.html?next=' + encodeURIComponent(location.pathname + location.search);
     return;
