@@ -1,0 +1,104 @@
+/* Documento imprimible: ticket y factura */
+:root { --doc-ink: #14161a; --doc-line: #d8dbe0; --doc-mute: #6b7280; }
+
+body { background: #eef0f3; }
+
+.doc-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: .6rem;
+  padding: .6rem .8rem;
+  background: #fff; border-bottom: 1px solid var(--doc-line);
+}
+.doc-bar-t { flex: 1; text-align: center; font-weight: 700; font-size: .9rem; color: var(--doc-ink); }
+
+.doc-wrap { padding: 1rem .7rem 5.5rem; display: flex; justify-content: center; }
+
+.doc {
+  width: 100%; max-width: 560px;
+  background: #fff; color: var(--doc-ink);
+  border-radius: 14px; padding: 1.1rem 1.05rem 1.3rem;
+  box-shadow: 0 10px 30px -18px rgba(0,0,0,.35);
+  font-size: .82rem; line-height: 1.45;
+  position: relative; overflow: hidden;
+}
+
+.doc-demo {
+  position: absolute; top: 44%; left: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  font-size: 1.35rem; font-weight: 800; letter-spacing: .06em;
+  color: rgba(220, 38, 38, .13); white-space: nowrap; pointer-events: none;
+  border: 3px solid rgba(220, 38, 38, .13); padding: .3rem 1rem; border-radius: 8px;
+}
+
+.doc-head { display: flex; justify-content: space-between; gap: .8rem; align-items: flex-start; }
+.doc-brand { display: flex; gap: .55rem; align-items: center; }
+.doc-logo {
+  width: 40px; height: 40px; border-radius: 10px; flex: none;
+  background: var(--doc-ink); color: #fff;
+  display: grid; place-items: center; font-weight: 800; font-size: .95rem;
+}
+.doc-legal { font-weight: 800; font-size: .95rem; }
+.doc-sub { color: var(--doc-mute); font-size: .72rem; }
+.doc-meta { text-align: right; }
+.doc-kind { font-weight: 800; font-size: .74rem; letter-spacing: .04em; }
+.doc-folio { font-weight: 700; font-size: .95rem; margin-top: .1rem; }
+
+.doc-two {
+  display: grid; grid-template-columns: 1fr 1fr; gap: .9rem;
+  margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--doc-line);
+}
+.doc-lbl {
+  font-size: .66rem; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--doc-mute); font-weight: 700; margin-bottom: .25rem;
+}
+.doc-line { font-size: .76rem; }
+
+.doc-info {
+  display: flex; flex-wrap: wrap; gap: .3rem .9rem;
+  margin-top: .8rem; padding: .5rem .6rem;
+  background: #f4f5f7; border-radius: 8px; font-size: .72rem;
+}
+
+.doc-items { width: 100%; border-collapse: collapse; margin-top: .9rem; }
+.doc-items th {
+  text-align: left; font-size: .66rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--doc-mute); border-bottom: 1.5px solid var(--doc-ink); padding: .3rem .3rem;
+}
+.doc-items th.r, .doc-items td.r { text-align: right; }
+.doc-items td { padding: .42rem .3rem; border-bottom: 1px solid var(--doc-line); vertical-align: top; }
+.doc-items td.c { text-align: center; width: 38px; }
+.doc-sku { color: var(--doc-mute); font-size: .66rem; }
+
+.doc-totals { margin-top: .7rem; margin-left: auto; max-width: 240px; }
+.doc-totals > div { display: flex; justify-content: space-between; font-size: .78rem; padding: .12rem 0; }
+.doc-total {
+  border-top: 1.5px solid var(--doc-ink); margin-top: .35rem; padding-top: .35rem !important;
+  font-weight: 800; font-size: .95rem !important;
+}
+
+.doc-ccf { margin-top: .9rem; padding-top: .7rem; border-top: 1px dashed var(--doc-line); }
+
+.doc-foot { margin-top: 1rem; padding-top: .7rem; border-top: 1px solid var(--doc-line); }
+.doc-foot p { font-size: .7rem; color: var(--doc-mute); margin: 0 0 .3rem; }
+.doc-thanks { font-weight: 700; color: var(--doc-ink) !important; }
+
+.doc-actions {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  padding: .7rem .8rem calc(.9rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, rgba(238,240,243,.96) 28%);
+}
+.doc-actions .btn { width: 100%; }
+
+@media (max-width: 420px) {
+  .doc-two { grid-template-columns: 1fr; }
+  .doc { font-size: .8rem; }
+}
+
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff; }
+  .doc-bar, .doc-actions, .doc-demo { display: none !important; }
+  .doc-wrap { padding: 0; display: block; }
+  .doc { box-shadow: none; border-radius: 0; max-width: 100%; padding: 0; font-size: 11pt; }
+  .doc-items td, .doc-items th { font-size: 10pt; }
+}

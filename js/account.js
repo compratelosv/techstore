@@ -196,7 +196,9 @@ function tarjetaPedido(o, esHistorial) {
     ? `<a class="btn primary small" href="pago.html?order=${o.id}">Pagar</a>`
     : '';
   const recompra = esHistorial && o.status === 'entregado'
-    ? `<button class="btn sm" data-rebuy="${o.id}" type="button" style="margin-top:.5rem">Volver a comprar</button>`
+    ? `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank">🧾 Ticket</a>
+       <a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ccf" target="_blank">📄 Factura</a>
+       <button class="btn sm" data-rebuy="${o.id}" type="button">Volver a comprar</button>`
     : '';
 
   return `

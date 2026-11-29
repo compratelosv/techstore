@@ -1037,6 +1037,7 @@ async function renderDeliveries() {
         ${o.ship_notes ? `<div class="small muted">Nota: ${esc(o.ship_notes)}</div>` : ''}
         <div class="row" style="gap:.4rem;margin-top:.55rem;flex-wrap:wrap">
           ${tel ? `<a class="btn sm ghost" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}
+          ${o.status === 'entregado' ? `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank">🧾 Ticket</a>` : ''}
           ${activo && puedeEscanear
             ? `<button class="btn sm primary" data-cr-scan="${o.id}">
                  📷 ${o.status === 'listo' ? 'Escanear para salir a ruta' : 'Escanear entrega'}
