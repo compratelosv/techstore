@@ -210,6 +210,18 @@ export async function mountHeader({ active = '' } = {}) {
   const business = await loadBusinessName();
   const count = Number(localStorage.getItem('ts.cart.count') || 0);
 
+  // nombre corto del cliente logueado, para saludarlo en la barra
+  let nombre = null;
+  if (user) {
+    try {
+      const { data } = await sb.from('ts_profiles').select('full_name, email').eq('id', user.id).maybeSingle();
+      const base = (data?.full_name || user.user_metadata?.full_name || user.email || '').trim();
+      nombre = base.split(/[\s@]+/)[0] || null;
+    } catch {
+      nombre = (user.email || '').split('@')[0] || null;
+    }
+  }
+
   el.innerHTML = `
     <div class="header-inner">
       <a class="brand" href="index.html">
@@ -221,10 +233,22 @@ export async function mountHeader({ active = '' } = {}) {
         <a href="index.html#catalogo" class="${active === 'catalog' ? 'active' : ''}">Catálogo</a>
         <a href="cuenta.html" class="${active === 'account' ? 'active' : ''}">${user ? 'Mi cuenta' : 'Ingresar'}</a>
       </nav>
+      ${user ? `<span class="nav-who" title="${esc(user.email || '')}">👤 ${esc(nombre || 'Mi cuenta')}</span>
+        <button class="nav-out" id="navLogout" type="button">Salir</button>` : ''}
       <a class="cart-link" href="carrito.html" aria-label="Carrito">
         <span>Carrito</span><b data-cart-count>${count || ''}</b>
       </a>
     </div>`;
+
+  const out = el.querySelector('#navLogout');
+  if (out) {
+    out.addEventListener('click', async () => {
+      out.disabled = true;
+      out.textContent = 'Saliendo…';
+      try { await sb.auth.signOut(); } catch {}
+      location.href = 'index.html';
+    });
+  }
 }
 
 async function loadBusinessName() {

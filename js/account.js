@@ -1,5 +1,5 @@
 /* account.js — registro, ingreso, perfil y pedidos del cliente */
-import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL } from './core.js?v=828d81de';
+import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL } from './core.js?v=c15f924a';
 
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');

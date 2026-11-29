@@ -253,3 +253,21 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
   .card-body{padding:.7rem}
   .field-row{grid-template-columns:1fr}
 }
+
+/* usuario logueado en la barra */
+.nav-who{
+  font-size:.82rem;color:var(--muted,#6b6b6b);
+  white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;
+}
+.nav-out{
+  font:inherit;font-size:.78rem;line-height:1;
+  padding:.35rem .6rem;border-radius:6px;
+  border:1px solid var(--line,#dcdcdc);background:transparent;color:inherit;
+  cursor:pointer;white-space:nowrap;
+}
+.nav-out:hover{background:rgba(0,0,0,.05)}
+.nav-out:disabled{opacity:.6;cursor:default}
+@media (max-width:640px){
+  .header-inner{gap:.55rem}
+  .nav-who{max-width:74px;font-size:.75rem}
+}

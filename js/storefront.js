@@ -1,5 +1,5 @@
 /* storefront.js — home + catálogo */
-import { sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=828d81de';
+import { sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=c15f924a';
 import { addItem, cartCount } from './cart.js?v=213c08d9';
 
 let products = [];
