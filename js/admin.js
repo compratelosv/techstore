@@ -1016,6 +1016,7 @@ async function renderDeliveries() {
       const maps = [o.ship_line1, o.ship_city, o.ship_department].filter(Boolean).join(', ');
       const tel = (o.customer_phone || '').replace(/[^\d+]/g, '');
       const activo = ['listo', 'en_ruta'].includes(o.status);
+      const qr = (o.packages && o.packages[0] && o.packages[0].qr_code) || '';
       return `<div class="panel" style="margin-bottom:.7rem">
         <div class="row" style="justify-content:space-between;align-items:flex-start;gap:.6rem">
           <div>
@@ -1032,11 +1033,15 @@ async function renderDeliveries() {
           ${(o.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}
         </div>
         ${activo ? `<div class="small" style="margin:.2rem 0;color:${completo ? 'var(--ok,#4ec9a5)' : 'var(--muted)'}">
-          ${completo ? '✓ Bultos verificados' : `Bultos escaneados: ${st.scanned}/${st.required}`}
+          ${completo ? '✓ Paquete escaneado y verificado' : `Escaneos: ${st.scanned}/${st.required}`}
+        </div>` : ''}
+        ${activo && !completo && qr ? `<div class="small muted" style="margin:.1rem 0">
+          QR de la etiqueta: <b class="mono" style="letter-spacing:.06em">${esc(qr)}</b>
         </div>` : ''}
         ${o.ship_notes ? `<div class="small muted">Nota: ${esc(o.ship_notes)}</div>` : ''}
         <div class="row" style="gap:.4rem;margin-top:.55rem;flex-wrap:wrap">
           ${tel ? `<a class="btn sm ghost" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}
+          <a class="btn sm ghost" href="etiqueta.html?order=${o.id}" target="_blank">🏷️ Etiqueta</a>
           ${o.status === 'entregado' ? `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank">🧾 Ticket</a>` : ''}
           ${activo && puedeEscanear
             ? `<button class="btn sm primary" data-cr-scan="${o.id}">
@@ -1073,7 +1078,7 @@ function startDeliveryScan(orderId) {
 
   const st = order.scan_state || { required: 0, scanned: 0 };
   const enRutaAntes = order.status === 'en_ruta';
-  const label = (s) => `Escanea los bultos de ${order.code} · ${s.scanned}/${s.required}`;
+  const label = (s) => `Escaneá el QR del paquete · ${order.code}`;
 
   scanStream({
     title: label(st),

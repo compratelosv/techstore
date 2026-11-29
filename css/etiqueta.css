@@ -1,0 +1,57 @@
+/* Etiqueta de entrega imprimible */
+body { background: #eef0f3; margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+.lbl-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: .6rem;
+  padding: .6rem .8rem; background: #fff; border-bottom: 1px solid #d8dbe0;
+}
+.lbl-bar-t { flex: 1; text-align: center; font-weight: 700; font-size: .9rem; }
+
+.lbl-wrap { padding: 1rem .7rem 3rem; display: flex; justify-content: center; }
+
+.lbl {
+  width: 100%; max-width: 380px;
+  background: #fff; color: #14161a;
+  border: 2px solid #14161a; border-radius: 12px;
+  padding: 1rem .95rem 1.1rem;
+  box-shadow: 0 10px 30px -18px rgba(0,0,0,.4);
+}
+
+.lbl-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.lbl-brand { display: flex; gap: .5rem; align-items: center; }
+.lbl-logo {
+  width: 34px; height: 34px; border-radius: 8px; background: #14161a; color: #fff;
+  display: grid; place-items: center; font-weight: 800; font-size: .8rem;
+}
+.lbl-co { font-weight: 800; font-size: .84rem; letter-spacing: .03em; }
+.lbl-small { font-size: .7rem; color: #6b7280; }
+.lbl-order { font-weight: 800; font-size: .86rem; }
+
+.lbl-qr { display: grid; place-items: center; margin: .9rem 0 .5rem; }
+.lbl-qr img, .lbl-qr canvas { display: block; width: 220px !important; height: 220px !important; image-rendering: pixelated; }
+
+.lbl-code {
+  text-align: center; font-weight: 800; font-size: 1.5rem;
+  letter-spacing: .12em; margin: .2rem 0 .15rem;
+}
+.lbl-hint { text-align: center; font-size: .66rem; color: #6b7280; }
+
+.lbl-sep { border-top: 1px dashed #c8ccd2; margin: .8rem 0; }
+
+.lbl-name { font-weight: 800; font-size: .95rem; }
+.lbl-dir { font-size: .78rem; margin-top: .15rem; line-height: 1.35; }
+
+.lbl-items { font-size: .74rem; line-height: 1.5; }
+
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.empty { text-align: center; color: #6b7280; font-size: .85rem; }
+
+@media print {
+  @page { size: 100mm 150mm; margin: 4mm; }
+  body { background: #fff; }
+  .lbl-bar { display: none !important; }
+  .lbl-wrap { padding: 0; }
+  .lbl { border-width: 1.5px; box-shadow: none; max-width: 100%; page-break-inside: avoid; }
+  .lbl-qr img, .lbl-qr canvas { width: 60mm !important; height: 60mm !important; }
+}
