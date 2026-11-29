@@ -1562,7 +1562,7 @@ function mostrarOpcionesCliente(hechos, order) {
         const m = document.getElementById('decMsg');
         if (m) { m.textContent = r.mensaje || 'Listo'; m.className = 'msg show ok'; }
         toast(r.mensaje || 'Contingencia resuelta');
-        setTimeout(() => { cerrarDrawer(); cargarEntregas(); }, 1200);
+        setTimeout(() => { closeDrawerUI(); renderDeliveries(); }, 1200);
       };
     });
   };
@@ -1592,7 +1592,7 @@ function mostrarOpcionesCliente(hechos, order) {
       <button class="btn primary" id="bnSave">Guardar y terminar</button>
       <button class="btn ghost" id="bnCancel">Cancelar</button>`;
 
-    document.getElementById('bnCancel').onclick = cerrarDrawer;
+    document.getElementById('bnCancel').onclick = closeDrawerUI;
     document.getElementById('bnSave').onclick = async () => {
       const btn = document.getElementById('bnSave');
       btn.disabled = true;
@@ -1611,8 +1611,8 @@ function mostrarOpcionesCliente(hechos, order) {
         return;
       }
       toast(rb.mensaje || 'Datos guardados');
-      cerrarDrawer();
-      cargarEntregas();
+      closeDrawerUI();
+      renderDeliveries();
     };
   };
 
