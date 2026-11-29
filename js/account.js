@@ -307,13 +307,16 @@ async function pintarSeguimiento(orderId, cont) {
     : '';
 
   cont.innerHTML = `
+    <div class="row" style="justify-content:space-between;align-items:center;gap:.5rem;margin:.2rem 0 .5rem">
+      <b class="small">Seguimiento</b>
+      <button class="btn sm ghost" data-refresh="${orderId}" type="button">🔄 Actualizar</button>
+    </div>
     ${barra}
     <div class="small" style="margin:.55rem 0 .3rem"><b>Entrega:</b> ${esc(dir)}</div>
     ${bloques}
     <div class="small" style="margin-top:.45rem"><b>Productos:</b> ${(t.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div>
     <div class="small"><b>Total:</b> ${money(t.total)}${Number(t.discount) > 0 ? ` (descuento ${money(t.discount)})` : ''}</div>
-    ${listaEventos}
-    <button class="btn sm ghost" data-refresh="${orderId}" type="button" style="margin-top:.6rem">🔄 Actualizar</button>`;
+    ${listaEventos}`;
 
   cont.querySelector('[data-refresh]')?.addEventListener('click', async (ev) => {
     const b = ev.currentTarget;
