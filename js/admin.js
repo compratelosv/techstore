@@ -1548,7 +1548,7 @@ function mostrarOpcionesCliente(hechos, order) {
     document.getElementById('dBody').querySelectorAll('[data-decide]').forEach((b) => {
       b.onclick = async () => {
         b.disabled = true;
-        const { error } = await sb.rpc('ts_incident_decide', {
+        const { data: r, error } = await sb.rpc('ts_incident_decide', {
           p_token: b.dataset.decide, p_action: b.dataset.action,
         });
         if (error) {
@@ -1557,10 +1557,63 @@ function mostrarOpcionesCliente(hechos, order) {
           b.disabled = false;
           return;
         }
-        idx++;
-        pintar();
+        if (r && r.need_bank) return pedirCuentaBancaria(b.dataset.decide, r);
+
+        const m = document.getElementById('decMsg');
+        if (m) { m.textContent = r.mensaje || 'Listo'; m.className = 'msg show ok'; }
+        toast(r.mensaje || 'Contingencia resuelta');
+        setTimeout(() => { cerrarDrawer(); cargarEntregas(); }, 1200);
       };
     });
+  };
+
+  const pedirCuentaBancaria = (token, r) => {
+    document.getElementById('dCode').textContent = 'Datos para la transferencia';
+    document.getElementById('dMeta').textContent = `Devolver ${money(r.amount)} al cliente`;
+    document.getElementById('dBody').innerHTML = `
+      <p class="small" style="margin:.2rem 0 .7rem">
+        El cliente pidió su devolución por transferencia. Preguntale y llená estos datos:
+      </p>
+      <div class="field"><label>Banco</label>
+        <input id="bnBank" placeholder="Banco Agrícola, BAC, Davivienda…" autocomplete="off"></div>
+      <div class="field"><label>Tipo de cuenta</label>
+        <select id="bnType">
+          <option value="ahorro">Ahorro</option>
+          <option value="corriente">Corriente</option>
+        </select></div>
+      <div class="field"><label>Número de cuenta</label>
+        <input id="bnNum" inputmode="numeric" placeholder="0000000000" autocomplete="off"></div>
+      <div class="field"><label>Titular de la cuenta</label>
+        <input id="bnHolder" placeholder="Nombre completo" autocomplete="off"></div>
+      <div class="field"><label>DUI del titular <span class="muted">(opcional)</span></label>
+        <input id="bnDui" placeholder="00000000-0" autocomplete="off"></div>
+      <div class="msg" id="bnMsg"></div>`;
+    document.getElementById('dFoot').innerHTML = `
+      <button class="btn primary" id="bnSave">Guardar y terminar</button>
+      <button class="btn ghost" id="bnCancel">Cancelar</button>`;
+
+    document.getElementById('bnCancel').onclick = cerrarDrawer;
+    document.getElementById('bnSave').onclick = async () => {
+      const btn = document.getElementById('bnSave');
+      btn.disabled = true;
+      const { data: rb, error } = await sb.rpc('ts_incident_bank', {
+        p_token: token,
+        p_bank: document.getElementById('bnBank').value,
+        p_type: document.getElementById('bnType').value,
+        p_number: document.getElementById('bnNum').value,
+        p_holder: document.getElementById('bnHolder').value,
+        p_dui: document.getElementById('bnDui').value || null,
+      });
+      if (error) {
+        const m = document.getElementById('bnMsg');
+        m.textContent = errMessage(error); m.className = 'msg show err';
+        btn.disabled = false;
+        return;
+      }
+      toast(rb.mensaje || 'Datos guardados');
+      cerrarDrawer();
+      cargarEntregas();
+    };
   };
 
   pintar();
@@ -4954,3 +5007,63 @@ function renderPos() {
 }
 
 boot().catch((err) => toast(errMessage(err), 'err'));
+
+/* ---------------- avisos al administrador ---------------- */
+async function cargarAvisos() {
+  const btn = document.getElementById('alertBtn');
+  if (!btn) return;
+  const { data, error } = await sb.rpc('ts_admin_alerts_list', { p_limit: 40 });
+  if (error) return;
+  window.__avisos = data || [];
+  const n = window.__avisos.length;
+  btn.textContent = n ? `🔔 ${n}` : '🔔';
+  btn.classList.toggle('has', n > 0);
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('#alertBtn');
+  if (!b) return;
+  b.disabled = true;
+  await cargarAvisos();
+  b.disabled = false;
+
+  const list = window.__avisos || [];
+  const icono = { efectivo: '💵', transferencia: '🏦', tarjeta: '💳', reagenda: '📅', cancelacion: '❌' };
+
+  openDrawer({
+    title: 'Avisos',
+    subtitle: list.length ? `${list.length} pendiente(s)` : 'Sin pendientes',
+    body: list.length
+      ? list.map((a) => `
+        <div class="alert-row ${esc(a.kind)}">
+          <b>${icono[a.kind] || '•'} ${esc(a.title)}</b>
+          <div class="small muted" style="margin-top:.15rem">${esc(a.body || '')}</div>
+          ${a.order_code ? `<div class="small mono" style="margin-top:.2rem">Pedido ${esc(a.order_code)}</div>` : ''}
+          ${a.payload && a.payload.banco ? `<div class="small" style="margin-top:.35rem;padding:.4rem .5rem;background:rgba(0,0,0,.03);border-radius:7px">
+            <b>${esc(a.payload.banco)}</b> · ${esc(a.payload.tipo)}<br>
+            Cuenta ${esc(a.payload.cuenta)}<br>
+            Titular: ${esc(a.payload.titular)}${a.payload.dui ? '<br>DUI ' + esc(a.payload.dui) : ''}
+          </div>` : ''}
+          <button class="btn sm ghost" data-alert-done="${a.id}" type="button" style="margin-top:.45rem">Marcar hecho</button>
+        </div>`).join('')
+      : '<p class="small muted" style="margin:.3rem 0">Todo al día.</p>',
+    foot: '<button class="btn ghost" id="alertClose" type="button">Cerrar</button>',
+  });
+
+  const cl = document.getElementById('alertClose');
+  if (cl) cl.onclick = cerrarDrawer;
+
+  document.querySelectorAll('[data-alert-done]').forEach((x) => {
+    x.onclick = async () => {
+      x.disabled = true;
+      const { error } = await sb.rpc('ts_admin_alert_done', { p_id: x.dataset.alertDone });
+      if (error) { toast(errMessage(error), 'err'); x.disabled = false; return; }
+      x.closest('.alert-row')?.remove();
+      await cargarAvisos();
+      toast('Aviso marcado como hecho');
+    };
+  });
+});
+
+setTimeout(cargarAvisos, 4000);
+setInterval(cargarAvisos, 60000);
