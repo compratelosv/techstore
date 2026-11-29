@@ -296,3 +296,8 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 #accountView .section-head{margin-bottom:.7rem !important}
 .acc-card h2{margin-bottom:.55rem}
 .acc-card .btn[type=submit]{padding:.55rem}
+/* en movil los datos del cliente van primero: es lo que viene a ver */
+@media (max-width:860px){
+  .acc-side{order:-1}
+  #profileForm .field-row{grid-template-columns:1fr 1fr !important}
+}
