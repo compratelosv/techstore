@@ -268,6 +268,11 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .nav-out:hover{background:rgba(0,0,0,.05)}
 .nav-out:disabled{opacity:.6;cursor:default}
 @media (max-width:640px){
-  .header-inner{gap:.55rem}
-  .nav-who{max-width:74px;font-size:.75rem}
+  .header-inner{flex-wrap:wrap;gap:.45rem .55rem;padding:.55rem .9rem}
+  .brand{order:1}
+  .nav-who{order:2;max-width:84px;font-size:.75rem}
+  .nav-out{order:3}
+  .cart-link{order:4;margin-left:auto}
+  .main-nav{order:5;flex:1 1 100%;overflow-x:auto;gap:.95rem;padding-bottom:.15rem}
+  .main-nav a{font-size:.85rem;white-space:nowrap}
 }
