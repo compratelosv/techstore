@@ -1069,6 +1069,9 @@ async function renderDeliveries() {
                  📷 ${o.status === 'listo' ? 'Escanear para salir a ruta' : 'Escanear entrega'}
                </button>`
             : ''}
+          ${o.status === 'en_ruta'
+            ? `<button class="btn sm ghost" data-cr-incident="${o.id}" type="button">⚠️ Contingencia</button>`
+            : ''}
         </div>
       </div>`;
     })
@@ -1332,10 +1335,163 @@ async function openActa(orderId) {
   };
 }
 
+/* ---------------- contingencia del producto en la entrega ---------------- */
+const SEVERIDADES = [
+  ['leve', 'Leve · solo detalle estético'],
+  ['moderado', 'Moderado · golpe o raspadura visible'],
+  ['grave', 'Grave · daño importante'],
+  ['no_funcional', 'No funciona · no enciende o no opera'],
+];
+
+function openCourierIncident(orderId) {
+  const order = (state.deliveries || []).find((o) => o.id === orderId);
+  if (!order) return;
+  const items = order.items || [];
+  if (!items.length) return toast('El pedido no tiene productos', 'err');
+
+  openDrawer({
+    title: 'Contingencia del producto',
+    subtitle: `${order.code} · registrá qué pasó con el paquete`,
+    body: `
+      <div class="field">
+        <label>¿Qué producto presenta el problema?</label>
+        ${items.map((i) => `
+          <label class="row" style="align-items:center;gap:.5rem;padding:.3rem 0">
+            <input type="checkbox" class="inc-item" value="${i.id}" data-name="${esc(i.name)}" style="width:auto;margin:0">
+            <span class="small">${esc(i.name)} · ${esc(i.sku || '')} ×${i.qty}</span>
+          </label>`).join('')}
+      </div>
+
+      <div class="field">
+        <label>Gravedad</label>
+        <select id="incSev">
+          ${SEVERIDADES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="field">
+        <label>¿Qué pasó? *</label>
+        <textarea id="incDesc" rows="3" placeholder="Ej: la caja venía golpeada y la pantalla tiene una raya"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Foto del daño</label>
+        <input id="incFoto" type="file" accept="image/*" capture="environment">
+      </div>
+
+      <div class="msg" id="incMsg"></div>`,
+    foot: `
+      <button class="btn ghost" data-close-drawer type="button">Cancelar</button>
+      <button class="btn primary" id="incSave" type="button">Reportar y mostrar opciones</button>`,
+  });
+
+  const say = (t, kind = 'err') => {
+    const m = document.getElementById('incMsg');
+    m.textContent = t; m.className = 'msg show ' + kind;
+  };
+
+  document.getElementById('incSave').onclick = async () => {
+    const marcados = Array.from(document.querySelectorAll('.inc-item:checked'))
+      .map((c) => ({ id: c.value, name: c.dataset.name }));
+    const sev = document.getElementById('incSev').value;
+    const desc = (document.getElementById('incDesc').value || '').trim();
+    const foto = document.getElementById('incFoto').files[0] || null;
+
+    if (!marcados.length) return say('Marcá al menos un producto.');
+    if (desc.length < 5) return say('Describí qué pasó (mínimo 5 letras).');
+
+    const btn = document.getElementById('incSave');
+    btn.disabled = true; btn.textContent = 'Registrando…';
+
+    try {
+      // foto (opcional)
+      let fotoPath = null;
+      if (foto) {
+        const stamp = Date.now();
+        const ext = (foto.name.split('.').pop() || 'jpg').toLowerCase();
+        const p = `${orderId}/contingencia-${stamp}.${ext}`;
+        const up = await sb.storage.from('ts_entregas').upload(p, foto, { contentType: foto.type || 'image/jpeg' });
+        if (!up.error) fotoPath = p;
+      }
+
+      const hechos = [];
+      for (const it of marcados) {
+        const { data: inc, error: e1 } = await sb.rpc('ts_incident_create', {
+          p_item: it.id, p_severity: sev, p_description: desc, p_photo_path: fotoPath,
+        });
+        if (e1) throw e1;
+        const { data: of, error: e2 } = await sb.rpc('ts_courier_incident_offer', { p_id: inc.id });
+        if (e2) throw e2;
+        hechos.push({ producto: it.name, folio: of.folio, token: of.token, options: of.options, desc: of.descuento_pct });
+      }
+
+      mostrarOpcionesCliente(hechos, order);
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Reportar y mostrar opciones';
+      say('No se pudo registrar: ' + errMessage(err));
+    }
+  };
+}
+
+/* pantalla para que el cliente elija, en el mismo teléfono */
+function mostrarOpcionesCliente(hechos, order) {
+  const pendientes = [...hechos];
+  let idx = 0;
+
+  const pintar = () => {
+    if (idx >= pendientes.length) {
+      closeDrawer();
+      renderDeliveries();
+      toast('Contingencia registrada');
+      return;
+    }
+    const h = pendientes[idx];
+    document.getElementById('dTitle').textContent = 'El cliente debe elegir';
+    document.getElementById('dBody').innerHTML = `
+      <div class="small muted" style="margin-bottom:.4rem">
+        Producto ${idx + 1} de ${pendientes.length} · contingencia ${esc(h.folio)}
+      </div>
+      <div class="panel" style="padding:.8rem;margin-bottom:.9rem">
+        <div style="font-weight:800;font-size:1rem">${esc(h.producto)}</div>
+        <div class="small muted">Pedido ${esc(order.code)}</div>
+      </div>
+      <div class="small" style="margin-bottom:.5rem">¿Qué preferís hacer?</div>
+      ${(h.options || []).map((o, i) => `
+        <button class="btn" data-decide="${esc(h.token)}" data-action="${esc(o.action)}"
+          style="width:100%;text-align:left;margin-bottom:.5rem;padding:.7rem;white-space:normal;line-height:1.35">
+          <b>${i + 1}. ${esc(o.label)}</b>
+          ${o.detalle ? `<div class="small muted" style="margin-top:.2rem">${esc(o.detalle)}</div>` : ''}
+        </button>`).join('')}
+      <div class="msg" id="decMsg" style="margin-top:.5rem"></div>`;
+    document.getElementById('dFoot').innerHTML = `<span class="small muted">Que elija el cliente</span>`;
+
+    document.getElementById('dBody').querySelectorAll('[data-decide]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        const { error } = await sb.rpc('ts_incident_decide', {
+          p_token: b.dataset.decide, p_action: b.dataset.action,
+        });
+        if (error) {
+          const m = document.getElementById('decMsg');
+          m.textContent = errMessage(error); m.className = 'msg show err';
+          b.disabled = false;
+          return;
+        }
+        idx++;
+        pintar();
+      };
+    });
+  };
+
+  pintar();
+}
+
 $('#delList').addEventListener('click', (e) => {
   // único camino: escanear. No hay botón de entrega directa.
   const scan = e.target.closest('[data-cr-scan]');
   if (scan) return startDeliveryScan(scan.dataset.crScan);
+  const inc = e.target.closest('[data-cr-incident]');
+  if (inc) return openCourierIncident(inc.dataset.crIncident);
 });
 
 /* ---------------- caja / arqueo ---------------- */
