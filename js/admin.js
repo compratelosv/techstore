@@ -1092,7 +1092,14 @@ function startDeliveryScan(orderId) {
           return;
         }
         if (data.result === 'duplicate') {
-          scanFeedback(`Ya estaba: ${data.item} · ${data.scanned}/${data.required}`, 'miss');
+          scanFeedback(`Ya estaba: ${data.label || code} · ${data.scanned}/${data.required}`, 'miss');
+          return;
+        }
+        // escaneo frente al cliente: el QR es válido, se abre el acta
+        if (data.result === 'delivery') {
+          scanFeedback(`✓ QR verificado · ${data.label || code}`, 'hit');
+          stopScan();
+          setTimeout(() => { renderDeliveries(); openActa(orderId); }, 700);
           return;
         }
         const nombre = data.item || data.label || code;
@@ -1103,7 +1110,7 @@ function startDeliveryScan(orderId) {
           if (enRutaAntes) {
             setTimeout(() => { renderDeliveries(); openActa(orderId); }, 700);
           } else {
-            toast('Bultos completos: el pedido salió a ruta');
+            toast('Paquete verificado: el pedido salió a ruta');
             setTimeout(() => renderDeliveries(), 700);
           }
         } else {
