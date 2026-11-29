@@ -144,12 +144,16 @@ async function cargar() {
       p_order_id: orderId, p_kind: tipo,
     });
     btn.disabled = false; btn.textContent = prev;
-    if (eW) { alert('No se pudo enviar: ' + errMessage(eW)); return; }
-    alert(`Simulado: ${TITULOS[tipo]} ${r.folio}\n\nSe habría enviado al WhatsApp ${r.telefono || '(sin número)'}.\nNo se despachó ningún mensaje real.`);
-    const marca = document.createElement('div');
-    marca.className = 'doc-sent';
-    marca.textContent = `Envío simulado a ${r.telefono || 'sin número'} · ${r.folio}`;
-    wrap.prepend(marca);
+    const aviso = document.createElement('div');
+    aviso.className = eW ? 'doc-sent err' : 'doc-sent';
+    if (eW) {
+      aviso.textContent = 'No se pudo enviar: ' + errMessage(eW);
+    } else {
+      aviso.textContent = `Envío simulado a ${r.telefono || 'sin número'} · ${r.folio}`;
+    }
+    wrap.querySelector('.doc-sent')?.remove();
+    wrap.prepend(aviso);
+    aviso.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 }
 

@@ -108,3 +108,5 @@ body { background: #eef0f3; }
   border:1px solid #b7e0c6;border-radius:9px;padding:.5rem .7rem;
   font-size:.78rem;font-weight:600;text-align:center;
 }
+
+.doc-sent.err{background:#fdeaea;color:#a11212;border-color:#f3c2c2}
