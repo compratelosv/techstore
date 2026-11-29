@@ -47,9 +47,9 @@ async function load() {
   const items = o.items || [];
   const qrText = o.qr_code || o.order_code;
 
-  host.innerHTML = `
+  const bloque = `
     <div class="label">
-      <canvas id="qr"></canvas>
+      <canvas class="qr-canvas"></canvas>
       <div>
         <p class="code">${esc(o.order_code)}</p>
         <div class="pkg">${esc(qrText)}</div>
@@ -66,7 +66,19 @@ async function load() {
       </div>
     </div>`;
 
-  drawQR(document.getElementById('qr'), qrText, 208);
+  const pintar = (n) => {
+    host.innerHTML = Array.from({ length: n }, () => bloque).join('');
+    document.querySelectorAll('.qr-canvas').forEach((c) => drawQR(c, qrText, 208));
+  };
+
+  pintar(Math.max(1, Math.min(20, Number(new URLSearchParams(location.search).get('copias') || 1))));
+  const inputCopias = document.getElementById('copies');
+  if (inputCopias) {
+    inputCopias.addEventListener('input', () => {
+      pintar(Math.max(1, Math.min(20, Number(inputCopias.value) || 1)));
+    });
+  }
+
   document.title = `Etiqueta ${o.order_code}`;
 }
 

@@ -21,12 +21,16 @@
   .items div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
   .items .q{white-space:nowrap}
   .foot{margin-top:8px;font:400 10px system-ui;color:#555;display:flex;justify-content:space-between}
-  .bar{display:flex;gap:.5rem;justify-content:center;margin-top:1rem}
+  .label + .label{margin-top:14px}
+  .bar{display:flex;gap:.5rem;justify-content:center;margin-top:1rem;align-items:center;flex-wrap:wrap}
+  .copias{display:flex;align-items:center;gap:.35rem;font:600 12px system-ui;color:#111}
+  .copias input{width:56px;padding:.35rem .4rem;border:1px solid #9ca3af;border-radius:6px;font:700 13px ui-monospace,monospace;text-align:center}
   @media print{
     body{background:#fff}
     .bar,.hint{display:none !important}
     .sheet-wrap{margin:0;max-width:none;padding:0}
     .label{box-shadow:none;border-radius:0;padding:0;page-break-inside:avoid}
+    .label + .label{margin-top:0;page-break-before:always}
     @page{margin:6mm}
   }
 </style>
@@ -35,6 +39,9 @@
 <div class="sheet-wrap">
   <div id="labelHost"><p class="hint small muted" style="text-align:center;padding:2rem">Cargando etiqueta…</p></div>
   <div class="bar">
+    <label class="copias">Copias
+      <input type="number" id="copies" value="1" min="1" max="20" inputmode="numeric">
+    </label>
     <button class="btn primary" id="printBtn">Imprimir</button>
     <a class="btn" href="admin.html">Volver al panel</a>
   </div>
@@ -45,6 +52,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode-generator.js"></script>
-<script type="module" src="js/sticker.js?v=b5e4296d"></script>
+<script type="module" src="js/sticker.js?v=70dfe45a"></script>
 </body>
 </html>

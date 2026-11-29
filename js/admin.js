@@ -774,7 +774,9 @@ async function openOrder(id) {
           </div>`).join('') || '<p class="small muted">Sin eventos.</p>'}
       </div>`,
     foot: `
-      <a class="btn primary" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨 Imprimir etiqueta</a>
+      ${['en_preparacion', 'listo', 'en_ruta', 'entregado'].includes(order.status)
+        ? `<a class="btn primary" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨 Imprimir etiqueta</a>`
+        : ''}
       ${NEXT_ACTION[order.status]
         ? `<button class="btn" data-advance="${order.status}">${NEXT_ACTION[order.status].label}</button>`
         : ''}
@@ -803,6 +805,11 @@ async function openOrder(id) {
       const from = adv.dataset.advance;
       const next = NEXT_ACTION[from];
       const btn = e.target;
+      // al empezar preparación se genera la etiqueta y se abre lista para imprimir
+      const esPrep = from === 'pagado';
+      const winEtiqueta = esPrep ? window.open('about:blank', '_blank') : null;
+      if (winEtiqueta) winEtiqueta.document.write('<p style="font:600 14px system-ui;padding:2rem">Generando etiqueta…</p>');
+
       btn.disabled = true;
       let error;
       if (next.status === 'pagado') {
@@ -811,8 +818,19 @@ async function openOrder(id) {
         ({ error } = await sb.rpc('ts_set_order_status', { p_order_id: order.id, p_status: next.status }));
       }
       btn.disabled = false;
-      if (error) return toast(errMessage(error), 'err');
-      toast('Estado actualizado');
+      if (error) {
+        if (winEtiqueta) winEtiqueta.close();
+        return toast(errMessage(error), 'err');
+      }
+
+      if (esPrep) {
+        const url = `sticker.html?id=${order.id}`;
+        if (winEtiqueta) winEtiqueta.location.href = url;
+        else window.open(url, '_blank');
+        toast('Etiqueta generada: pegala en el paquete');
+      } else {
+        toast('Estado actualizado');
+      }
       await loadOrders();
       renderOrders();
       renderKanban();
