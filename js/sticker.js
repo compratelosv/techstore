@@ -38,25 +38,23 @@ async function load() {
     return;
   }
 
-  const { data: o, error } = await sb
-    .from('ts_orders')
-    .select('*, ts_order_items(*)')
-    .eq('id', id)
-    .maybeSingle();
-
+  const { data: o, error } = await sb.rpc('ts_order_label', { p_order_id: id });
   if (error || !o) {
     host.innerHTML = `<p class="hint">${esc(error ? errMessage(error) : 'Pedido no encontrado')}</p>`;
     return;
   }
 
-  const items = o.ts_order_items || [];
+  const items = o.items || [];
+  const qrText = o.qr_code || o.order_code;
+
   host.innerHTML = `
     <div class="label">
       <canvas id="qr"></canvas>
       <div>
-        <p class="code">${esc(o.code)}</p>
-        <div class="meta">${esc(o.customer_name)}</div>
-        <div class="sub">${o.fulfillment === 'retiro' ? 'RETIRO EN TIENDA' : `ENVÍO · ${esc(o.ship_city || '')}`}</div>
+        <p class="code">${esc(o.order_code)}</p>
+        <div class="pkg">${esc(qrText)}</div>
+        <div class="meta">${esc(o.customer_name || '')}</div>
+        <div class="sub">${o.fulfillment === 'retiro' ? 'RETIRO EN TIENDA' : `ENVÍO · ${esc(o.city || '')}`}</div>
         <div class="sub">${fmtDate(o.created_at)} · ${o.channel === 'pos' ? 'POS' : 'ONLINE'}</div>
         <div class="items">
           ${items.map((i) => `<div><span>${esc(i.sku)} · ${esc(i.name)}</span><span class="q">×${i.qty}</span></div>`).join('')}
@@ -68,8 +66,8 @@ async function load() {
       </div>
     </div>`;
 
-  drawQR(document.getElementById('qr'), o.code, 208);
-  document.title = `Etiqueta ${o.code}`;
+  drawQR(document.getElementById('qr'), qrText, 208);
+  document.title = `Etiqueta ${o.order_code}`;
 }
 
 document.getElementById('printBtn').onclick = () => window.print();
