@@ -825,9 +825,12 @@ async function openOrder(id) {
 
       if (esPrep) {
         const url = `sticker.html?id=${order.id}`;
-        if (winEtiqueta) winEtiqueta.location.href = url;
-        else window.open(url, '_blank');
-        toast('Etiqueta generada: pegala en el paquete');
+        let abrio = false;
+        if (winEtiqueta) { try { winEtiqueta.location.href = url; abrio = true; } catch { abrio = false; } }
+        if (!abrio) { const w2 = window.open(url, '_blank'); abrio = !!w2; }
+        toast(abrio
+          ? 'Etiqueta generada: pegala en el paquete'
+          : 'Etiqueta generada. Tocá «🖨 Imprimir etiqueta» para sacarla.');
       } else {
         toast('Estado actualizado');
       }
