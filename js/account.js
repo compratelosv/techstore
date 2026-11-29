@@ -165,6 +165,13 @@ async function render() {
   document.getElementById('pEmailView').value = user.email || '';
 
   const st = document.getElementById('phoneStatus');
+  // si ya está verificado no hace falta mostrar el formulario completo
+  const waDone = document.getElementById('waDone');
+  const waForm = document.getElementById('waForm');
+  if (waDone && waForm) {
+    waDone.hidden = !profile?.phone_verified;
+    waForm.hidden = !!profile?.phone_verified;
+  }
   if (profile?.phone_verified) {
     st.textContent = '✓ Número verificado';
     st.style.color = 'var(--ok, #4ec9a5)';
@@ -294,3 +301,15 @@ document.getElementById('vConfirm').addEventListener('click', async (e) => {
 });
 
 render().catch((err) => toast(errMessage(err), 'err'));
+
+// mostrar el formulario de WhatsApp solo si el usuario quiere cambiar el número
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('#waChange');
+  if (!a) return;
+  e.preventDefault();
+  const done = document.getElementById('waDone');
+  const form = document.getElementById('waForm');
+  if (done) done.hidden = true;
+  if (form) form.hidden = false;
+  document.getElementById('vPhone')?.focus();
+});
