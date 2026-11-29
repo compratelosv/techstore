@@ -288,3 +288,6 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
   .acc-grid{grid-template-columns:1fr;gap:.9rem}
   .acc-card{padding:.85rem .9rem}
 }
+@media (max-width:420px){
+  #profileForm .field-row{grid-template-columns:1fr !important}
+}

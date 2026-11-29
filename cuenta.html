@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=45cb2c9a">
+<link rel="stylesheet" href="css/tienda.css?v=43bdcb05">
 </head>
 <body>
 <header data-header></header>
@@ -65,20 +65,22 @@
               <label for="pName">Nombre completo</label>
               <input id="pName" autocomplete="name">
             </div>
-            <div class="field">
-              <label for="pDui">DUI (opcional)</label>
-              <input id="pDui" inputmode="numeric" placeholder="00000000-0">
+            <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">
+              <div class="field">
+                <label for="pDui">DUI</label>
+                <input id="pDui" inputmode="numeric" placeholder="00000000-0">
+              </div>
+              <div class="field">
+                <label for="pPhoneView">WhatsApp</label>
+                <input id="pPhoneView" readonly tabindex="-1">
+              </div>
             </div>
+            <span class="hint" id="phoneStatus" style="display:block;margin:-.45rem 0 .6rem">—</span>
             <div class="field">
-              <label for="pAddress">Dirección de entrega (opcional)</label>
+              <label for="pAddress">Dirección de entrega</label>
               <input id="pAddress" placeholder="Colonia, calle, casa, ciudad">
             </div>
-            <div class="field">
-              <label for="pPhoneView">Teléfono de WhatsApp</label>
-              <input id="pPhoneView" readonly tabindex="-1">
-              <span class="hint" id="phoneStatus">—</span>
-            </div>
-            <div class="field" style="margin-bottom:.4rem">
+            <div class="field" style="margin-bottom:.5rem">
               <label for="pEmailView">Correo</label>
               <input id="pEmailView" readonly tabindex="-1">
             </div>
