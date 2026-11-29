@@ -8,6 +8,13 @@ const tipo = (params.get('tipo') || 'ccf') === 'ticket' ? 'ticket' : 'ccf';
 const wrap = document.getElementById('docWrap');
 const barTitle = document.getElementById('docBarTitle');
 
+window.addEventListener('error', (e) => {
+  wrap.innerHTML = `<p class="empty">Error: ${esc(String(e.message || e))}</p>`;
+});
+window.addEventListener('unhandledrejection', (e) => {
+  wrap.innerHTML = `<p class="empty">Error: ${esc(String(e.reason?.message || e.reason || ''))}</p>`;
+});
+
 const TITULOS = {
   ticket: 'Ticket de compra',
   ccf: 'Factura de consumidor final',
