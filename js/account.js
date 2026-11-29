@@ -163,49 +163,170 @@ document.getElementById('pCancel')?.addEventListener('click', async () => {
 async function renderOrders(user) {
   const list = document.getElementById('ordersList');
   const empty = document.getElementById('ordersEmpty');
+  const hist = document.getElementById('ordersHistory');
+  const histEmpty = document.getElementById('historyEmpty');
+
   const { data, error } = await sb
     .from('ts_orders')
     .select('*, ts_order_items(*)')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
-    .limit(30);
+    .limit(40);
 
   if (error) {
     list.innerHTML = `<p class="small" style="color:var(--bad)">${esc(errMessage(error))}</p>`;
     return;
   }
-  empty.hidden = (data || []).length > 0;
 
-  list.innerHTML = (data || [])
-    .map((o) => {
-      const itemsCount = (o.ts_order_items || []).reduce((n, i) => n + i.qty, 0);
-      const payLink = o.status === 'pendiente_pago'
-        ? `<a class="btn primary small" href="pago.html?order=${o.id}">Pagar</a>`
-        : '';
-      return `
-      <div class="order-card">
-        <div class="order-head">
-          <div>
-            <span class="order-code">${esc(o.code)}</span>
-            <div class="small muted">${fmtDate(o.created_at)} · ${itemsCount} artículo(s) · ${o.fulfillment === 'retiro' ? 'Retiro' : 'Envío'}</div>
-          </div>
-          <div style="display:flex;gap:.5rem;align-items:center">
-            <span class="badge ${o.status}">${STATUS_LABEL[o.status] || o.status}</span>
-            ${payLink}
-          </div>
-        </div>
-        <div class="small" style="margin-top:.6rem">
-          ${(o.ts_order_items || [])
-            .map((i) => `${esc(i.name)} ×${i.qty}`)
-            .join(' · ')}
-        </div>
-        <div class="summary-row total" style="border-top:1px solid var(--line);margin-top:.6rem;padding-top:.5rem">
-          <span>Total</span><span>${money(o.total)}</span>
-        </div>
-      </div>`;
-    })
-    .join('');
+  const cerrrados = ['entregado', 'cancelado', 'reembolsado'];
+  const activos = (data || []).filter((o) => !cerrrados.includes(o.status));
+  const pasados = (data || []).filter((o) => cerrrados.includes(o.status));
+
+  if (empty) empty.hidden = activos.length > 0;
+  if (histEmpty) histEmpty.hidden = pasados.length > 0;
+
+  list.innerHTML = activos.map((o) => tarjetaPedido(o, false)).join('');
+  hist.innerHTML = pasados.map((o) => tarjetaPedido(o, true)).join('');
 }
+
+function tarjetaPedido(o, esHistorial) {
+  const items = o.ts_order_items || [];
+  const n = items.reduce((s, i) => s + i.qty, 0);
+  const payLink = o.status === 'pendiente_pago'
+    ? `<a class="btn primary small" href="pago.html?order=${o.id}">Pagar</a>`
+    : '';
+  const recompra = esHistorial && o.status === 'entregado'
+    ? `<button class="btn sm" data-rebuy="${o.id}" type="button" style="margin-top:.5rem">Volver a comprar</button>`
+    : '';
+
+  return `
+    <div class="order-card" data-order="${o.id}" style="${esHistorial ? 'opacity:.92' : ''}">
+      <div class="order-head">
+        <div>
+          <span class="order-code">${esc(o.code)}</span>
+          <div class="small muted">${fmtDate(o.created_at)} · ${n} artículo(s) · ${o.fulfillment === 'retiro' ? 'Retiro' : 'Envío'}</div>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center">
+          <span class="badge ${o.status}">${STATUS_LABEL[o.status] || o.status}</span>
+          ${payLink}
+        </div>
+      </div>
+      <div class="small" style="margin-top:.55rem">
+        ${items.map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}
+      </div>
+      <div class="summary-row total" style="border-top:1px solid var(--line);margin-top:.5rem;padding-top:.45rem">
+        <span>Total</span><span>${money(o.total)}</span>
+      </div>
+      <div class="order-track" hidden></div>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+        <button class="btn sm ghost" data-track="${o.id}" type="button" style="margin-top:.5rem">
+          ${esHistorial ? 'Ver detalle' : 'Seguir mi pedido'}
+        </button>
+        ${recompra}
+      </div>
+    </div>`;
+}
+
+const PASOS = [
+  ['pagado', 'Pagado'],
+  ['en_preparacion', 'En preparación'],
+  ['listo', 'Listo'],
+  ['en_ruta', 'En ruta'],
+  ['entregado', 'Entregado'],
+];
+
+async function abrirSeguimiento(orderId, cont) {
+  if (!cont.hidden) { cont.hidden = true; return; }
+  cont.hidden = false;
+  cont.innerHTML = '<p class="small muted" style="margin:.5rem 0">Cargando…</p>';
+
+  const { data: t, error } = await sb.rpc('ts_my_order_tracking', { p_order_id: orderId });
+  if (error) {
+    cont.innerHTML = `<p class="small" style="color:var(--bad);margin:.5rem 0">${esc(errMessage(error))}</p>`;
+    return;
+  }
+
+  // si se canceló o reembolsó no mostramos la barra de pasos normal
+  const raro = ['cancelado', 'reembolsado'].includes(t.status);
+  const eventos = t.events || [];
+
+  // fecha alcanzada por cada paso
+  const fecha = {
+    pagado: t.paid_at, en_preparacion: t.preparing_at,
+    listo: t.ready_at, en_ruta: (eventos.find((e) => e.to === 'en_ruta') || {}).at,
+    entregado: t.delivered_at,
+  };
+  const hechos = PASOS.filter(([k]) => fecha[k]).map(([k]) => k);
+  const actual = PASOS.findIndex(([k]) => k === t.status);
+
+  const barra = raro ? '' : `
+    <div class="track-bar">
+      ${PASOS.map(([k, label], i) => {
+        const done = fecha[k];
+        const esActual = i === actual;
+        return `<div class="track-step ${done ? 'done' : ''} ${esActual ? 'now' : ''}">
+          <span class="dot"></span>
+          <span class="lbl">${label}</span>
+          <span class="when">${done ? fmtDate(done) : ''}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  const listaEventos = eventos.length
+    ? `<div class="track-log">${eventos.map((e) => `
+        <div class="track-ev"><span class="small muted">${fmtDate(e.at)}</span>
+        <span class="small">${esc(e.note || (STATUS_LABEL[e.to] || e.to))}</span></div>`).join('')}</div>`
+    : '';
+
+  const dir = t.fulfillment === 'retiro'
+    ? 'Retiro en tienda (Metrocentro / Plaza Merliot)'
+    : [t.ship_line1, t.ship_city].filter(Boolean).join(', ') || 'Envío a domicilio';
+
+  cont.innerHTML = `
+    ${barra}
+    <div class="small" style="margin:.55rem 0 .3rem"><b>Entrega:</b> ${esc(dir)}</div>
+    <div class="small" style="margin-bottom:.35rem"><b>Productos:</b> ${(t.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div>
+    <div class="small"><b>Total:</b> ${money(t.total)}${Number(t.discount) > 0 ? ` (descuento ${money(t.discount)})` : ''}</div>
+    ${listaEventos}`;
+}
+
+/* seguimiento: abrir/cerrar */
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-track]');
+  if (!t) return;
+  e.preventDefault();
+  const card = t.closest('.order-card');
+  const cont = card?.querySelector('.order-track');
+  if (cont) await abrirSeguimiento(t.dataset.track, cont);
+});
+
+/* volver a comprar: solo agrega lo que tiene stock */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-rebuy]');
+  if (!b) return;
+  e.preventDefault();
+  b.disabled = true; b.textContent = 'Revisando…';
+  try {
+    const { data: t, error } = await sb.rpc('ts_my_order_tracking', { p_order_id: b.dataset.rebuy });
+    if (error) throw error;
+    const { addItem, clearCart } = await import('./cart.js');
+    const disponibles = (t.items || []).filter((i) => i.product_id && i.active && Number(i.stock) >= Number(i.qty));
+    clearCart();
+    for (const i of disponibles) {
+      addItem({ id: i.product_id, sku: i.sku, name: i.name, price: i.unit_price, qty: i.qty }, i.qty);
+    }
+    if (!disponibles.length) {
+      toast('Esos productos no están disponibles ahora. Mirá el catálogo: hay otras opciones.', 'err');
+      b.disabled = false; b.textContent = 'Volver a comprar';
+      return;
+    }
+    toast(`Agregamos ${disponibles.length} producto(s) al carrito`);
+    setTimeout(() => { location.href = 'carrito.html'; }, 800);
+  } catch (err) {
+    b.disabled = false; b.textContent = 'Volver a comprar';
+    toast(errMessage(err), 'err');
+  }
+});
 
 async function render() {
   await mountHeader({ active: 'account' });
