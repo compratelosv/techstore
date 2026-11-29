@@ -14,7 +14,9 @@
   }
   .label canvas{width:104px;height:104px;image-rendering:pixelated}
   .label .code{font:800 20px ui-monospace,monospace;letter-spacing:-.01em;margin:0 0 2px}
-  .label .pkg{font:700 12px ui-monospace,monospace;letter-spacing:.08em;margin:0 0 4px;color:#0b0b0b}
+  .label .pkg{font:700 12px ui-monospace,monospace;letter-spacing:.08em;margin:0 0 2px;color:#0b0b0b}
+  .label .bulto{display:inline-block;font:800 11px ui-monospace,monospace;letter-spacing:.1em;
+    background:#111;color:#fff;padding:1px 7px;border-radius:4px;margin:0 0 5px}
   .label .meta{font:600 12px system-ui;color:#111}
   .label .sub{font:400 11px system-ui;color:#444;margin-top:2px}
   .items{margin-top:10px;border-top:1px dashed #999;padding-top:8px;font:600 11px ui-monospace,monospace}
@@ -39,9 +41,6 @@
 <div class="sheet-wrap">
   <div id="labelHost"><p class="hint small muted" style="text-align:center;padding:2rem">Cargando etiqueta…</p></div>
   <div class="bar">
-    <label class="copias">Copias
-      <input type="number" id="copies" value="1" min="1" max="20" inputmode="numeric">
-    </label>
     <button class="btn primary" id="printBtn">Imprimir</button>
     <a class="btn" href="admin.html">Volver al panel</a>
   </div>
@@ -52,6 +51,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode-generator.js"></script>
-<script type="module" src="js/sticker.js?v=70dfe45a"></script>
+<script type="module" src="js/sticker.js?v=96b70d9f"></script>
 </body>
 </html>

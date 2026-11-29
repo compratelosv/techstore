@@ -673,6 +673,77 @@ const NEXT_ACTION = {
   listo: { status: 'entregado', label: 'Marcar entregado' },
 };
 
+/* ---------------- bultos y etiquetas dentro de la ficha ---------------- */
+async function renderPackages(order, items) {
+  const box = document.getElementById('pkgBox');
+  if (!box) return;
+
+  if (!['en_preparacion', 'listo', 'en_ruta', 'entregado'].includes(order.status)) {
+    box.innerHTML = `<p class="small muted" style="margin:0">
+      La etiqueta se genera sola cuando el pedido pase a <b>En preparación</b>.
+    </p>`;
+    return;
+  }
+
+  const { data: d, error } = await sb.rpc('ts_order_label', { p_order_id: order.id });
+  if (error) {
+    box.innerHTML = `<p class="small" style="color:var(--bad)">${esc(errMessage(error))}</p>`;
+    return;
+  }
+
+  const pkgs = d.packages || [];
+  const total = pkgs.length || 1;
+
+  box.innerHTML = `
+    <div class="row wrap" style="justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.7rem">
+      <div class="row" style="align-items:center;gap:.4rem">
+        <span class="small"><b>Cantidad de bultos</b></span>
+        <button class="btn sm" id="pkgMinus" type="button">−</button>
+        <b id="pkgCount" class="mono" style="min-width:22px;text-align:center">${total}</b>
+        <button class="btn sm" id="pkgPlus" type="button">+</button>
+      </div>
+      <a class="btn sm primary" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨 Imprimir etiquetas</a>
+    </div>
+    ${total > 1 ? `<p class="small muted" style="margin:0 0 .6rem">Todos los bultos comparten el mismo pedido; cada sticker dice qué bulto es.</p>` : ''}
+    ${pkgs.map((p) => `
+      <div class="panel" style="padding:.65rem;margin-bottom:.55rem;background:rgba(0,0,0,.02)">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:.5rem">
+          <div>
+            <b class="mono" style="font-size:.86rem">${esc(p.label || 'Bulto ' + p.seq)}</b>
+            <div class="small muted mono">${esc(p.qr_code)}</div>
+          </div>
+          <a class="btn sm ghost" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨</a>
+        </div>
+        <div class="small" style="margin-top:.45rem"><b>Contenido:</b></div>
+        ${(items || []).map((it) => `
+          <label class="row" style="align-items:center;gap:.45rem;padding:.15rem 0">
+            <input type="checkbox" class="pkg-item" data-pkg="${p.id}" data-item="${it.id}"
+              ${(p.item_ids || []).includes(it.id) ? 'checked' : ''} style="width:auto;margin:0">
+            <span class="small">${esc(it.name)} ×${it.qty}</span>
+          </label>`).join('')}
+      </div>`).join('')}`;
+
+  const setCount = async (n) => {
+    n = Math.max(1, Math.min(20, n));
+    const { error: e } = await sb.rpc('ts_set_packages', { p_order_id: order.id, p_count: n });
+    if (e) return toast(errMessage(e), 'err');
+    await openOrder(order.id);
+  };
+
+  document.getElementById('pkgPlus').onclick = () => setCount(total + 1);
+  document.getElementById('pkgMinus').onclick = () => setCount(total - 1);
+
+  box.querySelectorAll('.pkg-item').forEach((c) => {
+    c.onchange = async () => {
+      const pkgId = c.dataset.pkg;
+      const ids = Array.from(box.querySelectorAll(`.pkg-item[data-pkg="${pkgId}"]:checked`)).map((x) => x.dataset.item);
+      const { error: e } = await sb.rpc('ts_set_package_items', { p_package_id: pkgId, p_item_ids: ids });
+      if (e) { toast(errMessage(e), 'err'); c.checked = !c.checked; return; }
+      toast('Contenido del bulto actualizado');
+    };
+  });
+}
+
 async function openOrder(id) {
   const order = state.orders.find((o) => o.id === id);
   if (!order) return;
@@ -718,6 +789,11 @@ async function openOrder(id) {
           </select>
         </div>
         <p class="small muted" style="margin:.3rem 0 0">Al asignarlo, el pedido aparece en su pantalla de “Mis entregas” con la dirección y la franja.</p>
+      </div>
+
+      <div class="panel" style="margin-bottom:.8rem" id="pkgPanel">
+        <h3>Bultos y etiquetas</h3>
+        <div id="pkgBox"><p class="small muted">Cargando…</p></div>
       </div>
 
       <div class="panel" style="margin-bottom:.8rem">
@@ -796,6 +872,7 @@ async function openOrder(id) {
   });
 
   $('#dBody').dataset.orderId = order.id;
+  renderPackages(order, items);
   $('#dFoot').addEventListener('click', async (e) => {
     const adv = e.target.closest('[data-advance]');
     const cancel = e.target.closest('[data-cancel]');

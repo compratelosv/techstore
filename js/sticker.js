@@ -44,15 +44,20 @@ async function load() {
     return;
   }
 
-  const items = o.items || [];
-  const qrText = o.qr_code || o.order_code;
+  const pkgs = (o.packages && o.packages.length)
+    ? o.packages
+    : [{ seq: 1, total: 1, qr_code: o.qr_code || o.order_code, label: 'Bulto 1 de 1', items: o.items || [] }];
+  const nTotal = pkgs[0].total || pkgs.length;
 
-  const bloque = `
+  const bloqueDe = (p) => {
+    const items = (p.items && p.items.length) ? p.items : (o.items || []);
+    return `
     <div class="label">
       <canvas class="qr-canvas"></canvas>
       <div>
         <p class="code">${esc(o.order_code)}</p>
-        <div class="pkg">${esc(qrText)}</div>
+        <div class="pkg">${esc(p.qr_code)}</div>
+        <div class="bulto">BULTO ${p.seq} DE ${nTotal}</div>
         <div class="meta">${esc(o.customer_name || '')}</div>
         <div class="sub">${o.fulfillment === 'retiro' ? 'RETIRO EN TIENDA' : `ENVÍO · ${esc(o.city || '')}`}</div>
         <div class="sub">${fmtDate(o.created_at)} · ${o.channel === 'pos' ? 'POS' : 'ONLINE'}</div>
@@ -61,23 +66,14 @@ async function load() {
         </div>
         <div class="foot">
           <span>TechStore SV</span>
-          <span>${items.reduce((n, i) => n + i.qty, 0)} pza(s)</span>
+          <span>${items.reduce((n, i) => n + i.qty, 0)} pza(s) · bulto ${p.seq}/${nTotal}</span>
         </div>
       </div>
     </div>`;
-
-  const pintar = (n) => {
-    host.innerHTML = Array.from({ length: n }, () => bloque).join('');
-    document.querySelectorAll('.qr-canvas').forEach((c) => drawQR(c, qrText, 208));
   };
 
-  pintar(Math.max(1, Math.min(20, Number(new URLSearchParams(location.search).get('copias') || 1))));
-  const inputCopias = document.getElementById('copies');
-  if (inputCopias) {
-    inputCopias.addEventListener('input', () => {
-      pintar(Math.max(1, Math.min(20, Number(inputCopias.value) || 1)));
-    });
-  }
+  host.innerHTML = pkgs.map(bloqueDe).join('');
+  document.querySelectorAll('.qr-canvas').forEach((c, i) => drawQR(c, pkgs[i].qr_code, 208));
 
   document.title = `Etiqueta ${o.order_code}`;
 }

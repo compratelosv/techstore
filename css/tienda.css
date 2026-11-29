@@ -339,3 +339,9 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .track-step .when{display:block;color:#8a8a8a;font-size:.6rem}
 .track-log{margin-top:.5rem;border-top:1px dashed rgba(0,0,0,.12);padding-top:.4rem}
 .track-ev{display:flex;justify-content:space-between;gap:.6rem;padding:.1rem 0}
+
+/* bultos del pedido en el seguimiento */
+.pkg-row{margin-top:.4rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.015)}
+.pkg-row + .pkg-row{margin-top:.35rem}
+.pkg-lbl{display:inline-block;font:800 10px ui-monospace,monospace;letter-spacing:.09em;
+  background:#111;color:#fff;padding:1px 6px;border-radius:4px}

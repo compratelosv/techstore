@@ -241,7 +241,10 @@ async function abrirSeguimiento(orderId, cont) {
   if (!cont.hidden) { cont.hidden = true; return; }
   cont.hidden = false;
   cont.innerHTML = '<p class="small muted" style="margin:.5rem 0">Cargando…</p>';
+  await pintarSeguimiento(orderId, cont);
+}
 
+async function pintarSeguimiento(orderId, cont) {
   const { data: t, error } = await sb.rpc('ts_my_order_tracking', { p_order_id: orderId });
   if (error) {
     cont.innerHTML = `<p class="small" style="color:var(--bad);margin:.5rem 0">${esc(errMessage(error))}</p>`;
@@ -284,12 +287,39 @@ async function abrirSeguimiento(orderId, cont) {
     ? 'Retiro en tienda (Metrocentro / Plaza Merliot)'
     : [t.ship_line1, t.ship_city].filter(Boolean).join(', ') || 'Envío a domicilio';
 
+  const pkgs = t.packages || [];
+  const bloques = pkgs.length
+    ? `<div class="small" style="margin:.4rem 0 .25rem">
+         <b>${pkgs.length === 1 ? 'Tu pedido va en 1 paquete' : `Tu pedido va en ${pkgs.length} paquetes`}</b>
+       </div>
+       ${pkgs.map((p) => `
+         <div class="pkg-row">
+           <div class="row" style="justify-content:space-between;align-items:center;gap:.5rem">
+             <span class="pkg-lbl">${esc(p.label || 'Bulto ' + p.seq)}</span>
+             <span class="mono small muted">${esc(p.qr_code)}</span>
+           </div>
+           <div class="small" style="margin-top:.15rem">
+             ${(p.items && p.items.length)
+               ? p.items.map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')
+               : '<span class="muted">Contenido por confirmar</span>'}
+           </div>
+         </div>`).join('')}`
+    : '';
+
   cont.innerHTML = `
     ${barra}
     <div class="small" style="margin:.55rem 0 .3rem"><b>Entrega:</b> ${esc(dir)}</div>
-    <div class="small" style="margin-bottom:.35rem"><b>Productos:</b> ${(t.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div>
+    ${bloques}
+    <div class="small" style="margin-top:.45rem"><b>Productos:</b> ${(t.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div>
     <div class="small"><b>Total:</b> ${money(t.total)}${Number(t.discount) > 0 ? ` (descuento ${money(t.discount)})` : ''}</div>
-    ${listaEventos}`;
+    ${listaEventos}
+    <button class="btn sm ghost" data-refresh="${orderId}" type="button" style="margin-top:.6rem">🔄 Actualizar</button>`;
+
+  cont.querySelector('[data-refresh]')?.addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true; b.textContent = 'Actualizando…';
+    await pintarSeguimiento(orderId, cont);
+  });
 }
 
 /* seguimiento: abrir/cerrar */
