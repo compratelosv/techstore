@@ -1283,7 +1283,8 @@ async function openActa(orderId) {
 
       toast('Entrega registrada con acta');
       if (avisoFirma) say(avisoFirma);
-      document.querySelector('[data-close-drawer]')?.click();
+      // cerrar el drawer abierto y volver a la lista
+      try { closeDrawer(); } catch { closeDrawerUI(); }
       if (typeof renderDeliveries === 'function') { try { await renderDeliveries(); } catch {} }
       // volver siempre a la lista del transportista (hash real: #entregas)
       document.querySelector('[data-nav="deliveries"]')?.click();
@@ -1292,7 +1293,7 @@ async function openActa(orderId) {
       say('No se pudo guardar: ' + (err.message || err));
     } finally {
       save.disabled = false;
-      save.textContent = prevText || 'Confirmar entrega';
+      save.textContent = prevText || '✅ Aceptado por el cliente';
     }
   };
 }
