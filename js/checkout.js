@@ -132,6 +132,16 @@ async function boot() {
     stateEl.style.color = 'var(--ok, #4ec9a5)';
   } else {
     stateEl.innerHTML = '<span style="color:var(--bad,#f06b6b)">Sin verificar</span> · <a href="cuenta.html#whatsapp">verifica tu WhatsApp</a>';
+    // recordar que venía del checkout para devolverlo ahí tras verificar
+    try { sessionStorage.setItem('ts_return', 'checkout'); } catch {}
+    if (!document.getElementById('waBlock')) {
+      const box = document.createElement('div');
+      box.id = 'waBlock';
+      box.style.cssText = 'margin:.5rem 0 0;padding:.7rem .8rem;border:1px solid var(--bad,#f06b6b);border-radius:8px;background:rgba(240,107,107,.08)';
+      box.innerHTML = '<p class="small" style="margin:0 0 .5rem"><strong>Falta verificar tu WhatsApp.</strong> Es el número por donde te avisamos el día de la entrega. Sin eso no podemos cerrar el pedido.</p>'
+        + '<a class="btn sm primary" href="cuenta.html#whatsapp" id="waGo">Verificar mi WhatsApp ahora</a>';
+      stateEl.parentElement.appendChild(box);
+    }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Verifica tu WhatsApp para comprar';
   }

@@ -259,6 +259,17 @@ document.getElementById('vConfirm').addEventListener('click', async (e) => {
   toast('¡WhatsApp verificado! Ya podés comprar.');
   await render();
 
+  // si venía del checkout, devolverlo ahí para que no pierda el pedido
+  let volverAlCheckout = false;
+  try {
+    volverAlCheckout = sessionStorage.getItem('ts_return') === 'checkout';
+    if (volverAlCheckout) sessionStorage.removeItem('ts_return');
+  } catch {}
+  if (volverAlCheckout) {
+    location.href = 'checkout.html?verificado=1';
+    return;
+  }
+
   // si había algo en el carrito se le ofrece pagar; si no, directo al catálogo
   const n = itemsEnCarrito();
   let cupon = null;
