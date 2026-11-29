@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=c931b958">
+<link rel="stylesheet" href="css/tienda.css?v=d233cb28">
 </head>
 <body>
 <header data-header></header>
@@ -58,9 +58,21 @@
       </div>
 
       <aside class="acc-side">
-        <div class="panel acc-card">
-          <h2>Mis datos</h2>
-          <form id="profileForm">
+        <div class="panel acc-card" id="profileCard">
+          <div class="acc-head-row">
+            <h2 style="margin:0">Mis datos</h2>
+            <button class="btn sm" id="pEdit" type="button">Actualizar datos</button>
+          </div>
+
+          <div id="profileView">
+            <div class="acc-row"><span>Nombre</span><b id="vName">—</b></div>
+            <div class="acc-row"><span>DUI</span><b id="vDui">—</b></div>
+            <div class="acc-row"><span>WhatsApp</span><b id="vPhone">—</b></div>
+            <div class="acc-row"><span>Dirección</span><b id="vAddr">—</b></div>
+            <div class="acc-row"><span>Correo</span><b id="vMail">—</b></div>
+          </div>
+
+          <form id="profileForm" hidden>
             <div class="field">
               <label for="pName">Nombre completo</label>
               <input id="pName" autocomplete="name">
@@ -71,20 +83,23 @@
                 <input id="pDui" inputmode="numeric" placeholder="00000000-0">
               </div>
               <div class="field">
-                <label for="pPhoneView">WhatsApp</label>
-                <input id="pPhoneView" readonly tabindex="-1">
+                <label for="pPhoneEdit">WhatsApp</label>
+                <input id="pPhoneEdit" inputmode="tel" placeholder="7123 4567">
               </div>
             </div>
-            <span class="hint" id="phoneStatus" style="display:block;margin:-.45rem 0 .6rem">—</span>
+            <p class="hint" id="phoneStatus" style="margin:-.35rem 0 .55rem">—</p>
             <div class="field">
               <label for="pAddress">Dirección de entrega</label>
               <input id="pAddress" placeholder="Colonia, calle, casa, ciudad">
             </div>
-            <div class="field" style="margin-bottom:.5rem">
+            <div class="field" style="margin-bottom:.6rem">
               <label for="pEmailView">Correo</label>
               <input id="pEmailView" readonly tabindex="-1">
             </div>
-            <button class="btn primary" type="submit" style="width:100%">Guardar cambios</button>
+            <div class="row" style="gap:.5rem">
+              <button class="btn ghost" id="pCancel" type="button" style="flex:1">Cancelar</button>
+              <button class="btn primary" type="submit" style="flex:1.4">Guardar cambios</button>
+            </div>
           </form>
         </div>
 
@@ -116,6 +131,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=995d7818"></script>
+<script type="module" src="js/account.js?v=d198f06b"></script>
 </body>
 </html>

@@ -301,3 +301,10 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
   .acc-side{order:-1}
   #profileForm .field-row{grid-template-columns:1fr 1fr !important}
 }
+
+/* datos en modo lectura */
+.acc-head-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.55rem}
+.acc-row{display:flex;justify-content:space-between;gap:1rem;padding:.42rem 0;border-bottom:1px solid rgba(0,0,0,.07);font-size:.88rem;line-height:1.35}
+.acc-row:last-child{border-bottom:0}
+.acc-row span{color:var(--muted,#6b6b6b);flex:0 0 auto}
+.acc-row b{font-weight:600;text-align:right;word-break:break-word;min-width:0}

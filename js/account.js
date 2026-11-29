@@ -86,15 +86,54 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
     if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
     return toast('El nombre no puede quedar vacío', 'err');
   }
-  const { error } = await sb.rpc('ts_update_my_profile', {
+
+  const { data, error } = await sb.rpc('ts_update_my_profile', {
     p_full_name: nombre,
     p_dui: document.getElementById('pDui').value.trim() || null,
     p_address: document.getElementById('pAddress').value.trim() || null,
+    p_phone: document.getElementById('pPhoneEdit').value.trim() || null,
   });
   if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
   if (error) return toast(errMessage(error), 'err');
-  toast('Datos actualizados');
+
+  cerrarEdicion();
   await render();
+
+  if (data?.phone_changed) {
+    toast('Datos guardados. Como cambiaste el número, tenés que verificarlo de nuevo.', 'err');
+    const done = document.getElementById('waDone');
+    const form = document.getElementById('waForm');
+    if (done) done.hidden = true;
+    if (form) form.hidden = false;
+    document.getElementById('whatsapp')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => document.getElementById('vPhone')?.focus(), 400);
+  } else {
+    toast('Datos actualizados');
+  }
+});
+
+/* ---- alternar entre ver y editar datos ---- */
+function abrirEdicion() {
+  const v = document.getElementById('profileView');
+  const f = document.getElementById('profileForm');
+  const b = document.getElementById('pEdit');
+  if (v) v.hidden = true;
+  if (f) f.hidden = false;
+  if (b) b.hidden = true;
+  document.getElementById('pName')?.focus();
+}
+function cerrarEdicion() {
+  const v = document.getElementById('profileView');
+  const f = document.getElementById('profileForm');
+  const b = document.getElementById('pEdit');
+  if (v) v.hidden = false;
+  if (f) f.hidden = true;
+  if (b) b.hidden = false;
+}
+document.getElementById('pEdit')?.addEventListener('click', abrirEdicion);
+document.getElementById('pCancel')?.addEventListener('click', async () => {
+  cerrarEdicion();
+  await render(); // descarta cambios sin guardar
 });
 
 async function renderOrders(user) {
@@ -158,10 +197,20 @@ async function render() {
 
   const profile = await getProfile();
   document.getElementById('whoami').textContent = user.email;
+
+  // vista de solo lectura
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '—'; };
+  setTxt('vName', profile?.full_name || user.user_metadata?.full_name);
+  setTxt('vDui', profile?.dui);
+  setTxt('vPhone', profile?.phone ? `${profile.phone}${profile.phone_verified ? ' ✓' : ' (sin verificar)'}` : null);
+  setTxt('vAddr', profile?.address);
+  setTxt('vMail', user.email);
+
+  // campos del formulario
   document.getElementById('pName').value = profile?.full_name || user.user_metadata?.full_name || '';
   document.getElementById('pDui').value = profile?.dui || '';
+  document.getElementById('pPhoneEdit').value = profile?.phone || '';
   document.getElementById('pAddress').value = profile?.address || '';
-  document.getElementById('pPhoneView').value = profile?.phone || '(sin verificar)';
   document.getElementById('pEmailView').value = user.email || '';
 
   const st = document.getElementById('phoneStatus');
