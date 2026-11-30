@@ -152,7 +152,10 @@ document.getElementById('rSend').addEventListener('click', async () => {
 });
 
 /* --- volver desde el enlace del correo --- */
+let modoRecuperacion = false;
+
 function mostrarReset() {
+  modoRecuperacion = true;
   ocultarTodo();
   authTitle.textContent = 'Nueva contraseña';
   document.getElementById('nState').textContent = '';
@@ -179,6 +182,7 @@ document.getElementById('nSave').addEventListener('click', async () => {
     if (error) throw error;
     st.textContent = 'Contraseña cambiada. Entrando…';
     history.replaceState(null, '', location.pathname);
+    modoRecuperacion = false;
     await render();
   } catch (err) {
     st.textContent = errMessage(err);
@@ -591,6 +595,12 @@ document.addEventListener('click', async (e) => {
 async function render() {
   await mountHeader({ active: 'account' });
   const user = await getUser();
+  if (modoRecuperacion) {
+    // estamos eligiendo contraseña nueva: no pisar ese formulario
+    authView.hidden = false;
+    accountView.hidden = true;
+    return;
+  }
   if (!user) {
     authView.hidden = false;
     accountView.hidden = true;
