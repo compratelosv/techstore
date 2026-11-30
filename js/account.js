@@ -647,6 +647,7 @@ async function render() {
   if (profile?.phone) document.getElementById('vPhone').value = profile.phone;
 
   await renderCoupons();
+  await renderReplacements();
   await renderOrders(user);
   pintarInvitacion();
 }
@@ -932,3 +933,115 @@ document.getElementById('refShare')?.addEventListener('click', () => {
 });
 
 setTimeout(pintarInvitacion, 1500);
+
+/* ---------- productos en reemplazo ---------- */
+const REPL_LABEL = {
+  pendiente: 'Elegí día y hora',
+  agendado: 'Agendado',
+  en_preparacion: 'En preparación',
+  entregado: 'Entregado',
+  cancelado: 'Cancelado',
+};
+
+function fmtHora(t) { return String(t || '').slice(0, 5); }
+
+function fmtDia(d) {
+  if (!d) return '';
+  const p = String(d).slice(0, 10).split('-').map(Number);
+  if (p.length !== 3 || !p[0]) return String(d);
+  return new Date(p[0], p[1] - 1, p[2])
+    .toLocaleDateString('es-SV', { weekday: 'short', day: '2-digit', month: 'short' });
+}
+
+async function renderReplacements() {
+  const card = document.getElementById('replCard');
+  const box = document.getElementById('replList');
+  if (!card || !box) return;
+
+  const { data, error } = await sb.rpc('ts_my_replacements');
+  const list = Array.isArray(data) ? data : [];
+  if (error || !list.length) { card.hidden = true; return; }
+
+  card.hidden = false;
+  box.innerHTML = list.map((r) => {
+    const abierto = r.status === 'pendiente' || r.status === 'agendado';
+    const cita = r.slot_date
+      ? `<p class="repl-cita">📅 ${fmtDia(r.slot_date)} · ${fmtHora(r.slot_start)}–${fmtHora(r.slot_end)}${r.point_name ? ' · ' + esc(r.point_name) : ''}</p>`
+      : '';
+    return `<div class="repl-item" data-id="${r.id}">
+      <div class="repl-head">
+        <strong>${esc(r.product_name || 'Producto')}</strong>
+        <span class="repl-badge">${esc(REPL_LABEL[r.status] || r.status)}</span>
+      </div>
+      <p class="muted small" style="margin:.15rem 0 .5rem">
+        Pedido ${esc(r.order_code)}${r.qty > 1 ? ' · ' + r.qty + ' unidades' : ''}
+      </p>
+      ${cita}
+      ${abierto ? `<div class="repl-form">
+        <label class="lbl" for="slot_${r.id}">${r.status === 'agendado' ? 'Cambiar día y hora' : '¿Cuándo lo retirás?'}</label>
+        <select class="inp" id="slot_${r.id}" data-slot></select>
+        <button class="btn primary block" data-save type="button" style="margin-top:.6rem">Confirmar día y hora</button>
+        <p class="repl-msg small" data-msg></p>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  for (const r of list) {
+    if (r.status !== 'pendiente' && r.status !== 'agendado') continue;
+    await engancharReemplazo(r);
+  }
+}
+
+async function engancharReemplazo(r) {
+  const item = document.querySelector(`.repl-item[data-id="${r.id}"]`);
+  if (!item) return;
+  const sel = item.querySelector('[data-slot]');
+  const btn = item.querySelector('[data-save]');
+  const msg = item.querySelector('[data-msg]');
+  if (!sel || !btn) return;
+
+  const { data } = await sb.rpc('ts_slots_available', { p_point: null, p_days: 28 });
+  const slots = (Array.isArray(data) ? data : []).filter(s => !s.locked);
+  if (!slots.length) {
+    sel.innerHTML = '<option value="">No hay horarios disponibles por ahora</option>';
+    btn.disabled = true;
+    return;
+  }
+
+  const porPunto = new Map();
+  for (const s of slots) {
+    const k = s.point_name || 'Punto de entrega';
+    if (!porPunto.has(k)) porPunto.set(k, []);
+    porPunto.get(k).push(s);
+  }
+  let html = '<option value="">Elegí día y hora…</option>';
+  for (const [punto, arr] of porPunto) {
+    html += `<optgroup label="${esc(punto)}">`;
+    for (const s of arr) {
+      html += `<option value="${s.id}">${fmtDia(s.date)} · ${fmtHora(s.start)}–${fmtHora(s.end)}</option>`;
+    }
+    html += '</optgroup>';
+  }
+  sel.innerHTML = html;
+  if (r.slot_id) sel.value = r.slot_id;
+
+  btn.onclick = async () => {
+    if (!sel.value) {
+      msg.textContent = 'Elegí un día y una hora.';
+      msg.className = 'repl-msg small err';
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+    const { error } = await sb.rpc('ts_reschedule_replacement', { p_id: r.id, p_slot_id: sel.value });
+    btn.disabled = false;
+    btn.textContent = 'Confirmar día y hora';
+    if (error) {
+      msg.textContent = errMessage(error);
+      msg.className = 'repl-msg small err';
+      return;
+    }
+    toast('Listo: quedó agendado el retiro del reemplazo', 'ok');
+    await renderReplacements();
+  };
+}

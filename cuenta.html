@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=2b01b18c">
+<link rel="stylesheet" href="css/tienda.css?v=9dcbc849">
 </head>
 <body>
 <header data-header></header>
@@ -141,6 +141,14 @@
 
     <div class="acc-grid">
       <div class="acc-main">
+        <div class="panel acc-card" id="replCard" hidden>
+          <h2>Producto en reemplazo</h2>
+          <p class="muted small" style="margin:-.3rem 0 .9rem">
+            Llegó dañado y elegiste cambiarlo por uno nuevo. Elegí día y hora para retirarlo;
+            el resto de tu pedido sigue su curso normal.
+          </p>
+          <div id="replList"></div>
+        </div>
         <div class="panel acc-card">
           <h2>Mis pedidos</h2>
           <div id="ordersList"></div>
@@ -295,6 +303,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=18539ac2"></script>
+<script type="module" src="js/account.js?v=630298b1"></script>
 </body>
 </html>
