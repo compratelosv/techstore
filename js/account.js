@@ -95,6 +95,99 @@ loginForm.addEventListener('submit', async (e) => {
   }
 });
 
+/* --- olvidé la contraseña o el usuario --- */
+const recoverBox = document.getElementById('recoverBox');
+const resetBox = document.getElementById('resetBox');
+
+function ocultarTodo() {
+  loginForm.hidden = true;
+  signupForm.hidden = true;
+  switchBox.hidden = true;
+  document.getElementById('pendingBox').hidden = true;
+  recoverBox.hidden = true;
+  resetBox.hidden = true;
+}
+
+function mostrarRecover() {
+  ocultarTodo();
+  authTitle.textContent = 'Recuperar acceso';
+  const r = document.getElementById('rEmail');
+  if (!r.value) r.value = document.getElementById('lEmail').value.trim();
+  document.getElementById('rState').textContent = '';
+  recoverBox.hidden = false;
+  r.focus();
+}
+
+function volverLogin() {
+  ocultarTodo();
+  setMode('login');
+}
+
+document.getElementById('forgotBtn').addEventListener('click', mostrarRecover);
+document.getElementById('rBack').addEventListener('click', volverLogin);
+
+document.getElementById('rSend').addEventListener('click', async () => {
+  const email = document.getElementById('rEmail').value.trim();
+  const st = document.getElementById('rState');
+  const btn = document.getElementById('rSend');
+  if (!email) { document.getElementById('rEmail').focus(); return; }
+  btn.disabled = true;
+  btn.textContent = 'Enviando…';
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: location.origin + location.pathname,
+    });
+    if (error) throw error;
+    // Supabase nunca revela si el correo tiene cuenta: respondemos igual siempre.
+    st.textContent = 'Si ese correo tiene cuenta, el enlace ya va en camino. Revisá también la carpeta de spam.';
+  } catch (err) {
+    const m = errMessage(err);
+    st.textContent = /rate limit|too many/i.test(m)
+      ? 'Esperá un minuto antes de pedir otro enlace.'
+      : 'No pudimos enviarlo: ' + m;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Enviarme el enlace';
+  }
+});
+
+/* --- volver desde el enlace del correo --- */
+function mostrarReset() {
+  ocultarTodo();
+  authTitle.textContent = 'Nueva contraseña';
+  document.getElementById('nState').textContent = '';
+  resetBox.hidden = false;
+  document.getElementById('nPass').focus();
+}
+
+sb.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') mostrarReset();
+});
+if (/type=recovery|access_token=/.test(location.hash)) mostrarReset();
+
+document.getElementById('nSave').addEventListener('click', async () => {
+  const p1 = document.getElementById('nPass').value;
+  const p2 = document.getElementById('nPass2').value;
+  const st = document.getElementById('nState');
+  const btn = document.getElementById('nSave');
+  if (p1.length < 8) { st.textContent = 'La contraseña necesita al menos 8 caracteres.'; return; }
+  if (p1 !== p2) { st.textContent = 'Las dos contraseñas no coinciden.'; return; }
+  btn.disabled = true;
+  btn.textContent = 'Guardando…';
+  try {
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) throw error;
+    st.textContent = 'Contraseña cambiada. Entrando…';
+    history.replaceState(null, '', location.pathname);
+    await render();
+  } catch (err) {
+    st.textContent = errMessage(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar y entrar';
+  }
+});
+
 /* --- cuenta creada, pendiente de confirmar el correo --- */
 let correoPendiente = '';
 

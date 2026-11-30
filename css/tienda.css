@@ -372,3 +372,15 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .pending p{margin:0 0 .6rem;font-size:.9rem;line-height:1.5}
 .pending-warn{padding:.6rem .7rem;border-radius:9px;background:#fff3cd;
   border-left:3px solid #d9a300;font-size:.85rem!important}
+
+/* enlace de ayuda bajo el boton de entrar */
+.linkbtn{display:block;width:100%;background:none;border:0;padding:.75rem 0 0;
+  color:#111;font-size:.86rem;font-weight:700;cursor:pointer;text-align:center;
+  text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--muted)}
+
+/* panel de recuperacion de acceso */
+.recover{padding:1rem;border:1px solid var(--line);border-radius:14px;background:#fafafa}
+.recover h3{margin:0 0 .6rem;font-size:1.02rem}
+.recover p{margin:0 0 .7rem;line-height:1.5}
+.recover .hint{color:var(--muted)}

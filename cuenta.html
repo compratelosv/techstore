@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=7b1c7d04">
+<link rel="stylesheet" href="css/tienda.css?v=de0dc341">
 </head>
 <body>
 <header data-header></header>
@@ -27,6 +27,7 @@
           <input id="lPass" type="password" required autocomplete="current-password">
         </div>
         <button class="btn primary block" id="loginBtn" type="submit">Entrar</button>
+        <button class="linkbtn" id="forgotBtn" type="button">¿Olvidaste tu contraseña o tu usuario?</button>
       </form>
 
       <div class="auth-switch" id="switchBox">
@@ -95,6 +96,37 @@
 
         <button class="btn ghost block" id="goLogin" type="button" style="margin-top:.6rem">← Volver a ingresar</button>
       </form>
+
+      <!-- ayuda: olvidé la contraseña o el usuario -->
+      <div class="recover" id="recoverBox" hidden>
+        <h3>Recuperar el acceso</h3>
+        <p class="small">En TechStore <b>tu usuario es tu correo</b>. No hay nombres de usuario aparte,
+          así que si no recordás con cuál te registraste, probá con los que usás siempre.</p>
+        <div class="field">
+          <label for="rEmail">Escribí ese correo</label>
+          <input id="rEmail" type="email" autocomplete="email" placeholder="tucorreo@gmail.com">
+        </div>
+        <button class="btn primary block" id="rSend" type="button">Enviarme el enlace</button>
+        <p class="small muted" id="rState" style="text-align:center;margin:.6rem 0 0"></p>
+        <p class="small muted">El enlace vence en una hora. Si no lo ves en la bandeja, <b>revisá spam</b>.</p>
+        <button class="btn ghost block" id="rBack" type="button" style="margin-top:.4rem">← Volver a ingresar</button>
+      </div>
+
+      <!-- elegir contraseña nueva al volver del correo -->
+      <div class="recover" id="resetBox" hidden>
+        <h3>Elegí tu contraseña nueva</h3>
+        <div class="field">
+          <label for="nPass">Contraseña nueva</label>
+          <input id="nPass" type="password" minlength="8" autocomplete="new-password">
+          <span class="hint">Mínimo 8 caracteres.</span>
+        </div>
+        <div class="field">
+          <label for="nPass2">Repetila</label>
+          <input id="nPass2" type="password" minlength="8" autocomplete="new-password">
+        </div>
+        <button class="btn primary block" id="nSave" type="button">Guardar y entrar</button>
+        <p class="small muted" id="nState" style="text-align:center;margin:.6rem 0 0"></p>
+      </div>
     </div>
   </section>
 
@@ -264,6 +296,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=fb3aa305"></script>
+<script type="module" src="js/account.js?v=b03799a8"></script>
 </body>
 </html>
