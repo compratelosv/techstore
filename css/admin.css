@@ -522,3 +522,8 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
 .alert-row.tarjeta{border-left:4px solid #9333ea}
 .alert-row.reagenda{border-left:4px solid #ea580c}
 .alert-row.cancelacion{border-left:4px solid #dc2626}
+
+/* aviso de código de barras no estándar dentro del formulario */
+.barcode-warn{margin-top:.45rem;padding:.55rem .6rem;border:1px solid #f59e0b;background:#fffbeb;border-radius:9px}
+.barcode-warn[hidden]{display:none}
+.barcode-warn p{margin:0 0 .45rem;font-size:.82rem;line-height:1.35;color:#78350f}

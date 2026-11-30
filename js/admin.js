@@ -4921,12 +4921,34 @@ function openProductEditor(p = null) {
 
   renderGallery();
 
+  // Aviso dentro del formulario cuando el código no es EAN-8/EAN-13.
+  const avisarCodigo = (code) => {
+    let w = document.getElementById('fBarcodeWarn');
+    if (!w) {
+      w = document.createElement('div');
+      w.id = 'fBarcodeWarn';
+      w.className = 'barcode-warn';
+      const campo = document.getElementById('fBarcode')?.closest('.field');
+      if (campo) campo.appendChild(w);
+    }
+    w.innerHTML = `<p>El código <b>${esc(code)}</b> no es EAN-8 ni EAN-13.
+      Se puede guardar, pero la etiqueta saldrá como Code 128.</p>
+      <button type="button" class="btn sm primary" id="fBarcodeOk">Usar este código igual</button>`;
+    w.hidden = false;
+    document.getElementById('fBarcodeOk').onclick = () => {
+      fSaveBtn.dataset.okBarcode = code;
+      w.hidden = true;
+      fSaveBtn.click();
+    };
+    document.getElementById('fBarcode')?.focus();
+  };
+
   document.getElementById('fCancel').onclick = closeDrawer;
 
-  document.getElementById('fSave').onclick = async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.textContent = 'Guardando…';
+  const fSaveBtn = document.getElementById('fSave');
+  fSaveBtn.onclick = async () => {
+    const btn = fSaveBtn;
+    if (btn.dataset.busy === '1') return;
 
     const payload = {
       sku: document.getElementById('fSku').value.trim().toUpperCase(),
@@ -4947,27 +4969,25 @@ function openProductEditor(p = null) {
 
     if (!payload.sku || !payload.name) {
       toast('SKU y nombre son obligatorios', 'err');
-      btn.disabled = false;
-      btn.textContent = 'Guardar producto';
+      (payload.sku ? document.getElementById('fName') : document.getElementById('fSku'))?.focus();
       return;
     }
     if (!Number.isFinite(payload.price) || payload.price < 0) {
       toast('Precio inválido', 'err');
-      btn.disabled = false;
-      btn.textContent = 'Guardar producto';
+      document.getElementById('fPrice')?.focus();
       return;
     }
-    if (!/^\d{8}$|^\d{13}$/.test(payload.barcode)) {
-      // Códigos no estándar (Code 128, etiquetas propias): se permiten con aviso.
-      const seguir = confirm(
-        `"${payload.barcode}" no tiene formato EAN-8/EAN-13.\n\nSe puede guardar, pero la etiqueta se imprimirá como Code 128.\n¿Continuar?`
-      );
-      if (!seguir) {
-        btn.disabled = false;
-        btn.textContent = 'Guardar producto';
-        return;
-      }
+    // Códigos no estándar (Code 128, etiquetas propias): se avisa en el propio
+    // formulario. Un confirm() bloqueante dejaba el botón trabado en el teléfono.
+    const barcodeRaro = !/^\d{8}$|^\d{13}$/.test(payload.barcode);
+    if (barcodeRaro && btn.dataset.okBarcode !== payload.barcode) {
+      avisarCodigo(payload.barcode);
+      return;
     }
+
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
 
     const { data: saved, error } = p
       ? await sb.from('ts_products').update(payload).eq('id', p.id).select().single()
@@ -4977,6 +4997,7 @@ function openProductEditor(p = null) {
       toast(errMessage(error), 'err');
       btn.disabled = false;
       btn.textContent = 'Guardar producto';
+      delete btn.dataset.busy;
       return;
     }
 
@@ -4990,6 +5011,9 @@ function openProductEditor(p = null) {
     }
 
     toast(p ? 'Producto actualizado' : 'Producto agregado al inventario');
+    btn.disabled = false;
+    btn.textContent = 'Guardar producto';
+    delete btn.dataset.busy;
     closeDrawer();
     await loadProducts();
     renderInventory();
