@@ -299,7 +299,7 @@ form.addEventListener('submit', async (e) => {
     if (faltan.length) {
       factBox.hidden = false;
       const m = document.getElementById('factMsg');
-      if (m) { m.textContent = 'Para emitir la factura hace falta: ' + faltan.join(', ') + '.'; m.className = 'msg show err'; }
+      if (m) { m.textContent = 'Para emitir la factura hace falta: ' + faltan.join(', ') + '.'; m.className = 'fact-msg show err'; }
       return toast('Completá los datos de la factura', 'err');
     }
     if (!/^\d{8}-?\d$/.test(fac.dui.replace(/\s/g, ''))) {

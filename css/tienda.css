@@ -359,3 +359,9 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 
 .fase-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;
   color:var(--muted);font-weight:800;margin:0 0 .8rem}
+
+/* aviso dentro del bloque de factura */
+.fact-msg{display:none;margin:.8rem 0 0;padding:.7rem .85rem;border-radius:10px;
+  font-size:.84rem;line-height:1.45;border:1px solid var(--line);background:#fff8f6}
+.fact-msg.show{display:block}
+.fact-msg.err{border-color:#e5b4a6;background:#fdf1ed;color:#8a2b12}
