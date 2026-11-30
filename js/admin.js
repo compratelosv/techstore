@@ -1322,6 +1322,7 @@ async function renderDeliveries() {
   const hoy = (todayRes?.data || (scope === 'today' ? list : [])) || [];
   const activasHoy = hoy.filter((o) => ['listo', 'en_ruta'].includes(o.status));
   const puedeEscanear = state.profile?.scan_delivery !== false;
+  cargarReemplazosCourier(puedeEscanear);
 
   $('#delKpis').innerHTML = `
     <div class="kpi"><span class="k-label">Por entregar hoy</span><b>${hoy.filter((o) => o.status === 'listo').length}</b></div>
@@ -5544,3 +5545,177 @@ async function cargarReemplazosAdmin() {
 }
 
 document.getElementById('replRefresh')?.addEventListener('click', cargarReemplazosAdmin);
+
+/* ---------- reemplazos en la ruta del transportista ---------- */
+let replScanBusy = false;
+
+async function cargarReemplazosCourier(puedeEscanear) {
+  const box = document.getElementById('delRepl');
+  const list = document.getElementById('delReplList');
+  if (!box || !list) return;
+
+  let data = [];
+  try {
+    const res = await sb.rpc('ts_courier_replacements');
+    data = Array.isArray(res.data) ? res.data : [];
+  } catch { data = []; }
+
+  state.replacements = data;
+  if (!data.length) { box.hidden = true; return; }
+
+  box.hidden = false;
+  list.innerHTML = data.map((r) => {
+    const hora = r.slot_start ? String(r.slot_start).slice(0, 5) + '-' + String(r.slot_end).slice(0, 5) : '';
+    const dia = r.slot_date
+      ? new Date(String(r.slot_date).slice(0, 10) + 'T00:00:00')
+          .toLocaleDateString('es-SV', { weekday: 'short', day: '2-digit', month: 'short' })
+      : 'sin agendar';
+    return `<div class="panel" style="margin-bottom:.6rem;border-left:3px solid #b23c00">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:.6rem">
+        <div style="min-width:0">
+          <div class="tl-name">${esc(r.product_name || 'Producto')}
+            <span class="badge">Reemplazo</span></div>
+          <div class="tl-sub" style="margin-top:.2rem">${esc(r.order_code)} - ${esc(r.customer_name || '')}</div>
+          <div class="small muted">${dia} ${hora}${r.point_name ? ' - ' + esc(r.point_name) : ''}</div>
+        </div>
+      </div>
+      ${r.qr_code ? `<div class="small muted" style="margin:.35rem 0">QR: <b class="mono" style="letter-spacing:.06em">${esc(r.qr_code)}</b></div>` : ''}
+      <div class="row" style="gap:.4rem;margin-top:.45rem;flex-wrap:wrap">
+        ${r.qr_code ? `<a class="btn sm ghost" href="sticker-repl.html?id=${r.id}" target="_blank" rel="noopener">Etiqueta</a>` : ''}
+        ${puedeEscanear ? `<button class="btn sm primary" data-repl-scan="${r.id}" type="button">${r.loaded ? 'Escanear en la puerta' : 'Escanear para cargar'}</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('[data-repl-scan]').forEach((b) => {
+    b.onclick = () => startReplScan(b.dataset.replScan);
+  });
+}
+
+function startReplScan(replId) {
+  const r = (state.replacements || []).find((x) => x.id === replId);
+  if (!r) return;
+
+  scanStream({
+    title: 'Escanea el QR del reemplazo: ' + r.order_code,
+    onCode: async (code) => {
+      if (replScanBusy) return;
+      replScanBusy = true;
+      try {
+        const { data, error } = await sb.rpc('ts_courier_repl_scan', { p_id: replId, p_code: code });
+        if (error) { scanFeedback('✗ ' + errMessage(error), 'miss'); return; }
+        if (data.result === 'duplicate') { scanFeedback('Ya estaba: ' + code, 'miss'); return; }
+        scanFeedback('✓ ' + data.mensaje, 'hit');
+        stopScan();
+        if (data.phase === 'entrega') {
+          setTimeout(() => { renderDeliveries(); openReplActa(replId); }, 700);
+        } else {
+          setTimeout(() => renderDeliveries(), 700);
+        }
+      } finally {
+        replScanBusy = false;
+      }
+    },
+  }).then(() => renderDeliveries());
+}
+
+async function openReplActa(replId) {
+  const r = (state.replacements || []).find((x) => x.id === replId);
+  if (!r) return;
+
+  let d = {};
+  try {
+    const res = await sb.rpc('ts_courier_order_detail', { p_order_id: r.order_id });
+    d = res.data || {};
+  } catch { d = {}; }
+
+  openDrawer({
+    title: 'Acta de reemplazo',
+    subtitle: esc(r.order_code) + ' - ' + esc(r.product_name || ''),
+    body: `
+      <div class="panel" style="padding:.7rem;background:rgba(0,0,0,.03);margin-bottom:.8rem">
+        <div class="small" style="line-height:1.55">
+          <div><b>Cliente:</b> ${esc(d.customer_name || r.customer_name || '-')}</div>
+          <div><b>DUI:</b> <span class="mono">${esc(d.dui || 'no registrado')}</span></div>
+          <div><b>Entrega:</b> ${esc(r.point_name || 'Punto de entrega')}</div>
+          <div><b>Producto:</b> ${esc(r.product_name || '')} x${r.qty || 1}</div>
+        </div>
+      </div>
+      <div class="field"><label for="rpName">Recibido por</label>
+        <input id="rpName" value="${esc(d.customer_name || r.customer_name || '')}"></div>
+      <div class="field"><label for="rpDoc">DUI de quien recibe</label>
+        <input id="rpDoc" inputmode="numeric" value="${esc(d.dui || '')}" placeholder="00000000-0"></div>
+      <label class="small muted" style="display:block;margin:.6rem 0 .25rem">Firma del cliente</label>
+      <canvas id="rpPad" width="600" height="220"
+        style="width:100%;height:150px;background:#fff;border-radius:8px;touch-action:none;display:block"></canvas>
+      <div class="row" style="justify-content:space-between;margin-top:.3rem">
+        <span class="small muted">El cliente firma con el dedo</span>
+        <button class="btn sm ghost" id="rpClear" type="button">Borrar firma</button>
+      </div>
+      <p class="small" id="rpMsg" style="margin:.5rem 0 0;min-height:1.1em"></p>
+      <button class="btn primary block" id="rpOk" type="button" style="margin-top:.6rem">Aceptado por el cliente</button>
+    `,
+  });
+
+  const pad = document.getElementById('rpPad');
+  if (!pad) return;
+  const say = (t) => { const el = document.getElementById('rpMsg'); if (el) el.textContent = t; };
+  const ctx = pad.getContext('2d');
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
+  let dibujando = false, trazos = 0;
+
+  const pos = (e) => {
+    const rc = pad.getBoundingClientRect();
+    return {
+      x: (e.clientX - rc.left) * (pad.width / rc.width),
+      y: (e.clientY - rc.top) * (pad.height / rc.height),
+    };
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); dibujando = true;
+    const q = pos(e); ctx.beginPath(); ctx.moveTo(q.x, q.y);
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (!dibujando) return;
+    e.preventDefault();
+    const q = pos(e); ctx.lineTo(q.x, q.y); ctx.stroke(); trazos++;
+  });
+  pad.addEventListener('pointerup', () => { dibujando = false; });
+  pad.addEventListener('pointerleave', () => { dibujando = false; });
+
+  const clear = document.getElementById('rpClear');
+  if (clear) clear.onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); trazos = 0; };
+
+  const ok = document.getElementById('rpOk');
+  if (!ok) return;
+  ok.onclick = async () => {
+    const nombre = document.getElementById('rpName').value.trim();
+    const doc = document.getElementById('rpDoc').value.trim();
+    if (!nombre) return say('Falta el nombre de quien recibe.');
+    if (trazos < 8) return say('Falta la firma del cliente en el recuadro.');
+
+    ok.disabled = true;
+    ok.textContent = 'Guardando...';
+
+    let signature_path = null;
+    try {
+      const blob = await new Promise((res) => pad.toBlob(res, 'image/png'));
+      const path = r.order_id + '/firma-repl-' + Date.now() + '.png';
+      const up = await sb.storage.from('ts_entregas').upload(path, blob, { contentType: 'image/png' });
+      if (!up.error) signature_path = path;
+    } catch { /* sin firma adjunta */ }
+
+    const { error } = await sb.rpc('ts_repl_deliver', {
+      p_id: replId, p_received_by: nombre, p_doc: doc || null,
+      p_signature: signature_path, p_photo: null, p_notes: null,
+    });
+
+    ok.disabled = false;
+    ok.textContent = 'Aceptado por el cliente';
+    if (error) return say(errMessage(error));
+
+    toast('Reemplazo entregado con acta');
+    try { closeDrawer(); } catch { closeDrawerUI(); }
+    renderDeliveries();
+  };
+}
