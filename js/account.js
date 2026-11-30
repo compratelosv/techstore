@@ -648,6 +648,7 @@ async function render() {
 
   await renderCoupons();
   await renderReplacements();
+  await renderIncidentsCliente();
   await renderOrders(user);
   pintarInvitacion();
 }
@@ -984,4 +985,137 @@ async function renderReplacements() {
       ${puedeAgendar ? `<a class="btn primary block" style="margin-top:.7rem" href="reemplazo.html?id=${encodeURIComponent(r.id)}">${r.status === 'agendado' ? 'Cambiar día y hora' : 'Elegir día y hora'} →</a>` : ''}
     </div>`;
   }).join('');
+}
+
+/* ---------- casos de daño del cliente ---------- */
+const INC_LABEL = {
+  reportado: 'Estamos revisando', esperando_datos: 'Estamos revisando',
+  necesita_datos: 'Estamos revisando', autorizado: 'Preparando tu opción',
+  notificado: 'Esperamos tu respuesta', decidido: 'Recibido',
+  resuelto: 'Resuelto', esperando_stock: 'Esperando que llegue',
+  anulado: 'Cerrado', vence: 'Vencido',
+};
+
+function incFecha(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('es-SV', { weekday: 'short', day: '2-digit', month: 'short' });
+}
+
+async function renderIncidentsCliente() {
+  const card = document.getElementById('incCard');
+  const box = document.getElementById('incList');
+  if (!card || !box) return;
+
+  let casos = [];
+  try {
+    const { data, error } = await sb.rpc('ts_my_incidents');
+    if (error) throw error;
+    casos = Array.isArray(data) ? data : [];
+  } catch { casos = []; }
+
+  const abiertos = casos.filter((c) => !['resuelto', 'anulado'].includes(c.status));
+  if (!abiertos.length) { card.hidden = true; return; }
+
+  card.hidden = false;
+  box.innerHTML = abiertos.map((c) => {
+    const puedeElegir = c.status === 'notificado';
+    const opts = (c.options?.options || []);
+    return `<div class="inc-caso" data-id="${c.id}" style="border:1px solid #e3e6ee;border-radius:10px;padding:.85rem;margin-bottom:.7rem">
+      <div class="row" style="justify-content:space-between;gap:.5rem;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:800">${esc(c.product_name || 'Producto')}</div>
+          <div class="small muted">Pedido ${esc(c.order_code)} · ${esc(INC_LABEL[c.status] || c.status)}</div>
+        </div>
+        ${c.expires_at ? `<span class="small muted">Respondé antes del ${incFecha(c.expires_at)}</span>` : ''}
+      </div>
+      ${puedeElegir ? `<div class="small" style="margin:.6rem 0 .4rem">¿Qué preferís hacer?</div>
+        ${opts.map((o) => `
+          <button class="btn" data-inc-op="${esc(o.action)}" data-inc-id="${c.id}"
+            style="width:100%;text-align:left;margin-bottom:.45rem;padding:.7rem;white-space:normal;line-height:1.35">
+            <b>${esc(o.label)}</b>
+            ${o.detalle ? `<div class="small muted" style="margin-top:.2rem">${esc(o.detalle)}</div>` : ''}
+          </button>`).join('')}`
+      : c.customer_action ? `<div class="small" style="margin-top:.45rem">Elegiste: <b>${esc(c.customer_action)}</b>${c.compensation_mode ? ' · ' + esc(c.compensation_mode) : ''}</div>` : ''}
+      ${c.status === 'esperando_stock' ? `<div class="small muted" style="margin-top:.4rem">Te avisamos en cuanto entre el producto.</div>` : ''}
+      ${c.status === 'resuelto' ? `<div class="small" style="margin-top:.4rem;color:#0a6b45">Listo, este caso quedó cerrado.</div>` : ''}
+      <button class="btn sm ghost" data-inc-chat-c="${c.id}" type="button" style="margin-top:.5rem">Escribir al equipo</button>
+      <div id="chat-${c.id}" hidden style="margin-top:.6rem"></div>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('[data-inc-op]').forEach((b) => {
+    b.onclick = async () => {
+      const action = b.dataset.incOp;
+      const id = b.dataset.incId;
+      let pago = null;
+      if (action === 'descuento') {
+        pago = await preguntarPago();
+        if (!pago) return;
+      }
+      b.disabled = true;
+      const { error } = await sb.rpc('ts_incident_decide', { p_id: id, p_action: action, p_pago: pago });
+      b.disabled = false;
+      if (error) return toast(errMessage(error), 'err');
+      toast('Registrado. Gracias por avisarnos.');
+      renderIncidentsCliente();
+    };
+  });
+
+  box.querySelectorAll('[data-inc-chat-c]').forEach((b) => {
+    b.onclick = () => abrirChatCliente(b.dataset.incChatC, b);
+  });
+}
+
+function preguntarPago() {
+  return new Promise((res) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;'
+      + 'justify-content:center;z-index:9999;padding:1rem';
+    d.innerHTML = `<div style="background:#fff;border-radius:12px;padding:1.1rem;max-width:360px;width:100%">
+      <div style="font-weight:800;margin-bottom:.4rem">¿Cómo querés recibir el descuento?</div>
+      <div class="small muted" style="margin-bottom:.8rem">Elegí una forma y te confirmamos.</div>
+      <button class="btn" data-p="efectivo" style="width:100%;margin-bottom:.45rem;text-align:left">Efectivo al recibir</button>
+      <button class="btn" data-p="transferencia" style="width:100%;margin-bottom:.45rem;text-align:left">Transferencia</button>
+      <button class="btn" data-p="cupon" style="width:100%;margin-bottom:.45rem;text-align:left">Cupón para otra compra</button>
+      <button class="btn ghost" data-p="" style="width:100%">Cancelar</button>
+    </div>`;
+    d.querySelectorAll('[data-p]').forEach((b) => {
+      b.onclick = () => { document.body.removeChild(d); res(b.dataset.p || null); };
+    });
+    document.body.appendChild(d);
+  });
+}
+
+async function abrirChatCliente(id, btn) {
+  const box = document.getElementById('chat-' + id);
+  if (!box) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="small muted">Cargando…</div>';
+
+  const pintar = (msgs) => {
+    box.innerHTML = `<div style="max-height:220px;overflow-y:auto;background:#f7f8fb;border-radius:8px;padding:.6rem">
+      ${(msgs || []).map((m) => `<div class="small" style="margin-bottom:.4rem">
+        <b>${m.role === 'cliente' ? 'Vos' : 'TechStore'}:</b> ${esc(m.body)}</div>`).join('')
+        || '<div class="small muted">Todavía no hay mensajes.</div>'}
+      </div>
+      <div class="row" style="gap:.4rem;margin-top:.45rem">
+        <input id="ct-${id}" placeholder="Escribí tu mensaje" style="flex:1;min-width:0">
+        <button class="btn sm primary" data-enviar="${id}">Enviar</button>
+      </div>`;
+    const inp = document.getElementById('ct-' + id);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
+    box.querySelector('[data-enviar]').onclick = enviar;
+    async function enviar() {
+      const t = inp.value.trim();
+      if (!t) return;
+      const { data, error } = await sb.rpc('ts_incident_chat', { p_id: id, p_body: t });
+      if (error) return toast(errMessage(error), 'err');
+      pintar(Array.isArray(data) ? data : []);
+    }
+  };
+
+  const { data, error } = await sb.rpc('ts_incident_chat', { p_id: id });
+  if (error) return toast(errMessage(error), 'err');
+  pintar(Array.isArray(data) ? data : []);
 }
