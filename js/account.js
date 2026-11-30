@@ -64,7 +64,7 @@ authForm.addEventListener('submit', async (e) => {
         // el usuario con "identities" vacío, sin crear nada y sin enviar correo.
         const yaExiste = data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
         if (yaExiste) {
-          toast('Ese correo ya tiene cuenta. Iniciá sesión o recuperá tu contraseña.', 'err');
+          toast('Ese correo ya tiene cuenta. Probá iniciar sesión.', 'err');
           setMode('login');
           return;
         }
