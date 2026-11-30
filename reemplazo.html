@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reemplazo de producto · TechStore SV</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/tienda.css?v=9dcbc849">
+</head>
+<body>
+<header data-header></header>
+
+<main class="wrap">
+  <h1 style="margin:1.6rem 0 1rem">Reemplazo de producto</h1>
+
+  <div class="panel" id="replEmpty" hidden style="padding:1.4rem">
+    <p style="margin:0 0 .6rem">No encontramos un reemplazo pendiente con ese enlace.</p>
+    <a class="btn" href="cuenta.html">Ir a Mi cuenta</a>
+  </div>
+
+  <div class="panel" id="replDone" hidden style="padding:1.4rem">
+    <h2 style="margin:0 0 .4rem">Retiro confirmado</h2>
+    <p id="doneCita" style="margin:0 0 .3rem"></p>
+    <p class="muted small" style="margin:0 0 1rem">No se generó ningún cobro. Te avisaremos por WhatsApp antes del día.</p>
+    <a class="btn primary" href="cuenta.html">Volver a Mi cuenta</a>
+  </div>
+
+  <div class="cart-layout" id="replWrap" hidden>
+    <form class="panel" id="replForm" novalidate>
+      <h3>1 · Qué se reemplaza</h3>
+      <div class="co-read">
+        <div class="acc-row"><span>Producto</span><b id="rProduct">—</b></div>
+        <div class="acc-row"><span>Pedido</span><b id="rOrder">—</b></div>
+        <div class="acc-row"><span>Cantidad</span><b id="rQty">1</b></div>
+      </div>
+      <p class="small" style="margin:.5rem 0 0">
+        Esta pieza no se cobra: es la sustitución de la que llegó dañada. Tu pago ya está realizado.
+      </p>
+
+      <h3 style="margin-top:1.5rem">2 · Dónde y cuándo lo retirás</h3>
+      <div class="field">
+        <label for="rPoint">Punto de entrega</label>
+        <select id="rPoint" required></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="rDate">Día</label>
+          <select id="rDate" required></select>
+        </div>
+        <div class="field">
+          <label for="rSlot">Hora</label>
+          <select id="rSlot" required></select>
+        </div>
+      </div>
+      <div class="panel" style="background:var(--bg-2);margin-bottom:1rem">
+        <p class="small" style="margin:0"><b>Compromiso de retiro.</b> Te escribiremos por WhatsApp el día de la entrega para confirmar. Si no llegás, podés reagendar una sola vez.</p>
+      </div>
+
+      <h3 style="margin-top:1.5rem">3 · Confirmar</h3>
+      <button class="btn primary block" id="rSubmit" type="submit" style="margin-top:.4rem">Confirmar retiro</button>
+      <p class="small muted center" style="margin-top:.7rem">
+        No se genera ningún cobro. Solo reservamos tu franja.
+      </p>
+    </form>
+
+    <aside class="summary">
+      <h3>Tu reemplazo</h3>
+      <div id="rLines"></div>
+      <div id="rTotals"></div>
+    </aside>
+  </div>
+</main>
+
+<script src="vendor/supabase.js"></script>
+<script type="module" src="js/reemplazo.js?v=1"></script>
+</body>
+</html>
