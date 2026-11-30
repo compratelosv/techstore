@@ -315,6 +315,7 @@ const HASH_TO_VIEW = {
   promos: 'promos', promociones: 'promos',
   cotizaciones: 'quotes', quotes: 'quotes',
   entregas: 'deliveries', deliveries: 'deliveries',
+  reagendas: 'reagendas', reagenda: 'reagendas', reemplazos: 'reagendas',
   clientes: 'customers', customers: 'customers',
   proveedores: 'suppliers', suppliers: 'suppliers',
   ventas: 'sales', sales: 'sales',
