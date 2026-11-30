@@ -545,3 +545,19 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
 .repl-admin:last-child{margin-bottom:0}
 .repl-admin-tag{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;
   padding:.2rem .5rem;border-radius:999px;background:#fff1e8;color:#b23c00;white-space:nowrap}
+
+/* reagendas */
+.rg-item{border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem;margin-bottom:.6rem}
+.rg-item:last-child{margin-bottom:0}
+.rg-head{display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start;flex-wrap:wrap}
+.rg-title{font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.rg-motivo{font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;
+  padding:.18rem .45rem;border-radius:999px;background:#eef2ff;color:#3346b3}
+.rg-motivo.noshow{background:#fdeaea;color:#b00020}
+.rg-motivo.cliente{background:#eefaf3;color:#0a6b45}
+.rg-right{display:flex;flex-direction:column;align-items:flex-end;gap:.2rem;flex:none}
+.rg-estado{font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rg-qr{font-size:.72rem;letter-spacing:.06em;color:#444;background:#f3f4f6;padding:.15rem .4rem;border-radius:5px}
+.rg-foot{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;
+  margin-top:.55rem;padding-top:.55rem;border-top:1px dashed var(--line)}
+.rg-reason{max-width:190px;padding:.3rem .45rem;font-size:.8rem}

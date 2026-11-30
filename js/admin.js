@@ -331,7 +331,7 @@ const HASH_TO_VIEW = {
 const VIEW_TO_HASH = {
   orders: 'pedidos', fulfillment: 'preparacion', pos: 'pos', cash: 'caja',
   agenda: 'citas', promos: 'promos', quotes: 'cotizaciones',
-  deliveries: 'entregas',
+  deliveries: 'entregas', reagendas: 'reagendas',
   customers: 'clientes', suppliers: 'proveedores',
   sales: 'ventas', users: 'usuarios', settings: 'configuracion', inventory: 'inventario',
   requisitions: 'requisiciones', incidents: 'contingencias',
@@ -357,6 +357,10 @@ function setView(view, { syncHash = true } = {}) {
   const rolActual = state.profile?.role;
   const soloAdmin = ['inventory', 'promos', 'suppliers', 'users', 'settings'];
   const fiscalOk = rolActual === 'admin' || rolActual === 'contador';
+  if (view === 'reagendas' && !['admin', 'operador', 'vendedor', 'cajero'].includes(rolActual)) {
+    view = rolActual === 'transportista' ? 'deliveries' : 'orders';
+    syncHash = true;
+  }
   if ((rolActual !== 'admin' && soloAdmin.includes(view)) || (!fiscalOk && view === 'fiscal')) {
     view = ['cajero', 'vendedor'].includes(rolActual) ? 'pos' : 'orders';
     syncHash = true;
@@ -383,7 +387,8 @@ function setView(view, { syncHash = true } = {}) {
     history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
   }
   closeMobileMenu();
-  if (view === 'orders') { renderOrders(); cargarReemplazosAdmin(); }
+  if (view === 'orders') { renderOrders(); }
+  if (view === 'reagendas') renderReagendas();
   if (view === 'fulfillment') renderKanban();
   if (view === 'deliveries') renderDeliveries();
   if (view === 'inventory') renderInventory();
@@ -5500,222 +5505,130 @@ $('#btnNewCustomer')?.addEventListener('click', () => {
   };
 });
 
-/* ---------- reemplazos por contingencia (panel) ---------- */
-async function cargarReemplazosAdmin() {
-  const panel = document.getElementById('replPanel');
-  const box = document.getElementById('replAdminList');
-  if (!panel || !box) return;
+/* ---------- reagendas (categoría propia del panel) ---------- */
+const RG_MOTIVO = {
+  contingencia: 'Contingencia',
+  noshow: 'Inasistencia',
+  cliente: 'Aviso del cliente',
+};
 
-  const { data, error } = await sb.rpc('ts_admin_replacements', { p_scope: 'abiertos' });
+function rgDia(d) {
+  if (!d) return '';
+  const p = String(d).slice(0, 10).split('-').map(Number);
+  if (p.length !== 3 || !p[0]) return String(d);
+  return new Date(p[0], p[1] - 1, p[2])
+    .toLocaleDateString('es-SV', { weekday: 'short', day: '2-digit', month: 'short' });
+}
+
+async function renderReagendas() {
+  const scope = state.rgFilter || 'abiertas';
+  const { data, error } = await sb.rpc('ts_admin_reagendas', { p_scope: scope });
+  if (error) return toast(errMessage(error), 'err');
+
   const list = Array.isArray(data) ? data : [];
-  if (error || !list.length) { panel.hidden = true; return; }
+  state.reagendas = list;
+  const abierto = (r) => ['pendiente', 'agendado', 'en_preparacion'].includes(r.status);
 
-  panel.hidden = false;
+  const k = document.getElementById('rgKpis');
+  if (k) {
+    k.innerHTML = `
+      <div class="kpi"><span class="k-label">Abiertas</span><b>${list.filter(abierto).length}</b></div>
+      <div class="kpi"><span class="k-label">Sin día y hora</span><b>${list.filter((r) => r.status === 'pendiente').length}</b></div>
+      <div class="kpi"><span class="k-label">Sin código</span><b>${list.filter((r) => abierto(r) && !r.qr_code).length}</b></div>
+      <div class="kpi"><span class="k-label">Ya reagendadas</span><b>${list.filter((r) => (r.reschedules || 0) > 0).length}</b></div>`;
+  }
+
+  const box = document.getElementById('rgList');
+  const emp = document.getElementById('rgEmpty');
+  if (!box) return;
+
+  if (!list.length) {
+    box.innerHTML = '';
+    if (emp) emp.hidden = false;
+    return;
+  }
+  if (emp) emp.hidden = true;
+
   box.innerHTML = list.map((r) => {
-    const hora = r.slot_start ? String(r.slot_start).slice(0, 5) + '–' + String(r.slot_end).slice(0, 5) : '';
+    const abiertoR = abierto(r);
+    const motivo = RG_MOTIVO[r.reason] || r.reason || 'contingencia';
     const cita = r.slot_date
-      ? `${esc(String(r.slot_date).slice(0, 10))} · ${hora} · ${esc(r.point_name || '')}`
-      : 'El cliente todavía no eligió día y hora';
-    const etiqueta = { pendiente: 'Sin agendar', agendado: 'Agendado', en_preparacion: 'Preparado' }[r.status] || r.status;
-    return `<div class="repl-admin" data-id="${r.id}">
-      <div style="min-width:0">
-        <strong>${esc(r.product_name || 'Producto')}</strong>
-        <span class="muted small"> · ${esc(r.order_code)} · ${esc(r.customer || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</span>
-        <div class="muted small">${cita}</div>
-      </div>
-      <div class="row" style="gap:.4rem;flex:none">
-        <span class="repl-admin-tag">${esc(etiqueta)}</span>
-        ${r.status !== 'pendiente' ? '<button class="btn sm ghost" data-st="en_preparacion" type="button">Preparado</button>' : ''}
-        ${r.status !== 'pendiente' ? '<button class="btn sm" data-st="entregado" type="button">Entregado</button>' : ''}
-      </div>
-    </div>`;
-  }).join('');
+      ? rgDia(r.slot_date) + ' · ' + String(r.slot_start || '').slice(0, 5) + '-' + String(r.slot_end || '').slice(0, 5) + ' · ' + esc(r.point_name || '')
+      : 'Sin día y hora elegidos';
+    const estadoTxt = {
+      pendiente: 'Sin agendar', agendado: 'Agendada', en_preparacion: 'En preparación',
+      entregado: 'Entregada', cancelado: 'Cancelada',
+    }[r.status] || r.status;
+    const tope = r.payment_method === 'tarjeta' ? ' de 1 (tarjeta)' : '';
 
-  box.querySelectorAll('[data-st]').forEach((b) => {
-    b.onclick = async () => {
-      const id = b.closest('[data-id]').dataset.id;
-      b.disabled = true;
-      const { error: err } = await sb.rpc('ts_admin_replacement_status', { p_id: id, p_status: b.dataset.st });
-      b.disabled = false;
-      if (err) return toast(errMessage(err), 'err');
-      toast(b.dataset.st === 'entregado' ? 'Reemplazo entregado' : 'Marcado como preparado', 'ok');
-      cargarReemplazosAdmin();
-    };
-  });
-}
-
-document.getElementById('replRefresh')?.addEventListener('click', cargarReemplazosAdmin);
-
-/* ---------- reemplazos en la ruta del transportista ---------- */
-let replScanBusy = false;
-
-async function cargarReemplazosCourier(puedeEscanear) {
-  const box = document.getElementById('delRepl');
-  const list = document.getElementById('delReplList');
-  if (!box || !list) return;
-
-  let data = [];
-  try {
-    const res = await sb.rpc('ts_courier_replacements');
-    data = Array.isArray(res.data) ? res.data : [];
-  } catch { data = []; }
-
-  state.replacements = data;
-  if (!data.length) { box.hidden = true; return; }
-
-  box.hidden = false;
-  list.innerHTML = data.map((r) => {
-    const hora = r.slot_start ? String(r.slot_start).slice(0, 5) + '-' + String(r.slot_end).slice(0, 5) : '';
-    const dia = r.slot_date
-      ? new Date(String(r.slot_date).slice(0, 10) + 'T00:00:00')
-          .toLocaleDateString('es-SV', { weekday: 'short', day: '2-digit', month: 'short' })
-      : 'sin agendar';
-    return `<div class="panel" style="margin-bottom:.6rem;border-left:3px solid #b23c00">
-      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:.6rem">
+    return `<div class="rg-item" data-id="${r.id}">
+      <div class="rg-head">
         <div style="min-width:0">
-          <div class="tl-name">${esc(r.product_name || 'Producto')}
-            <span class="badge">Reemplazo</span></div>
-          <div class="tl-sub" style="margin-top:.2rem">${esc(r.order_code)} - ${esc(r.customer_name || '')}</div>
-          <div class="small muted">${dia} ${hora}${r.point_name ? ' - ' + esc(r.point_name) : ''}</div>
+          <div class="rg-title">${esc(r.product_name || 'Producto')}
+            <span class="rg-motivo ${esc(r.reason || 'contingencia')}">${esc(motivo)}</span></div>
+          <div class="small muted">${esc(r.order_code)} · ${esc(r.customer || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</div>
+          <div class="small ${r.slot_date ? '' : 'muted'}">${cita}</div>
+          ${r.cancel_reason ? `<div class="small muted">Cancelada: ${esc(r.cancel_reason)}</div>` : ''}
+        </div>
+        <div class="rg-right">
+          <span class="rg-estado ${esc(r.status)}">${esc(estadoTxt)}</span>
+          <span class="rg-qr mono">${esc(r.qr_code || 'sin código')}</span>
         </div>
       </div>
-      ${r.qr_code ? `<div class="small muted" style="margin:.35rem 0">QR: <b class="mono" style="letter-spacing:.06em">${esc(r.qr_code)}</b></div>` : ''}
-      <div class="row" style="gap:.4rem;margin-top:.45rem;flex-wrap:wrap">
-        ${r.qr_code ? `<a class="btn sm ghost" href="sticker-repl.html?id=${r.id}" target="_blank" rel="noopener">Etiqueta</a>` : ''}
-        ${puedeEscanear ? `<button class="btn sm primary" data-repl-scan="${r.id}" type="button">${r.loaded ? 'Escanear en la puerta' : 'Escanear para cargar'}</button>` : ''}
+      <div class="rg-foot">
+        <span class="small muted">Reagendas usadas: <b>${r.reschedules || 0}</b>${tope}</span>
+        <div class="row" style="gap:.4rem;flex-wrap:wrap">
+          ${abiertoR ? `<select class="field rg-reason" data-reason>
+              <option value="contingencia"${r.reason === 'contingencia' ? ' selected' : ''}>Contingencia</option>
+              <option value="noshow"${r.reason === 'noshow' ? ' selected' : ''}>Inasistencia</option>
+              <option value="cliente"${r.reason === 'cliente' ? ' selected' : ''}>Aviso del cliente</option>
+            </select>` : ''}
+          ${abiertoR ? `<button class="btn sm primary" data-issue type="button">${r.qr_code ? 'Reimprimir código' : 'Emitir código'}</button>` : ''}
+          ${abiertoR ? `<button class="btn sm ghost" data-cancel type="button">Cancelar y devolver</button>` : ''}
+        </div>
       </div>
     </div>`;
   }).join('');
 
-  list.querySelectorAll('[data-repl-scan]').forEach((b) => {
-    b.onclick = () => startReplScan(b.dataset.replScan);
-  });
-}
+  box.querySelectorAll('.rg-item').forEach((el) => {
+    const id = el.dataset.id;
 
-function startReplScan(replId) {
-  const r = (state.replacements || []).find((x) => x.id === replId);
-  if (!r) return;
-
-  scanStream({
-    title: 'Escanea el QR del reemplazo: ' + r.order_code,
-    onCode: async (code) => {
-      if (replScanBusy) return;
-      replScanBusy = true;
-      try {
-        const { data, error } = await sb.rpc('ts_courier_repl_scan', { p_id: replId, p_code: code });
-        if (error) { scanFeedback('✗ ' + errMessage(error), 'miss'); return; }
-        if (data.result === 'duplicate') { scanFeedback('Ya estaba: ' + code, 'miss'); return; }
-        scanFeedback('✓ ' + data.mensaje, 'hit');
-        stopScan();
-        if (data.phase === 'entrega') {
-          setTimeout(() => { renderDeliveries(); openReplActa(replId); }, 700);
-        } else {
-          setTimeout(() => renderDeliveries(), 700);
-        }
-      } finally {
-        replScanBusy = false;
-      }
-    },
-  }).then(() => renderDeliveries());
-}
-
-async function openReplActa(replId) {
-  const r = (state.replacements || []).find((x) => x.id === replId);
-  if (!r) return;
-
-  let d = {};
-  try {
-    const res = await sb.rpc('ts_courier_order_detail', { p_order_id: r.order_id });
-    d = res.data || {};
-  } catch { d = {}; }
-
-  openDrawer({
-    title: 'Acta de reemplazo',
-    subtitle: esc(r.order_code) + ' - ' + esc(r.product_name || ''),
-    body: `
-      <div class="panel" style="padding:.7rem;background:rgba(0,0,0,.03);margin-bottom:.8rem">
-        <div class="small" style="line-height:1.55">
-          <div><b>Cliente:</b> ${esc(d.customer_name || r.customer_name || '-')}</div>
-          <div><b>DUI:</b> <span class="mono">${esc(d.dui || 'no registrado')}</span></div>
-          <div><b>Entrega:</b> ${esc(r.point_name || 'Punto de entrega')}</div>
-          <div><b>Producto:</b> ${esc(r.product_name || '')} x${r.qty || 1}</div>
-        </div>
-      </div>
-      <div class="field"><label for="rpName">Recibido por</label>
-        <input id="rpName" value="${esc(d.customer_name || r.customer_name || '')}"></div>
-      <div class="field"><label for="rpDoc">DUI de quien recibe</label>
-        <input id="rpDoc" inputmode="numeric" value="${esc(d.dui || '')}" placeholder="00000000-0"></div>
-      <label class="small muted" style="display:block;margin:.6rem 0 .25rem">Firma del cliente</label>
-      <canvas id="rpPad" width="600" height="220"
-        style="width:100%;height:150px;background:#fff;border-radius:8px;touch-action:none;display:block"></canvas>
-      <div class="row" style="justify-content:space-between;margin-top:.3rem">
-        <span class="small muted">El cliente firma con el dedo</span>
-        <button class="btn sm ghost" id="rpClear" type="button">Borrar firma</button>
-      </div>
-      <p class="small" id="rpMsg" style="margin:.5rem 0 0;min-height:1.1em"></p>
-      <button class="btn primary block" id="rpOk" type="button" style="margin-top:.6rem">Aceptado por el cliente</button>
-    `,
-  });
-
-  const pad = document.getElementById('rpPad');
-  if (!pad) return;
-  const say = (t) => { const el = document.getElementById('rpMsg'); if (el) el.textContent = t; };
-  const ctx = pad.getContext('2d');
-  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#111';
-  let dibujando = false, trazos = 0;
-
-  const pos = (e) => {
-    const rc = pad.getBoundingClientRect();
-    return {
-      x: (e.clientX - rc.left) * (pad.width / rc.width),
-      y: (e.clientY - rc.top) * (pad.height / rc.height),
+    const sel = el.querySelector('[data-reason]');
+    if (sel) sel.onchange = async () => {
+      const { error: e } = await sb.rpc('ts_set_replacement_reason', { p_id: id, p_reason: sel.value });
+      if (e) return toast(errMessage(e), 'err');
+      toast('Motivo actualizado', 'ok');
+      renderReagendas();
     };
-  };
-  pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); dibujando = true;
-    const q = pos(e); ctx.beginPath(); ctx.moveTo(q.x, q.y);
+
+    const bIssue = el.querySelector('[data-issue]');
+    if (bIssue) bIssue.onclick = async () => {
+      bIssue.disabled = true;
+      const { data: d, error: e } = await sb.rpc('ts_issue_replacement_qr', { p_id: id });
+      bIssue.disabled = false;
+      if (e) return toast(errMessage(e), 'err');
+      toast('Código ' + (d?.qr_code || '') + ' emitido', 'ok');
+      renderReagendas();
+      window.open('sticker-repl.html?id=' + id, '_blank', 'noopener');
+    };
+
+    const bCancel = el.querySelector('[data-cancel]');
+    if (bCancel) bCancel.onclick = async () => {
+      const motivo = window.prompt('Motivo de la cancelación (queda auditado):', 'no se presentó');
+      if (motivo === null) return;
+      const { error: e } = await sb.rpc('ts_cancel_replacement', { p_id: id, p_reason: motivo });
+      if (e) return toast(errMessage(e), 'err');
+      toast('Reagenda cancelada y stock devuelto', 'ok');
+      renderReagendas();
+    };
   });
-  pad.addEventListener('pointermove', (e) => {
-    if (!dibujando) return;
-    e.preventDefault();
-    const q = pos(e); ctx.lineTo(q.x, q.y); ctx.stroke(); trazos++;
-  });
-  pad.addEventListener('pointerup', () => { dibujando = false; });
-  pad.addEventListener('pointerleave', () => { dibujando = false; });
-
-  const clear = document.getElementById('rpClear');
-  if (clear) clear.onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); trazos = 0; };
-
-  const ok = document.getElementById('rpOk');
-  if (!ok) return;
-  ok.onclick = async () => {
-    const nombre = document.getElementById('rpName').value.trim();
-    const doc = document.getElementById('rpDoc').value.trim();
-    if (!nombre) return say('Falta el nombre de quien recibe.');
-    if (trazos < 8) return say('Falta la firma del cliente en el recuadro.');
-
-    ok.disabled = true;
-    ok.textContent = 'Guardando...';
-
-    let signature_path = null;
-    try {
-      const blob = await new Promise((res) => pad.toBlob(res, 'image/png'));
-      const path = r.order_id + '/firma-repl-' + Date.now() + '.png';
-      const up = await sb.storage.from('ts_entregas').upload(path, blob, { contentType: 'image/png' });
-      if (!up.error) signature_path = path;
-    } catch { /* sin firma adjunta */ }
-
-    const { error } = await sb.rpc('ts_repl_deliver', {
-      p_id: replId, p_received_by: nombre, p_doc: doc || null,
-      p_signature: signature_path, p_photo: null, p_notes: null,
-    });
-
-    ok.disabled = false;
-    ok.textContent = 'Aceptado por el cliente';
-    if (error) return say(errMessage(error));
-
-    toast('Reemplazo entregado con acta');
-    try { closeDrawer(); } catch { closeDrawerUI(); }
-    renderDeliveries();
-  };
 }
+
+document.getElementById('rgTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rgfilter]');
+  if (!b) return;
+  state.rgFilter = b.dataset.rgfilter;
+  document.querySelectorAll('#rgTabs .tab-btn').forEach((x) => x.classList.toggle('active', x === b));
+  renderReagendas();
+});
+document.getElementById('rgRefresh')?.addEventListener('click', renderReagendas);

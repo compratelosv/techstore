@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/admin.css?v=0b652d56">
+<link rel="stylesheet" href="css/admin.css?v=fabeaab9">
 </head>
 <body>
 
@@ -57,6 +57,7 @@
         <button data-view="orders" class="active">📦 Pedidos</button>
         <button data-view="fulfillment">🏷️ Preparación</button>
         <button data-view="deliveries" id="navDeliveries">🛵 Mis entregas</button>
+        <button data-view="reagendas" id="navReagendas">🔁 Reagendas</button>
         <button data-view="pos">🛒 Punto de venta</button>
         <button data-view="cash">💵 Caja</button>
         <button data-view="agenda">📆 Calendario</button>
@@ -98,16 +99,6 @@
 
     <!-- PEDIDOS -->
     <section id="view-orders">
-      <div class="panel" id="replPanel" hidden style="margin-bottom:1rem">
-        <div class="row wrap" style="justify-content:space-between;margin-bottom:.6rem">
-          <h3 style="margin:0">Reemplazos por entregar</h3>
-          <button class="btn sm ghost" id="replRefresh" type="button">Actualizar</button>
-        </div>
-        <p class="muted small" style="margin:-.3rem 0 .7rem">
-          Productos que el cliente cambió por uno nuevo tras una contingencia. Aparecen cuando el cliente elige día y hora.
-        </p>
-        <div id="replAdminList"></div>
-      </div>
       <div class="kpis" id="kpis"></div>
       <div class="panel">
         <div class="row wrap" style="justify-content:space-between;margin-bottom:.6rem">
@@ -295,6 +286,27 @@
         <button class="btn sm" id="scanManualGo" type="button">Usar</button>
       </div>
     </div>
+
+    <!-- REAGENDAS -->
+    <section id="view-reagendas" class="hidden">
+      <div class="kpis" id="rgKpis"></div>
+      <div class="panel">
+        <div class="row wrap" style="justify-content:space-between;margin-bottom:.6rem">
+          <div class="tabs" id="rgTabs">
+            <button class="tab-btn active" data-rgfilter="abiertas">Abiertas</button>
+            <button class="tab-btn" data-rgfilter="cerradas">Cerradas</button>
+            <button class="tab-btn" data-rgfilter="todas">Todas</button>
+          </div>
+          <button class="btn sm ghost" id="rgRefresh" type="button">Actualizar</button>
+        </div>
+        <p class="muted small" style="margin:-.25rem 0 .8rem">
+          Reagendas por <b>contingencia</b>, por <b>inasistencia</b> del cliente o por <b>aviso</b> del cliente.
+          Desde acá se emite el código que el transportista escanea.
+        </p>
+        <div id="rgList"></div>
+        <p class="small muted" id="rgEmpty" hidden>No hay reagendas en este filtro.</p>
+      </div>
+    </section>
 
     <!-- VENTAS -->
     <section id="view-sales" class="hidden">
@@ -1116,6 +1128,6 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=9d0c12b2"></script>
+<script type="module" src="js/admin.js?v=474ce349"></script>
 </body>
 </html>
