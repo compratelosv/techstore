@@ -5091,3 +5091,96 @@ document.addEventListener('click', async (e) => {
 
 setTimeout(cargarAvisos, 4000);
 setInterval(cargarAvisos, 60000);
+
+/* ---------- alta de cliente desde el panel ----------
+ * Sin SMTP propio el correo de confirmacion no se puede enviar
+ * (limite de 2 por hora y solo a correos del equipo). Asi se crea
+ * la cuenta ya confirmada, con contrasena temporal. */
+function passTemporal() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const n = '23456789';
+  const r = (s, k) => Array.from({ length: k }, () => s[Math.floor(Math.random() * s.length)]).join('');
+  return `${r(a, 1)}${r(n, 4)}-${r(a, 2)}${r(n, 2)}`;
+}
+
+$('#btnNewCustomer')?.addEventListener('click', () => {
+  const tmp = passTemporal();
+  openDrawer({
+    title: 'Nuevo cliente',
+    subtitle: 'La cuenta queda confirmada y puede entrar de inmediato',
+    body: `
+      <p class="small muted" style="margin:.1rem 0 .8rem">
+        Se crea la cuenta sin enviar correo. Dale al cliente su correo y esta contraseña;
+        puede cambiarla después desde su perfil.
+      </p>
+      <div class="field"><label for="ncName">Nombre completo *</label>
+        <input id="ncName" autocomplete="off" placeholder="Nombre y apellido"></div>
+      <div class="field"><label for="ncEmail">Correo *</label>
+        <input id="ncEmail" type="email" autocomplete="off" placeholder="cliente@correo.com"></div>
+      <div class="field"><label for="ncPhone">WhatsApp <span class="muted">(opcional)</span></label>
+        <input id="ncPhone" inputmode="tel" autocomplete="off" placeholder="7123 4567"></div>
+      <div class="field"><label for="ncPass">Contraseña temporal *</label>
+        <div class="row" style="gap:.4rem">
+          <input id="ncPass" value="${esc(tmp)}" autocomplete="off" style="flex:1">
+          <button class="btn sm" type="button" id="ncGen">Generar</button>
+        </div>
+        <p class="small muted" style="margin:.25rem 0 0">Anotala: no se vuelve a mostrar.</p>
+      </div>
+      <div class="msg" id="ncMsg"></div>`,
+    foot: `<button class="btn primary" id="ncSave">Crear cliente</button>
+           <button class="btn ghost" id="ncCancel">Cancelar</button>`,
+  });
+
+  document.getElementById('ncCancel').onclick = closeDrawerUI;
+  document.getElementById('ncGen').onclick = () => {
+    document.getElementById('ncPass').value = passTemporal();
+  };
+
+  document.getElementById('ncSave').onclick = async () => {
+    const btn = document.getElementById('ncSave');
+    const msg = document.getElementById('ncMsg');
+    const email = document.getElementById('ncEmail').value.trim().toLowerCase();
+    const name = document.getElementById('ncName').value.trim();
+    const pass = document.getElementById('ncPass').value;
+
+    if (!name || !email) {
+      msg.textContent = 'Nombre y correo son obligatorios';
+      msg.className = 'msg show err';
+      return;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) {
+      msg.textContent = 'Ese correo no parece válido';
+      msg.className = 'msg show err';
+      return;
+    }
+    if (pass.length < 8) {
+      msg.textContent = 'La contraseña necesita al menos 8 caracteres';
+      msg.className = 'msg show err';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creando…';
+
+    const { error } = await sb.rpc('ts_admin_create_user', {
+      p_email: email,
+      p_password: pass,
+      p_full_name: name,
+      p_role: 'cliente',
+      p_phone: document.getElementById('ncPhone').value.trim() || null,
+    });
+
+    if (error) {
+      msg.textContent = errMessage(error);
+      msg.className = 'msg show err';
+      btn.disabled = false;
+      btn.textContent = 'Crear cliente';
+      return;
+    }
+
+    closeDrawerUI();
+    toast(`Cliente creado · contraseña: ${pass}`, 'ok');
+    if (typeof renderCustomers === 'function') await renderCustomers();
+    if (typeof loadCustomers === 'function') { try { await loadCustomers(); } catch {} }
+  };
+});
