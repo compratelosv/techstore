@@ -81,7 +81,7 @@ async function boot() {
     .maybeSingle();
 
   if (error) toast(errMessage(error), 'err');
-  if (!profile || !['admin', 'operador', 'cajero', 'transportista', 'community_manager'].includes(profile.role)) {
+  if (!profile || !['admin', 'operador', 'cajero', 'vendedor', 'contador', 'transportista', 'community_manager'].includes(profile.role)) {
     await sb.auth.signOut();
     $('#loginWrap').classList.remove('hidden');
     toast('Esa cuenta no tiene permisos de panel.', 'err');
@@ -114,14 +114,36 @@ async function boot() {
   const isCourier = profile.role === 'transportista';
   const isCM = profile.role === 'community_manager';
   const isCashier = profile.role === 'cajero';
+  const isSeller = profile.role === 'vendedor';
+  const isAccountant = profile.role === 'contador';
   const canMarketing = isAdmin || isCM;
-  // El cajero solo ve sala de ventas: POS, caja y clientes.
-  if (isCashier) {
-    const allowed = ['pos', 'cash', 'customers'];
+  // El vendedor y el cajero solo ven sala de ventas: POS, caja, pedidos y clientes.
+  if (isCashier || isSeller) {
+    const allowed = ['pos', 'cash', 'customers', 'orders'];
     $$('#sideNav button').forEach((b) => b.classList.toggle('hidden', !allowed.includes(b.dataset.view)));
     $$('.nav-group').forEach((g) => {
       g.hidden = g.querySelectorAll('button:not(.hidden)').length === 0;
     });
+  }
+
+  // El contador consulta: no crea pedidos, no cobra y no toca inventario.
+  if (isAccountant) {
+    const allowed = ['metrics', 'orders', 'sales', 'cash', 'fiscal'];
+    $$('#sideNav button').forEach((b) => b.classList.toggle('hidden', !allowed.includes(b.dataset.view)));
+    $$('.nav-group').forEach((g) => {
+      g.hidden = g.querySelectorAll('button:not(.hidden)').length === 0;
+    });
+    $('#navUsers').classList.add('hidden');
+    $('#navPromos').classList.add('hidden');
+    $('#navSuppliers').classList.add('hidden');
+    $('#navSettings').classList.add('hidden');
+    $('#navInventory')?.classList.add('hidden');
+    const lnk = document.getElementById('lnkShop');
+    if (lnk) lnk.hidden = true;
+    await loadSettings();
+    const t0 = viewFromHash();
+    setView(allowed.includes(t0) ? t0 : 'metrics');
+    return;
   }
   $('#navUsers').classList.toggle('hidden', !isAdmin);
   $('#navPromos').classList.toggle('hidden', !isAdmin);
@@ -328,14 +350,22 @@ function setView(view, { syncHash = true } = {}) {
     }
   }
   // Solo el CEO entra a inventario, promos, proveedores, usuarios y configuración,
-  // aunque escriba el hash a mano.
-  if (state.profile?.role !== 'admin' && ['inventory', 'promos', 'suppliers', 'users', 'settings', 'fiscal'].includes(view)) {
-    view = state.profile?.role === 'cajero' ? 'pos' : 'orders';
+  // aunque escriba el hash a mano. Facturación también la consulta el contador.
+  const rolActual = state.profile?.role;
+  const soloAdmin = ['inventory', 'promos', 'suppliers', 'users', 'settings'];
+  const fiscalOk = rolActual === 'admin' || rolActual === 'contador';
+  if ((rolActual !== 'admin' && soloAdmin.includes(view)) || (!fiscalOk && view === 'fiscal')) {
+    view = ['cajero', 'vendedor'].includes(rolActual) ? 'pos' : 'orders';
     syncHash = true;
   }
-  // El cajero no sale de sala de ventas.
-  if (state.profile?.role === 'cajero' && !['pos', 'cash', 'customers'].includes(view)) {
+  // El cajero y el vendedor no salen de sala de ventas.
+  if (['cajero', 'vendedor'].includes(rolActual) && !['pos', 'cash', 'customers', 'orders'].includes(view)) {
     view = 'pos';
+    syncHash = true;
+  }
+  // El contador solo consulta: pedidos, ventas, caja, facturación y métricas.
+  if (rolActual === 'contador' && !['metrics', 'orders', 'sales', 'cash', 'fiscal'].includes(view)) {
+    view = 'metrics';
     syncHash = true;
   }
   state.view = view;
@@ -4020,7 +4050,7 @@ $('#socialSave').addEventListener('click', async (e) => {
 });
 
 /* ---------------- usuarios y roles ---------------- */
-const ROLE_LABEL = { admin: 'Administrador', operador: 'Operador', cajero: 'Cajero', transportista: 'Transportista', community_manager: 'Community manager', cliente: 'Cliente' };
+const ROLE_LABEL = { admin: 'Administrador', operador: 'Operador', cajero: 'Cajero', vendedor: 'Vendedor', contador: 'Contador', transportista: 'Transportista', community_manager: 'Community manager', cliente: 'Cliente' };
 
 function randomPassword(len = 12) {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -4067,7 +4097,7 @@ const USERS = {
   sort: { key: 'name', dir: 'asc' },
 };
 
-const ROLE_ORDER = { admin: 0, operador: 1, transportista: 2, community_manager: 3, cliente: 4 };
+const ROLE_ORDER = { admin: 0, operador: 1, vendedor: 2, cajero: 3, contador: 4, transportista: 5, community_manager: 6, cliente: 7 };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 function saveUsersPrefs() {
@@ -4120,7 +4150,7 @@ function pintarUsuarios() {
   const conteo = { all: USERS.list.length };
   USERS.list.forEach((u) => { conteo[u.role] = (conteo[u.role] || 0) + 1; });
 
-  const chips = [['all', 'Todos'], ['admin', 'Admin'], ['operador', 'Operadores'], ['transportista', 'Transportistas']];
+  const chips = [['all', 'Todos'], ['admin', 'Admin'], ['operador', 'Operadores'], ['cajero', 'Cajeros'], ['vendedor', 'Vendedores'], ['contador', 'Contadores'], ['transportista', 'Transportistas']];
   if (conteo.community_manager) chips.push(['community_manager', 'Marketing']);
   chips.push(['cliente', 'Clientes']);
 
@@ -4158,7 +4188,7 @@ function pintarUsuarios() {
       <td data-label="Correo" class="small mono">${esc(u.email || '')}</td>
       <td data-label="Rol">
         <select class="btn sm" data-role="${u.id}" ${self ? 'disabled' : ''}>
-          ${['admin', 'operador', 'cajero', 'transportista', 'community_manager', 'cliente']
+          ${['admin', 'operador', 'cajero', 'vendedor', 'contador', 'transportista', 'community_manager', 'cliente']
             .map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${ROLE_LABEL[r] || r}</option>`)
             .join('')}
         </select>
@@ -4484,7 +4514,9 @@ $('#btnNewUser').addEventListener('click', () => {
           <label for="uRole">Rol *</label>
           <select id="uRole">
             <option value="operador" selected>Operador — ventas y logística</option>
+            <option value="vendedor">Vendedor — POS, caja, pedidos y clientes</option>
             <option value="cajero">Cajero / Dependienta — solo POS, caja y clientes</option>
+            <option value="contador">Contador — consulta ventas, caja y facturación</option>
             <option value="transportista">Transportista — solo sus entregas</option>
             <option value="community_manager">Community manager — solo crecimiento</option>
             <option value="admin">Administrador — acceso total</option>
