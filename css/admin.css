@@ -561,3 +561,30 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
 .rg-foot{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;
   margin-top:.55rem;padding-top:.55rem;border-top:1px dashed var(--line)}
 .rg-reason{max-width:190px;padding:.3rem .45rem;font-size:.8rem}
+
+/* incidencias */
+.inc-item{border:1px solid var(--line);border-radius:10px;padding:.75rem .85rem;margin-bottom:.6rem;background:#fff}
+.inc-item:last-child{margin-bottom:0}
+.inc-head{display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start;flex-wrap:wrap}
+.inc-title{font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.inc-sev{font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  padding:.16rem .45rem;border-radius:999px;background:#eef2ff;color:#3346b3}
+.inc-sev.moderado{background:#fef3c7;color:#92400e}
+.inc-sev.grave{background:#fee2e2;color:#b91c1c}
+.inc-sev.no_funcional{background:#1f2937;color:#fff}
+.inc-gate{font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  padding:.16rem .45rem;border-radius:999px;background:#fff7ed;color:#c2410c;border:1px solid #fdba74}
+.inc-right{display:flex;flex-direction:column;align-items:flex-end;gap:.2rem;flex:none}
+.inc-estado{font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.inc-estado.reportado,.inc-estado.esperando_datos{color:#b45309}
+.inc-estado.notificado{color:#1d4ed8}
+.inc-estado.decidido{color:#7c3aed}
+.inc-estado.resuelto{color:#0a6b45}
+.inc-estado.esperando_stock{color:#0369a1}
+.inc-foot{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem;padding-top:.6rem;border-top:1px dashed var(--line)}
+
+.inc-chat-list{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:.45rem;
+  padding:.2rem;background:#f8f9fb;border-radius:8px;padding:.6rem}
+.inc-msg{max-width:85%;padding:.45rem .6rem;border-radius:10px;font-size:.86rem;line-height:1.35}
+.inc-msg.cliente{background:#fff;border:1px solid var(--line);align-self:flex-start}
+.inc-msg.equipo{background:#e8ecff;align-self:flex-end}
