@@ -129,3 +129,39 @@ Los archivos temporales para `node` deben ir en ruta nativa (`C:/...`), no en `/
 8. Dominio propio (hoy `compratelosv.github.io/techstore`).
 9. Decidir identidad: "TechStore · tecnología" vs catálogo multirubro.
 10. `🐴` en el `<title>` de todas las páginas (lo inyecta `js/core.js`).
+
+## C807 (Xpress) — en curso
+
+Análisis y diseño completo en `docs/INTEGRACION-C807.md`. Estado al 2026-11-30:
+
+### Verificado en la base (aplicado y probado)
+
+- Migración `db/009_c807_shipping.sql`: tablas `ts_shipments`, `ts_shipment_events`,
+  catálogos `ts_c807_*`, `delivery_method` + `cod_amount` en pedidos, RLS e índices.
+- Migración `db/010_confirm_payment_cod.sql`: `ts_confirm_payment` acepta `service_role`
+  también para `contra_entrega` (antes solo `wompi`).
+- Bucket privado `ts_guias` creado para las etiquetas PDF.
+- **Pruebas ejecutadas (service_role):** registrar guía → pedido `listo`; evento 14 →
+  `en_ruta`; 15 → `entregado` con POD; reintento → `duplicado`; 16 posterior a la
+  entrega se registra sin pisar el estado; guía desconocida → `ignorado`;
+  cobro contra entrega de $1,499 → pedido pagado, stock 5→4, `ts_payments`
+  `contra_entrega` y movimiento de inventario.
+
+### Bugs corregidos durante la prueba
+
+1. `ON CONFLICT (guia)` no matcheaba porque el índice es parcial.
+2. Casteo a `ts_order_status` (enum) faltante.
+3. Reintentos sin fecha no eran idempotentes (`now()` cambiaba la clave).
+4. Un evento posterior borraba el estado "entregado".
+5. `ts_ship_for_order` no dejaba consultar a `service_role`.
+
+### Pendiente
+
+- **Credenciales de C807.** El método de autenticación ya se conoce
+  (Basic → `admin.php/sesion/get_token` → Bearer 24 h) y está implementado,
+  pero las credenciales del portal son rechazadas con *código 2 — Acceso denegado*.
+  Sin ellas no se pueden importar catálogos ni crear guías reales.
+- **Edge Functions escritas, NO desplegadas** (`c807-create`, `c807-webhook`, `c807-sync`):
+  la sintaxis está validada con `node --experimental-strip-types --check`, pero
+  desplegar código que no se puede ejercitar contra la API no aporta nada.
+- Falta la interfaz: botón "Generar guía" en el pedido y página de rastreo.

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rastrear pedido · TechStore SV</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/tienda.css?v=12dcae96">
+<style>
+  .track{max-width:640px;margin:2rem auto 4rem;padding:0 1rem}
+  .track h1{font-size:1.5rem;margin-bottom:.3rem}
+  .track .card{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;margin-top:1rem}
+  .track .row2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  @media (max-width:520px){.track .row2{grid-template-columns:1fr}}
+  .tl{margin:1rem 0 0;padding:0;list-style:none;position:relative}
+  .tl::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:2px;background:var(--line)}
+  .tl li{position:relative;padding:0 0 1rem 2rem}
+  .tl .dot{position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--line);display:grid;place-items:center;font-size:.65rem}
+  .tl li.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+  .tl li.now .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tl b{display:block;font-size:.92rem}
+  .tl span{font-size:.8rem;color:var(--muted)}
+  .pill{display:inline-block;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;font-weight:700;
+    background:var(--accent);color:#fff}
+  .guia{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95rem;letter-spacing:.03em}
+  .err{color:var(--bad);font-size:.88rem}
+</style>
+</head>
+<body>
+<header data-header></header>
+<main class="track">
+  <h1>Rastrear mi pedido</h1>
+  <p class="small muted">Ingresá el código del pedido y el teléfono con el que compraste.</p>
+
+  <form class="card" id="fTrack" autocomplete="on">
+    <div class="row2">
+      <label class="field"><span>Código del pedido</span>
+        <input id="tCode" placeholder="TEC-001234" required></label>
+      <label class="field"><span>Teléfono</span>
+        <input id="tPhone" inputmode="tel" placeholder="7000-0000" required></label>
+    </div>
+    <button class="btn primary" style="margin-top:.7rem" type="submit">Buscar</button>
+    <p class="err" id="tErr" hidden></p>
+  </form>
+
+  <div id="tResult"></div>
+</main>
+<script src="vendor/supabase.js"></script>
+<script type="module" src="js/rastreo.js?v=1"></script>
+</body>
+</html>

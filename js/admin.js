@@ -748,6 +748,188 @@ async function renderPackages(order, items) {
   });
 }
 
+/* ---------------- envío con guía (C807 / Xpress) ---------------- */
+const C807_ESTADO = {
+  10: 'Ingresado', 11: 'Asignado', 14: 'En ruta', 15: 'Entregado', 16: 'Incidencia',
+};
+
+/** Mensaje legible de un error de Edge Function (trae la causa del cuerpo JSON). */
+async function fnError(error) {
+  let msg = errMessage(error);
+  if (/Failed to send a request/i.test(msg)) return 'la función de envío no está desplegada';
+  try {
+    const j = await error.context.json();
+    if (j && j.error) msg = j.error;
+    else if (j && j.c807_respuesta) msg = JSON.stringify(j.c807_respuesta).slice(0, 200);
+  } catch { /* respuesta sin JSON */ }
+  return msg;
+}
+
+async function renderShipBlock(order) {
+  const box = $('#shipPanel');
+  if (!box) return;
+
+  const { data, error } = await sb.rpc('ts_ship_for_order', { p_order_id: order.id });
+  if (error) {
+    box.innerHTML = `<h3>Envío</h3><p class="small muted">${esc(errMessage(error))}</p>`;
+    return;
+  }
+  const ships = data || [];
+
+  /* --- ya tiene guía --- */
+  if (ships.length) {
+    const s = ships[0];
+    let etiqueta = '';
+    if (s.label_path) {
+      const { data: signed } = await sb.storage.from('ts_guias').createSignedUrl(s.label_path, 3600);
+      if (signed && signed.signedUrl) {
+        etiqueta = `<a class="btn sm" href="${signed.signedUrl}" target="_blank" rel="noopener">🏷️ Etiqueta PDF</a>`;
+      }
+    }
+    const ventana = s.eta_min ? `${fmtDate(s.eta_min)} – ${fmtDate(s.eta_max)}` : 'sin ventana informada';
+    const cls = s.status_code === '15' ? 'entregado' : s.status_code === '16' ? 'cancelado' : 'en_ruta';
+    // Enlace de rastreo propio, listo para mandar por WhatsApp al cliente.
+    const base = location.href.replace(/admin\.html.*$/, '');
+    const tel = (order.customer_phone || '').replace(/\D/g, '');
+    const link = `${base}rastreo.html?code=${encodeURIComponent(order.code)}&phone=${encodeURIComponent(tel)}`;
+    const wa = tel.length >= 8
+      ? `<a class="btn sm ghost" target="_blank" rel="noopener"
+           href="https://wa.me/503${tel.slice(-8)}?text=${encodeURIComponent(`Hola ${order.customer_name || ''}, tu pedido ${order.code} va en camino. Seguilo acá: ${link}`)}">📲 Enviar rastreo</a>`
+      : '';
+    box.innerHTML = `
+      <h3>Envío · C807</h3>
+      <div class="small">
+        <b class="mono">${esc(s.guia)}</b>
+        <span class="badge ${cls}">${esc(s.status_label || C807_ESTADO[s.status_code] || s.status_code)}</span>
+      </div>
+      <div class="small muted">Servicio ${esc(s.servicio)} · ${esc(s.peso)} ${esc(s.unidad_medida || 'LB')} · entrega ${esc(s.tipo_entrega)}</div>
+      <div class="small muted">Recolección: ${esc(ventana)}</div>
+      ${Number(s.cod_amount) > 0 ? `<div class="small" style="color:var(--warn,#e8b046)">Cobro contra entrega: ${money(s.cod_amount)}</div>` : ''}
+      ${s.reason_code ? `<div class="small" style="color:var(--danger,#e05a4f)">Motivo: ${esc(s.reason_code)}</div>` : ''}
+      <div class="row" style="gap:.4rem;margin-top:.55rem;flex-wrap:wrap">
+        ${s.tracking_url ? `<a class="btn sm ghost" href="${esc(s.tracking_url)}" target="_blank" rel="noopener">🔎 Rastreo C807</a>` : ''}
+        ${wa}
+        ${etiqueta}
+        ${s.status_code !== '15' ? '<button class="btn sm ghost" data-ship-sync="1">↻ Actualizar estado</button>' : ''}
+      </div>`;
+    const sync = box.querySelector('[data-ship-sync]');
+    if (sync) {
+      sync.onclick = async () => {
+        sync.disabled = true;
+        const r = await sb.functions.invoke('c807-sync', { body: {} });
+        sync.disabled = false;
+        if (r.error) return toast('No se pudo sincronizar: ' + await fnError(r.error), 'err');
+        if (r.data && r.data.error) return toast(r.data.error, 'err');
+        toast('Estado sincronizado');
+        renderShipBlock(order);
+        await loadOrders();
+        renderOrders();
+      };
+    }
+    return;
+  }
+
+  /* --- sin guía: formulario --- */
+  const { data: deps } = await sb.from('ts_c807_departments').select('id,nombre').order('nombre');
+  if (!deps || !deps.length) {
+    box.innerHTML = `
+      <h3>Envío · C807</h3>
+      <p class="small muted" style="margin:0 0 .5rem">Todavía no están importados los departamentos y municipios de C807.</p>
+      <button class="btn sm" data-ship-catalogs="1">⬇︎ Importar catálogos</button>
+      <p class="small muted" style="margin:.45rem 0 0">La importación usa las credenciales de API de C807.</p>`;
+    const imp = box.querySelector('[data-ship-catalogs]');
+    if (imp) {
+      imp.onclick = async () => {
+        imp.disabled = true;
+        const r = await sb.functions.invoke('c807-catalogs', { body: {} });
+        imp.disabled = false;
+        if (r.error) return toast('No se pudo importar: ' + await fnError(r.error), 'err');
+        if (r.data && r.data.error) return toast(r.data.error, 'err');
+        toast(`Catálogos importados: ${r.data.departamentos} departamentos, ${r.data.municipios} municipios`);
+        renderShipBlock(order);
+      };
+    }
+    return;
+  }
+
+  const sugerida = [order.ship_line1, order.ship_city].filter(Boolean).join(', ');
+  const codSugerido = Number(order.total) > 1000 && order.status === 'pendiente_pago';
+  box.innerHTML = `
+    <h3>Envío · C807</h3>
+    <p class="small muted" style="margin:0 0 .5rem">Este pedido todavía no tiene guía.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+      <label class="field" style="margin:0"><span>Peso del paquete</span>
+        <input id="shipPeso" type="number" min="0.1" step="0.1" value="2"></label>
+      <label class="field" style="margin:0"><span>Unidad</span>
+        <select id="shipUnidad"><option value="LB">Libra (LB)</option><option value="KG">Kilo (KG)</option></select></label>
+      <label class="field" style="margin:0"><span>Tipo de entrega</span>
+        <select id="shipTipo"><option value="NRML">Normal</option><option value="PLUS">Plus</option></select></label>
+      <label class="field" style="margin:0"><span>Departamento</span>
+        <select id="shipDept">${deps.map((d) => `<option value="${d.id}">${esc(d.nombre)}</option>`).join('')}</select></label>
+      <label class="field" style="margin:0;grid-column:1/-1"><span>Municipio</span>
+        <select id="shipMuni"><option value="">— elegí departamento —</option></select></label>
+      <label class="field" style="margin:0;grid-column:1/-1"><span>Dirección</span>
+        <input id="shipDir" value="${esc(sugerida)}"></label>
+      <label class="field" style="margin:0"><span>Recibe</span>
+        <input id="shipRecibe" value="${esc(order.customer_name || '')}"></label>
+      <label class="field" style="margin:0"><span>Teléfono</span>
+        <input id="shipTel" value="${esc(order.customer_phone || '')}"></label>
+    </div>
+    <label class="check small" style="display:flex;gap:.4rem;align-items:center;margin:.6rem 0 .2rem">
+      <input type="checkbox" id="shipCod" ${codSugerido ? 'checked' : ''}>
+      Cobrar contra entrega${codSugerido ? ` · ${money(order.total)} (el enlace de Wompi no cubre montos sobre $1,000)` : ''}
+    </label>
+    <button class="btn sm primary" style="margin-top:.5rem" data-ship-go="1">📦 Generar guía C807</button>`;
+
+  const muni = $('#shipMuni');
+  const cargarMuni = async () => {
+    const id = $('#shipDept').value;
+    muni.innerHTML = '<option value="">Cargando…</option>';
+    const { data: ms } = await sb.from('ts_c807_municipalities')
+      .select('id,nombre').eq('department_id', id).order('nombre');
+    muni.innerHTML = (ms || []).length
+      ? ms.map((m) => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')
+      : '<option value="">— sin municipios —</option>';
+  };
+  $('#shipDept').onchange = cargarMuni;
+  await cargarMuni();
+
+  box.querySelector('[data-ship-go]').onclick = async (ev) => {
+    const btn = ev.target.closest('[data-ship-go]');
+    const body = {
+      order_id: order.id,
+      peso: Number($('#shipPeso').value),
+      unidad_medida: $('#shipUnidad').value,
+      tipo_entrega: $('#shipTipo').value,
+      dept_id: Number($('#shipDept').value),
+      muni_id: Number(muni.value),
+      direccion: $('#shipDir').value.trim(),
+      telefono: $('#shipTel').value.trim(),
+      destinatario: $('#shipRecibe').value.trim(),
+      cod: $('#shipCod').checked,
+    };
+    if (!(body.peso > 0)) return toast('El peso debe ser mayor que cero', 'err');
+    if (!body.muni_id) return toast('Elegí el municipio de entrega', 'err');
+    if (!body.direccion) return toast('Falta la dirección', 'err');
+
+    btn.disabled = true;
+    btn.textContent = 'Generando guía…';
+    const { data, error } = await sb.functions.invoke('c807-create', { body });
+    btn.disabled = false;
+    btn.textContent = '📦 Generar guía C807';
+
+    if (error) {
+      return toast('No se pudo generar la guía: ' + await fnError(error), 'err');
+    }
+    if (data && data.error) return toast(data.error, 'err');
+
+    toast(`Guía ${data.guia} generada${data.etiqueta ? ' con etiqueta' : ''}`);
+    renderShipBlock(order);
+    await loadOrders();
+    renderOrders();
+  };
+}
+
 async function openOrder(id) {
   const order = state.orders.find((o) => o.id === id);
   if (!order) return;
@@ -794,6 +976,8 @@ async function openOrder(id) {
         </div>
         <p class="small muted" style="margin:.3rem 0 0">Al asignarlo, el pedido aparece en su pantalla de “Mis entregas” con la dirección y la franja.</p>
       </div>
+
+      ${order.fulfillment === 'envio' ? '<div class="panel" style="margin-bottom:.8rem" id="shipPanel"><h3>Envío</h3><p class="small muted">Cargando…</p></div>' : ''}
 
       <div class="panel" style="margin-bottom:.8rem" id="pkgPanel">
         <h3>Bultos y etiquetas</h3>
@@ -877,6 +1061,7 @@ async function openOrder(id) {
 
   $('#dBody').dataset.orderId = order.id;
   renderPackages(order, items);
+  if (order.fulfillment === 'envio') renderShipBlock(order);
   $('#dFoot').addEventListener('click', async (e) => {
     const adv = e.target.closest('[data-advance]');
     const cancel = e.target.closest('[data-cancel]');
