@@ -99,7 +99,7 @@ async function save() {
     return toast('Para activar la emisión primero elegí el proveedor de facturación', 'err');
   }
 
-  const btn = document.getElementById('fSave');
+  const btn = document.getElementById('fiscalSave');
   if (btn) btn.disabled = true;
   const { error } = await sb.from('ts_fiscal_config').update(payload).eq('id', 1);
   if (btn) btn.disabled = false;

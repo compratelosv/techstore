@@ -6,7 +6,7 @@ import { initMarketing, loadMarketing, renderMarketing, renderEditorial, renderC
 import { initRequisitions, loadRequisitions, renderRequisitions } from './requisitions.js?v=08a54485';
 import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=414f354f';
 import { initSupport, loadCases, renderCases } from './support.js?v=d2569642';
-import { initFiscal, loadFiscal } from './fiscal.js?v=c8826954';
+import { initFiscal, loadFiscal } from './fiscal.js?v=d9153e51';
 
 /* ---------------- estado ---------------- */
 const state = {
@@ -2329,8 +2329,8 @@ async function openQuoteEditor(quoteId = null) {
           <div class="field" style="flex:1"><label for="qDiscount">Descuento %</label>
             <input id="qDiscount" type="number" min="0" max="100" step="0.5" value="${quote?.discount ?? 0}">
           </div>
-          <div class="field" style="flex:1"><label for="qDays">Validez (días)</label>
-            <input id="qDays" type="number" min="1" max="120" value="${saleSettings.quote_valid_days || 15}">
+          <div class="field" style="flex:1"><label for="qDaysNew">Validez (días)</label>
+            <input id="qDaysNew" type="number" min="1" max="120" value="${saleSettings.quote_valid_days || 15}">
           </div>
         </div>
         <div class="field"><label for="qNotes">Notas / condiciones</label>
@@ -2439,7 +2439,7 @@ async function openQuoteEditor(quoteId = null) {
         address: $('#qAddr').value.trim(),
       },
       p_items: quoteCart.map((i) => ({ product_id: i.id, qty: i.qty })),
-      p_valid_days: Number($('#qDays').value || 15),
+      p_valid_days: Number($('#qDaysNew').value || 15),
       p_notes: $('#qNotes').value.trim() || null,
       p_discount: Number($('#qDiscount').value || 0),
       p_status: quote ? quote.status : 'borrador',
