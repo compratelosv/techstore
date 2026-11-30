@@ -379,3 +379,110 @@ window.addEventListener('pageshow', () => {
     txt('coPhoneConfirm', p.phone || 'sin número');
   }
 });
+
+/* ================= checkout por pasos ================= */
+(function construirPasosCheckout() {
+  const form = document.getElementById('checkoutForm');
+  if (!form) return;
+  const hs = Array.from(form.querySelectorAll(':scope > h3'));
+  if (hs.length < 2) return;
+
+  const pasos = [];
+  hs.forEach((h, i) => {
+    const sec = document.createElement('section');
+    sec.className = 'co-step';
+    sec.dataset.paso = String(i + 1);
+
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'co-head';
+    head.setAttribute('aria-expanded', 'false');
+    const num = document.createElement('span'); num.className = 'co-num'; num.textContent = String(i + 1);
+    const ttl = document.createElement('span'); ttl.className = 'co-ttl';
+    ttl.textContent = h.textContent.replace(/^\s*\d+\s*·\s*/, '').trim();
+    const st = document.createElement('span'); st.className = 'co-state';
+    head.append(num, ttl, st);
+
+    const body = document.createElement('div');
+    body.className = 'co-body';
+
+    h.replaceWith(sec);
+    sec.append(head, body);
+
+    let el = sec.nextSibling;
+    while (el && !(el.nodeType === 1 && el.tagName === 'H3')) {
+      const nx = el.nextSibling;
+      body.appendChild(el);
+      el = nx;
+    }
+    pasos.push({ sec, head, body });
+  });
+
+  const total = pasos.length;
+  const val = (id) => (document.getElementById(id)?.value || '').trim();
+  const formaActual = () => document.querySelector('input[name="fulfillment"]:checked')?.value;
+
+  function abrir(n, conScroll) {
+    pasos.forEach((p, i) => {
+      const idx = i + 1;
+      p.sec.classList.toggle('open', idx === n);
+      p.sec.classList.toggle('done', idx < n);
+      p.sec.classList.toggle('locked', idx > n);
+      p.head.setAttribute('aria-expanded', idx === n ? 'true' : 'false');
+    });
+    if (conScroll) {
+      const y = pasos[n - 1].sec.getBoundingClientRect().top + window.scrollY - 14;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  }
+
+  function paso1Ok() {
+    const c = document.getElementById('coConfirmPhone');
+    return !c || c.hidden;
+  }
+  function paso2Ok() {
+    if (formaActual() === 'envio') {
+      return !!(val('cZone') && val('cAddress') && val('cCity'));
+    }
+    return !!(val('cPoint') && val('cDate') && val('cSlot'));
+  }
+  function paso4Ok() {
+    if (val('cFact') !== 'ccf') return true;
+    return !!(val('cFactName') && val('cDui') && val('cNrc') && val('cFactAddr'));
+  }
+
+  function avanzar(n) {
+    if (n === 1 && !paso1Ok()) {
+      document.getElementById('coConfirmPhone').hidden = false;
+      document.getElementById('coReadNote').hidden = true;
+      return toast('Confirmá tu número de WhatsApp para seguir', 'err');
+    }
+    if (n === 2 && !paso2Ok()) {
+      return toast(formaActual() === 'envio'
+        ? 'Elegí zona, dirección y municipio'
+        : 'Elegí punto, día y hora', 'err');
+    }
+    if (n === 4 && !paso4Ok()) {
+      return toast('Completá los datos de la factura', 'err');
+    }
+    abrir(Math.min(n + 1, total), true);
+  }
+
+  pasos.forEach((p, i) => {
+    const n = i + 1;
+    p.head.onclick = () => {
+      if (p.sec.classList.contains('locked')) return;
+      abrir(n, false);
+    };
+    if (n < total) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn primary block co-next';
+      b.textContent = n === 3 ? 'Continuar sin cupón' : 'Continuar';
+      b.onclick = () => avanzar(n);
+      p.body.appendChild(b);
+    }
+  });
+
+  abrir(1, false);
+})();
