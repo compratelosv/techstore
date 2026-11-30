@@ -365,3 +365,10 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
   font-size:.84rem;line-height:1.45;border:1px solid var(--line);background:#fff8f6}
 .fact-msg.show{display:block}
 .fact-msg.err{border-color:#e5b4a6;background:#fdf1ed;color:#8a2b12}
+
+/* aviso de cuenta pendiente de confirmar */
+.pending{padding:1.1rem;border:1px solid #e3c98d;border-radius:14px;background:#fffbef}
+.pending h3{margin:0 0 .5rem;font-size:1rem}
+.pending p{margin:0 0 .6rem;font-size:.9rem;line-height:1.5}
+.pending-warn{padding:.6rem .7rem;border-radius:9px;background:#fff3cd;
+  border-left:3px solid #d9a300;font-size:.85rem!important}

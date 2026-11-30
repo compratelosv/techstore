@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=b7160c03">
+<link rel="stylesheet" href="css/tienda.css?v=7b1c7d04">
 </head>
 <body>
 <header data-header></header>
@@ -32,6 +32,15 @@
       <div class="auth-switch" id="switchBox">
         <p>¿Todavía no tenés cuenta?</p>
         <button class="btn block auth-cta" id="goSignup" type="button">Crear cuenta gratis →</button>
+      </div>
+
+      <div class="pending" id="pendingBox" hidden>
+        <h3>Falta un paso: confirmá tu correo</h3>
+        <p>Te enviamos un enlace a <b id="pendingEmail">—</b>. Abrilo para activar tu cuenta.</p>
+        <p class="pending-warn">Si no lo ves en la bandeja de entrada, <b>revisá la carpeta de spam</b> y
+          marcalo como «no es spam». Así los próximos correos te llegan bien.</p>
+        <button class="btn primary block" id="resendBtn" type="button">Reenviar el correo</button>
+        <p class="small muted" id="resendState" style="margin:.6rem 0 0;text-align:center"></p>
       </div>
 
       <!-- CREAR CUENTA, por pasos -->
@@ -255,6 +264,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=7427fc32"></script>
+<script type="module" src="js/account.js?v=fb3aa305"></script>
 </body>
 </html>

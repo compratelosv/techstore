@@ -95,6 +95,46 @@ loginForm.addEventListener('submit', async (e) => {
   }
 });
 
+/* --- cuenta creada, pendiente de confirmar el correo --- */
+let correoPendiente = '';
+
+function mostrarPendiente(email) {
+  correoPendiente = email;
+  loginForm.hidden = true;
+  signupForm.hidden = true;
+  switchBox.hidden = true;
+  authTitle.textContent = 'Revisá tu correo';
+  const box = document.getElementById('pendingBox');
+  document.getElementById('pendingEmail').textContent = email;
+  document.getElementById('resendState').textContent = '';
+  box.hidden = false;
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+document.getElementById('resendBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('resendBtn');
+  const st = document.getElementById('resendState');
+  btn.disabled = true;
+  btn.textContent = 'Enviando…';
+  try {
+    const { error } = await sb.auth.resend({
+      type: 'signup',
+      email: correoPendiente,
+      options: { emailRedirectTo: location.origin + location.pathname.replace(/\/[^/]*$/, '/') + 'index.html?confirmado=1' },
+    });
+    if (error) throw error;
+    st.textContent = 'Enviado de nuevo. Esperá un minuto antes de pedir otro.';
+  } catch (err) {
+    const m = errMessage(err);
+    st.textContent = /rate limit|too many/i.test(m)
+      ? 'Esperá un momento antes de pedir otro correo.'
+      : 'No pudimos reenviarlo: ' + m;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Reenviar el correo';
+  }
+});
+
 /* --- crear cuenta --- */
 signupForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -157,8 +197,8 @@ signupForm.addEventListener('submit', async (e) => {
     }
 
     if (!data.session) {
-      toast('Cuenta creada. Revisá tu correo para confirmarla. Si no llega en unos minutos, mirá en spam.');
-      return setMode('login');
+      mostrarPendiente(email);
+      return;
     }
 
     toast('Cuenta creada. ¡Bienvenido!');
