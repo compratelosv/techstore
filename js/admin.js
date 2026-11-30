@@ -488,7 +488,11 @@ function renderOrders() {
       || (o.customer_email || '').toLowerCase().includes(q) || (o.customer_phone || '').includes(q);
     const okChannel = state.channel === 'all' || (o.channel || 'online') === state.channel;
     const okFulfil = state.fulfillment === 'all' || o.fulfillment === state.fulfillment;
-    const dia = (o.created_at || '').slice(0, 10);
+    // created_at viene en UTC: comparar contra la fecha local, si no un pedido
+    // hecho de noche cuenta como del día siguiente y se escapa del filtro.
+    const dia = o.created_at
+      ? new Date(o.created_at).toLocaleDateString('sv-SE', { timeZone: 'America/El_Salvador' })
+      : '';
     const okFrom = !state.dateFrom || dia >= state.dateFrom;
     const okTo = !state.dateTo || dia <= state.dateTo;
     return okStatus && okQ && okChannel && okFulfil && okFrom && okTo;
