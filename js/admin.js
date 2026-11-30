@@ -1197,6 +1197,14 @@ function startDeliveryScan(orderId) {
           return;
         }
         if (data.result === 'duplicate') {
+          // Si ya escaneó todo y la entrega quedó a medias (por ejemplo, porque
+          // falló el acta), dejarlo reintentar y abrir el acta igual.
+          if (enRutaAntes && data.complete && data.phase === 'entrega') {
+            scanFeedback(`✓ Ya escaneado · ${data.label || code}`, 'hit');
+            stopScan();
+            setTimeout(() => { renderDeliveries(); openActa(orderId); }, 700);
+            return;
+          }
           scanFeedback(`Ya estaba: ${data.label || code} · ${data.scanned}/${data.required}`, 'miss');
           return;
         }
