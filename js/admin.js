@@ -119,7 +119,7 @@ async function boot() {
   const canMarketing = isAdmin || isCM;
   // El vendedor y el cajero solo ven sala de ventas: POS, caja, pedidos y clientes.
   if (isCashier || isSeller) {
-    const allowed = ['pos', 'cash', 'customers', 'orders'];
+    const allowed = ['pos', 'cash', 'customers', 'orders', 'incidents'];
     $$('#sideNav button').forEach((b) => b.classList.toggle('hidden', !allowed.includes(b.dataset.view)));
     $$('.nav-group').forEach((g) => {
       g.hidden = g.querySelectorAll('button:not(.hidden)').length === 0;
@@ -155,6 +155,8 @@ async function boot() {
   $('#navInventory')?.classList.toggle('hidden', !isAdmin);
   $('#navDeliveries').classList.toggle('hidden', !isCourier);
   $('#navReagendas')?.classList.toggle('hidden',
+    !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
+  $('#navIncidents')?.classList.toggle('hidden',
     !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
   const growth = $('#navGrowth');
   if (growth) growth.hidden = !canMarketing;
@@ -370,7 +372,9 @@ function setView(view, { syncHash = true } = {}) {
     syncHash = true;
   }
   // El cajero y el vendedor no salen de sala de ventas.
-  if (['cajero', 'vendedor'].includes(rolActual) && !['pos', 'cash', 'customers', 'orders', 'reagendas'].includes(view)) {
+  // El vendedor también atiende incidencias: es quien conversa con el cliente.
+  const salaVentas = ['pos', 'cash', 'customers', 'orders', 'reagendas', 'incidents'];
+  if (['cajero', 'vendedor'].includes(rolActual) && !salaVentas.includes(view)) {
     view = 'pos';
     syncHash = true;
   }
