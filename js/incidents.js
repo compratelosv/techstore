@@ -116,7 +116,7 @@ export function renderIncidents() {
                    <button class="btn sm ghost" data-inc-no="${i.id}" type="button">Anular</button>` : ''}
         ${i.status === 'autorizado' ? `<button class="btn sm primary" data-inc-offer="${i.id}" type="button">Enviar al cliente</button>` : ''}
         ${i.status === 'decidido' ? `<button class="btn sm primary" data-inc-exec="${i.id}" type="button">Ejecutar</button>` : ''}
-        ${i.compensation_mode === 'efectivo' && !i.cash_paid_at ? `<button class="btn sm" data-inc-cash="${i.id}" type="button">Efectivo entregado</button>` : ''}
+        ${i.compensation_mode === 'efectivo' && !i.cash_paid_at ? `<button class="btn sm" data-inc-cash="${i.id}" type="button" style="background:#fef3c7;border-color:#fbbf24">💵 Marcar efectivo entregado</button>` : ''}
       </div>
     </div>`;
   }).join('');
