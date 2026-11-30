@@ -116,6 +116,7 @@ function mostrarRecover() {
   document.getElementById('rState').textContent = '';
   recoverBox.hidden = false;
   r.focus();
+  recoverBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function volverLogin() {
