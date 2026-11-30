@@ -155,13 +155,20 @@ Análisis y diseño completo en `docs/INTEGRACION-C807.md`. Estado al 2026-11-30
 4. Un evento posterior borraba el estado "entregado".
 5. `ts_ship_for_order` no dejaba consultar a `service_role`.
 
-### Pendiente
+### Estado de las piezas
 
 - **Credenciales de C807.** El método de autenticación ya se conoce
   (Basic → `admin.php/sesion/get_token` → Bearer 24 h) y está implementado,
   pero las credenciales del portal son rechazadas con *código 2 — Acceso denegado*.
   Sin ellas no se pueden importar catálogos ni crear guías reales.
-- **Edge Functions escritas, NO desplegadas** (`c807-create`, `c807-webhook`, `c807-sync`):
-  la sintaxis está validada con `node --experimental-strip-types --check`, pero
-  desplegar código que no se puede ejercitar contra la API no aporta nada.
-- Falta la interfaz: botón "Generar guía" en el pedido y página de rastreo.
+- **Edge Functions desplegadas** (`c807-catalogs`, `c807-create`, `c807-webhook`,
+  `c807-sync`), con secretos `C807_USUARIO`, `C807_CLAVE` y `C807_WEBHOOK_TOKEN`.
+  El webhook corre sin JWT (C807 no lo envía) y se protege con `x-token`.
+  Probado: sin token → 401; guía conocida → aplica el evento; guía desconocida → ignorada.
+- **Interfaz lista y verificada en navegador**: bloque "Envío · C807" en la ficha del
+  pedido (formulario de guía con catálogos, resumen con estado/POD, etiqueta PDF,
+  botón de WhatsApp con el enlace de rastreo) y `rastreo.html` público con línea
+  de tiempo (probado en móvil 390×844 y en el sitio publicado).
+- **Pendiente**: al importar catálogos o crear guías, la API responde
+  *código 2 — Acceso denegado*. Todo el camino está construido y probado hasta
+  ese punto; falta que C807 entregue credenciales de API válidas.
