@@ -60,7 +60,15 @@ authForm.addEventListener('submit', async (e) => {
       }
 
       if (!data.session) {
-        toast('Cuenta creada. Revisa tu correo para confirmarla.');
+        // Supabase no revela si el correo ya existe: cuando ya hay cuenta devuelve
+        // el usuario con "identities" vacío, sin crear nada y sin enviar correo.
+        const yaExiste = data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
+        if (yaExiste) {
+          toast('Ese correo ya tiene cuenta. Iniciá sesión o recuperá tu contraseña.', 'err');
+          setMode('login');
+          return;
+        }
+        toast('Cuenta creada. Revisá tu correo para confirmarla. Si no llega en unos minutos, mirá en spam.');
         setMode('login');
         return;
       }
