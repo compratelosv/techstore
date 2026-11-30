@@ -299,7 +299,7 @@ const TITLES = {
   settings: ['Configuración', 'Negocio, apariencia, cobros y redes sociales'],
   inventory: ['Inventario', 'Stock, precios y movimientos'],
   requisitions: ['Requisiciones', 'Compras y servicios: solicitud, aprobación del CEO, recepción y pago'],
-  incidents: ['Contingencias', 'Daños antes de la entrega: gravedad, aviso al cliente y resolución'],
+  incidents: ['Incidencias', 'Daños en ruta: reporte, aprobación, elección del cliente y cierre'],
   support: ['Soporte', 'Casos de atención al cliente con folio, plazo y cierre con resolución'],
   fiscal: ['Facturación', 'Datos fiscales del negocio y emisión electrónica ante Hacienda'],
   marketing: ['Marketing', 'Redes del negocio, audiencia y estado de conexión'],
@@ -326,7 +326,7 @@ const HASH_TO_VIEW = {
   configuracion: 'settings', settings: 'settings',
   inventario: 'inventory', inventory: 'inventory',
   requisiciones: 'requisitions', requisitions: 'requisitions',
-  contingencias: 'incidents', incidents: 'incidents', soporte: 'support', support: 'support',
+  contingencias: 'incidents', incidents: 'incidents', incidencias: 'incidents', soporte: 'support', support: 'support',
   facturacion: 'fiscal', fiscal: 'fiscal',
   marketing: 'marketing', editorial: 'editorial',
   contenido: 'content', content: 'content',
@@ -338,7 +338,7 @@ const VIEW_TO_HASH = {
   deliveries: 'entregas', reagendas: 'reagendas',
   customers: 'clientes', suppliers: 'proveedores',
   sales: 'ventas', users: 'usuarios', settings: 'configuracion', inventory: 'inventario',
-  requisitions: 'requisiciones', incidents: 'contingencias',
+  requisitions: 'requisiciones', incidents: 'incidencias', contingencias: 'incidencias',
   marketing: 'marketing', editorial: 'editorial', content: 'contenido', metrics: 'metricas',
 };
 
