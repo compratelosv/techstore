@@ -977,6 +977,7 @@ async function renderReplacements() {
         Pedido ${esc(r.order_code)}${r.qty > 1 ? ' · ' + r.qty + ' unidades' : ''}
       </p>
       ${cita}
+      ${r.status === 'en_preparacion' ? '<p class="repl-cita">✅ Ya está listo. Podés pasar a retirarlo cuando quieras.</p>' : ''}
       ${abierto ? `<div class="repl-form">
         <label class="lbl" for="slot_${r.id}">${r.status === 'agendado' ? 'Cambiar día y hora' : '¿Cuándo lo retirás?'}</label>
         <select class="inp" id="slot_${r.id}" data-slot></select>
