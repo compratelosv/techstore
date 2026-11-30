@@ -383,7 +383,7 @@ function setView(view, { syncHash = true } = {}) {
     history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
   }
   closeMobileMenu();
-  if (view === 'orders') renderOrders();
+  if (view === 'orders') { renderOrders(); cargarReemplazosAdmin(); }
   if (view === 'fulfillment') renderKanban();
   if (view === 'deliveries') renderDeliveries();
   if (view === 'inventory') renderInventory();
@@ -5498,3 +5498,49 @@ $('#btnNewCustomer')?.addEventListener('click', () => {
     if (typeof loadCustomers === 'function') { try { await loadCustomers(); } catch {} }
   };
 });
+
+/* ---------- reemplazos por contingencia (panel) ---------- */
+async function cargarReemplazosAdmin() {
+  const panel = document.getElementById('replPanel');
+  const box = document.getElementById('replAdminList');
+  if (!panel || !box) return;
+
+  const { data, error } = await sb.rpc('ts_admin_replacements', { p_scope: 'abiertos' });
+  const list = Array.isArray(data) ? data : [];
+  if (error || !list.length) { panel.hidden = true; return; }
+
+  panel.hidden = false;
+  box.innerHTML = list.map((r) => {
+    const hora = r.slot_start ? String(r.slot_start).slice(0, 5) + '–' + String(r.slot_end).slice(0, 5) : '';
+    const cita = r.slot_date
+      ? `${esc(String(r.slot_date).slice(0, 10))} · ${hora} · ${esc(r.point_name || '')}`
+      : 'El cliente todavía no eligió día y hora';
+    const etiqueta = { pendiente: 'Sin agendar', agendado: 'Agendado', en_preparacion: 'Preparado' }[r.status] || r.status;
+    return `<div class="repl-admin" data-id="${r.id}">
+      <div style="min-width:0">
+        <strong>${esc(r.product_name || 'Producto')}</strong>
+        <span class="muted small"> · ${esc(r.order_code)} · ${esc(r.customer || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</span>
+        <div class="muted small">${cita}</div>
+      </div>
+      <div class="row" style="gap:.4rem;flex:none">
+        <span class="repl-admin-tag">${esc(etiqueta)}</span>
+        ${r.status !== 'pendiente' ? '<button class="btn sm ghost" data-st="en_preparacion" type="button">Preparado</button>' : ''}
+        ${r.status !== 'pendiente' ? '<button class="btn sm" data-st="entregado" type="button">Entregado</button>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('[data-st]').forEach((b) => {
+    b.onclick = async () => {
+      const id = b.closest('[data-id]').dataset.id;
+      b.disabled = true;
+      const { error: err } = await sb.rpc('ts_admin_replacement_status', { p_id: id, p_status: b.dataset.st });
+      b.disabled = false;
+      if (err) return toast(errMessage(err), 'err');
+      toast(b.dataset.st === 'entregado' ? 'Reemplazo entregado' : 'Marcado como preparado', 'ok');
+      cargarReemplazosAdmin();
+    };
+  });
+}
+
+document.getElementById('replRefresh')?.addEventListener('click', cargarReemplazosAdmin);

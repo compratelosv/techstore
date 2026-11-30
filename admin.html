@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/admin.css?v=a88c8b27">
+<link rel="stylesheet" href="css/admin.css?v=0b652d56">
 </head>
 <body>
 
@@ -98,6 +98,16 @@
 
     <!-- PEDIDOS -->
     <section id="view-orders">
+      <div class="panel" id="replPanel" hidden style="margin-bottom:1rem">
+        <div class="row wrap" style="justify-content:space-between;margin-bottom:.6rem">
+          <h3 style="margin:0">Reemplazos por entregar</h3>
+          <button class="btn sm ghost" id="replRefresh" type="button">Actualizar</button>
+        </div>
+        <p class="muted small" style="margin:-.3rem 0 .7rem">
+          Productos que el cliente cambió por uno nuevo tras una contingencia. Aparecen cuando el cliente elige día y hora.
+        </p>
+        <div id="replAdminList"></div>
+      </div>
       <div class="kpis" id="kpis"></div>
       <div class="panel">
         <div class="row wrap" style="justify-content:space-between;margin-bottom:.6rem">
@@ -1102,6 +1112,6 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=deb13d40"></script>
+<script type="module" src="js/admin.js?v=ea9a61f2"></script>
 </body>
 </html>

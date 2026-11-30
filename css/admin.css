@@ -538,3 +538,10 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
   border-radius:10px;background:#fafafa;flex-wrap:wrap}
 .pass-box code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1rem;
   font-weight:700;letter-spacing:.02em;word-break:break-all;flex:1}
+
+/* reemplazos por contingencia */
+.repl-admin{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
+  border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem;margin-bottom:.5rem}
+.repl-admin:last-child{margin-bottom:0}
+.repl-admin-tag{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;
+  padding:.2rem .5rem;border-radius:999px;background:#fff1e8;color:#b23c00;white-space:nowrap}
