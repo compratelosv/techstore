@@ -347,11 +347,39 @@ Nada de esto se puede editar sin dejar rastro. Es la base de cualquier reclamo p
 
 ---
 
-## 12. Lo que necesito que confirmes
+## 12. Decisiones confirmadas
 
-1. **Descuento:** ¿devuelto a la tarjeta, o como cupón? (mi propuesta: a la tarjeta, es más claro)
-2. **Nivel grave = 30%** de compensación, ¿te sirve?
-3. **Tope de $75** para sustitución sin tu aprobación, ¿correcto?
-4. **Plazo de 24 h** para que el cliente decida, ¿o hasta el siguiente día de reparto?
-5. **Reposición sin fin:** ¿a los 30 días pasa a reembolso solo?
-6. **Chat:** ¿el transportista puede escribir en el hilo? (mi propuesta: no)
+| # | Pregunta | Decidido |
+|---|---|---|
+| 1 | Cómo recibe el descuento | **El cliente elige**: efectivo (lo lleva el transportista) o transferencia (la hace el admin a mano). El sistema **solo registra y avisa**; nunca transfiere. Si elige **cupón**, se emite automático al instante. |
+| 2 | Compensación por daño grave | **15% o 20% máximo**. Leve 5%, moderado 10%, grave 20%. |
+| 3 | Tope de sustitución sin aprobación | **$20** |
+| 4 | Plazo del cliente | **Hasta el siguiente día de reparto completo** (no horas) |
+| 5 | Reposición que nunca llega | **A los 30 días → reembolso automático** + **cupón de disculpa del 20%** en productos seleccionados. No acumulable con otras promos. Si lleva varios productos, aplica al de **menor precio**. |
+
+### Regla del descuento en efectivo
+
+El transportista **debe salir con efectivo disponible** en su jornada. Cuando el cliente
+elige efectivo, el sistema avisa de inmediato y el admin resuelve: se lo da al repartidor
+o se transfiere. El sistema **no ejecuta ningún pago**; registra la elección, quién la
+entregó y cuándo, y hasta que eso se marca, el caso queda en `decidido`, no en `resuelto`.
+
+| # | Pregunta | Decidido |
+|---|---|---|
+| 6 | ¿El transportista escribe en el chat? | **No**. Reporta y espera. |
+| 7 | ¿Quién contesta al cliente? | **Cualquiera con acceso al panel de incidencias** |
+| 8 | Aviso de reposición | El sistema **avisa y prepara**. **La entrega la agenda el cliente** en su perfil: elige uno de los 2 próximos miércoles/sábados tras su fecha de entrega. Si el aviso cae justo en día de entrega, se le muestran los 2 siguientes. |
+| 9 | Pieza con daño leve | Va a un **inventario de averías**, se publica en la tienda **con etiqueta de liquidación**. Hay que marcar **cuántas unidades** del stock están dañadas (1 o varias), y solo esas quedan en liquidación. |
+| 10 | ¿El cliente ve la foto del daño? | **No**. Solo ve las opciones. |
+
+### Inventario de averías
+
+Requiere separar el stock en dos cubos por producto:
+
+- **stock normal** — disponible a precio de lista
+- **stock averiado** — mismo producto, unidades con daño, solo se venden en liquidación
+
+Una unidad averiada **nunca** se reserva para una sustitución, y una normal nunca se
+publica en liquidación. La etiqueta de liquidación es por unidad, no por producto.
+
+
