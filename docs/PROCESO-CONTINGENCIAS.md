@@ -347,6 +347,54 @@ Nada de esto se puede editar sin dejar rastro. Es la base de cualquier reclamo p
 
 ---
 
+## 13. Estado de implementación
+
+**Ciclo completo construido y probado** contra el proyecto real. Los datos de prueba se
+borraron; quedan solo los casos históricos.
+
+### Tabla de compensación final
+
+| Nivel | Compensación | Liquidación | Opciones ofrecidas |
+|---|---|---|---|
+| leve | 5% | -30% | quedárselo · sustituir · reembolso |
+| moderado | 10% | -50% | quedárselo · sustituir · reembolso |
+| grave | 20% | -50% | quedárselo · sustituir · reembolso |
+| no_funcional | — | -50% | sustituir · reembolso |
+
+Tope de sustitución sin aprobación: **$20**. La base del cálculo es **lo que el cliente pagó**
+(`unit_price` del pedido), nunca el precio actual: el precio de liquidación no debe rebajar
+la compensación (ese fue un bug real).
+
+### RPC del ciclo
+
+| Función | Para qué |
+|---|---|
+| `ts_incident_report(item, sev, desc, foto, unidades)` | Transportista reporta; mueve unidades a averías; calcula |
+| `ts_incident_options(id)` | Motor: opciones, monto, si requiere aprobación y por qué |
+| `ts_incident_approve(id, ok, motivo, nivel)` | Aprobación del CEO, corrección de nivel o anulación |
+| `ts_incident_offer(id)` | Marca notificado y fija vencimiento |
+| `ts_incident_decide(id, acción, pago)` | El cliente elige; exige forma de pago si es descuento |
+| `ts_incident_execute(id)` | Compensa, reserva unidad, deja en espera o reembolsa |
+| `ts_mark_cash_paid(id)` | Confirma el efectivo entregado en mano |
+| `ts_admin_incidents(scope)` | Panel: `aprobacion` / `abiertos` / `efectivo` / `cerrados` |
+| `ts_my_incidents()` | Los casos del cliente autenticado |
+| `ts_incident_chat(id, texto)` | Hilo por caso: lee y escribe según quién llama |
+
+### Errores que costó (no repetirlos)
+
+- `select into` + `found` no detecta duplicados como se espera: usar `v_id` y comprobar
+  `v_id is null`.
+- Un `CASE` que devuelve `'texto'` en columna enum revienta: castear
+  `('valor')::ts_incident_status`.
+- `alter type ... add value` no se puede usar en la misma transacción que lo escribe.
+- El índice UNIQUE viejo sobre `order_item_id` impide un segundo reporte: hay que
+  **actualizar** el caso abierto, no insertar.
+- El panel tenía **dos secciones `view-incidents`** y dos módulos que las pintaban.
+  Se borró la duplicada; el vigente es `js/incidents.js`.
+- El vendedor necesitaba permiso explícito para entrar a Incidencias.
+
+---
+
 ## 12. Decisiones confirmadas
 
 | # | Pregunta | Decidido |
