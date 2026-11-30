@@ -154,6 +154,8 @@ async function boot() {
   $('#navSettings').classList.toggle('hidden', !isAdmin);
   $('#navInventory')?.classList.toggle('hidden', !isAdmin);
   $('#navDeliveries').classList.toggle('hidden', !isCourier);
+  $('#navReagendas')?.classList.toggle('hidden',
+    !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
   const growth = $('#navGrowth');
   if (growth) growth.hidden = !canMarketing;
 
@@ -283,6 +285,7 @@ $('#sideNav').addEventListener('click', (e) => {
 const TITLES = {
   orders: ['Pedidos', 'Todo lo que entró por la tienda y por el punto de venta'],
   fulfillment: ['Preparación', 'Lo que hay que embalar y entregar, por etapa'],
+  reagendas: ['Reagendas', 'Reemplazos y reprogramaciones: motivo, código y cierre'],
   pos: ['Punto de venta', 'Venta presencial: descuenta inventario al cobrar'],
   cash: ['Caja', 'Turno abierto, arqueo y diferencia'],
   agenda: ['Calendario de entregas', 'Tus días de reparto, confirmaciones y plan de ruta'],
@@ -367,7 +370,7 @@ function setView(view, { syncHash = true } = {}) {
     syncHash = true;
   }
   // El cajero y el vendedor no salen de sala de ventas.
-  if (['cajero', 'vendedor'].includes(rolActual) && !['pos', 'cash', 'customers', 'orders'].includes(view)) {
+  if (['cajero', 'vendedor'].includes(rolActual) && !['pos', 'cash', 'customers', 'orders', 'reagendas'].includes(view)) {
     view = 'pos';
     syncHash = true;
   }
@@ -378,7 +381,7 @@ function setView(view, { syncHash = true } = {}) {
   }
   state.view = view;
   $$('#sideNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  ['orders', 'fulfillment', 'deliveries', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
+  ['orders', 'fulfillment', 'deliveries', 'reagendas', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
     const sec = $(`#view-${v}`);
     if (sec) sec.classList.toggle('hidden', v !== view);
   });
