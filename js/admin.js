@@ -141,8 +141,11 @@ async function boot() {
     const lnk = document.getElementById('lnkShop');
     if (lnk) lnk.hidden = true;
     await loadSettings();
+    loadOrderPrefs();
+    await Promise.all([loadOrders(), loadProducts(), loadCategories()]);
+    renderOrders();
     const t0 = viewFromHash();
-    setView(allowed.includes(t0) ? t0 : 'metrics');
+    setView(allowed.includes(t0) ? t0 : 'orders');
     return;
   }
   $('#navUsers').classList.toggle('hidden', !isAdmin);
