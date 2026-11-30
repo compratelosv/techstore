@@ -422,12 +422,14 @@ window.addEventListener('pageshow', () => {
   const val = (id) => (document.getElementById(id)?.value || '').trim();
   const formaActual = () => document.querySelector('input[name="fulfillment"]:checked')?.value;
 
+  let maxPaso = 1;
   function abrir(n, conScroll) {
+    maxPaso = Math.max(maxPaso, n);
     pasos.forEach((p, i) => {
       const idx = i + 1;
       p.sec.classList.toggle('open', idx === n);
-      p.sec.classList.toggle('done', idx < n);
-      p.sec.classList.toggle('locked', idx > n);
+      p.sec.classList.toggle('done', idx < maxPaso && idx !== n);
+      p.sec.classList.toggle('locked', idx > maxPaso);
       p.head.setAttribute('aria-expanded', idx === n ? 'true' : 'false');
     });
     if (conScroll) {
