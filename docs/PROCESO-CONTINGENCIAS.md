@@ -382,4 +382,26 @@ Requiere separar el stock en dos cubos por producto:
 Una unidad averiada **nunca** se reserva para una sustitución, y una normal nunca se
 publica en liquidación. La etiqueta de liquidación es por unidad, no por producto.
 
+| # | Pregunta | Decidido |
+|---|---|---|
+| 11 | Cómo recibe el efectivo | **El transportista se lo entrega en mano al entregar el producto dañado.** El sistema prepara el monto exacto y se lo muestra en su ficha. Hasta que no marca "entregado el efectivo", el caso no se cierra. |
+| 12 | Cómo se marcan las unidades averiadas | **Automático con el mismo reporte**: la cantidad que reporta el transportista pasa sola del stock normal al averiado. Sin paso manual. |
+| 13 | Precio de liquidación | **Automático por gravedad**: leve **-30%**, moderado/grave **-50%**. |
+
+### Regla de compensación en efectivo (completa)
+
+```
+cliente eligió "quedármelo + efectivo"
+   │
+   ├─ sistema calcula el monto (5/10/20% según gravedad)
+   ├─ se lo muestra al transportista en la ficha:
+   │      "Entregale $7.00 en efectivo al cliente"
+   ├─ el transportista entrega el producto dañado
+   ├─ marca "efectivo entregado" (con hora y su usuario)
+   └─ el caso pasa a resuelto
+```
+
+Si no marca, el caso queda abierto y aparece en la campanita como pendiente de pago.
+
+
 
