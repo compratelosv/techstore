@@ -345,3 +345,17 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .pkg-row + .pkg-row{margin-top:.35rem}
 .pkg-lbl{display:inline-block;font:800 10px ui-monospace,monospace;letter-spacing:.09em;
   background:#111;color:#fff;padding:1px 6px;border-radius:4px}
+
+/* --- acceso del cliente: login claro + alta por pasos --- */
+.auth-switch{margin-top:1.1rem;padding-top:1rem;border-top:1px dashed var(--line);text-align:center}
+.auth-switch p{margin:0 0 .6rem;font-size:.88rem;color:var(--muted)}
+.auth-cta{background:#111!important;color:#fff!important;border-color:#111!important;
+  font-weight:800;letter-spacing:.01em;padding:.8rem 1rem!important}
+.auth-cta:hover{background:#000!important}
+
+.steps{display:flex;gap:.35rem;margin:0 0 1rem}
+.steps .step{flex:1;height:4px;border-radius:99px;background:var(--line);transition:background .25s}
+.steps .step.on{background:#111}
+
+.fase-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--muted);font-weight:800;margin:0 0 .8rem}

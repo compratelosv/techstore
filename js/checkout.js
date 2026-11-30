@@ -253,6 +253,28 @@ document.getElementById('promoApply').addEventListener('click', async () => {
   renderTotals();
 });
 
+/* --- factura: solo se despliegan los campos si la pide --- */
+const cFact = document.getElementById('cFact');
+const factBox = document.getElementById('factBox');
+if (cFact) {
+  cFact.addEventListener('change', () => {
+    factBox.hidden = cFact.value !== 'ccf';
+    if (cFact.value === 'ccf') document.getElementById('cFactName')?.focus();
+  });
+}
+
+function datosFactura() {
+  const v = (id) => document.getElementById(id)?.value.trim() || '';
+  return {
+    tipo: cFact?.value || 'ninguna',
+    nombre: v('cFactName'),
+    dui: v('cDui'),
+    nrc: v('cNrc'),
+    direccion: v('cFactAddr'),
+    nit: v('cNit'),
+  };
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (submitting) return;
@@ -267,6 +289,24 @@ form.addEventListener('submit', async (e) => {
   const pickup = isPickup();
   if (pickup && !slotEl.value) return toast('Elige día y hora de entrega', 'err');
 
+  const fac = datosFactura();
+  if (fac.tipo === 'ccf') {
+    const faltan = [];
+    if (!fac.nombre) faltan.push('nombre completo según DUI');
+    if (!fac.dui) faltan.push('DUI');
+    if (!fac.nrc) faltan.push('NRC');
+    if (!fac.direccion) faltan.push('dirección según DUI');
+    if (faltan.length) {
+      factBox.hidden = false;
+      const m = document.getElementById('factMsg');
+      if (m) { m.textContent = 'Para emitir la factura hace falta: ' + faltan.join(', ') + '.'; m.className = 'msg show err'; }
+      return toast('Completá los datos de la factura', 'err');
+    }
+    if (!/^\d{8}-?\d$/.test(fac.dui.replace(/\s/g, ''))) {
+      return toast('El DUI debe tener el formato 00000000-0', 'err');
+    }
+  }
+
   submitting = true;
   submitBtn.disabled = true;
   submitBtn.textContent = 'Creando pedido…';
@@ -275,10 +315,14 @@ form.addEventListener('submit', async (e) => {
     p_items: items.map((i) => ({ product_id: i.id, qty: i.qty })),
     p_fulfillment: pickup ? 'retiro' : 'envio',
     p_customer: {
-      name,
+      name: fac.tipo === 'ccf' && fac.nombre ? fac.nombre : name,
       email: document.getElementById('cEmail').value.trim(),
       phone,
       terms: true,
+      nit: fac.tipo === 'ccf' ? (fac.nit || null) : null,
+      nrc: fac.tipo === 'ccf' ? fac.nrc : null,
+      dui: fac.tipo === 'ccf' ? fac.dui : null,
+      address: fac.tipo === 'ccf' ? fac.direccion : null,
     },
     p_shipping: pickup
       ? {}

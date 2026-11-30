@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi cuenta · TechStore SV</title>
 <link rel="icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/tienda.css?v=12dcae96">
+<link rel="stylesheet" href="css/tienda.css?v=dbd2f49c">
 </head>
 <body>
 <header data-header></header>
@@ -15,31 +15,77 @@
   <section id="authView" hidden style="padding:2rem 0 3rem">
     <div class="panel" style="max-width:460px;margin:0 auto">
       <h2 id="authTitle">Ingresar</h2>
-      <form id="authForm">
-        <div class="field" id="nameField" hidden>
-          <label for="aName">Nombre completo</label>
-          <input id="aName" autocomplete="name">
-        </div>
-        <div class="field" id="refField" hidden>
-          <label for="aRef">¿Alguien te invitó? (opcional)</label>
-          <input id="aRef" placeholder="INVITA-XXXXX" style="text-transform:uppercase">
-          <span class="hint">Si te recomendó un cliente, escribí su código. Los dos ganan.</span>
+
+      <!-- INGRESAR -->
+      <form id="loginForm">
+        <div class="field">
+          <label for="lEmail">Correo</label>
+          <input id="lEmail" type="email" required autocomplete="email">
         </div>
         <div class="field">
-          <label for="aEmail">Correo</label>
-          <input id="aEmail" type="email" required autocomplete="email">
+          <label for="lPass">Contraseña</label>
+          <input id="lPass" type="password" required autocomplete="current-password">
         </div>
-        <div class="field">
-          <label for="aPass">Contraseña</label>
-          <input id="aPass" type="password" required minlength="8" autocomplete="current-password">
-          <span class="hint">Mínimo 8 caracteres.</span>
-        </div>
-        <button class="btn primary block" id="authSubmit" type="submit">Ingresar</button>
+        <button class="btn primary block" id="loginBtn" type="submit">Entrar</button>
       </form>
-      <p class="small center muted" style="margin:.9rem 0 0">
-        <span id="switchText">¿No tienes cuenta?</span>
-        <a href="#" id="switchMode"><b>Crear cuenta</b></a>
-      </p>
+
+      <div class="auth-switch" id="switchBox">
+        <p>¿Todavía no tenés cuenta?</p>
+        <button class="btn block auth-cta" id="goSignup" type="button">Crear cuenta gratis →</button>
+      </div>
+
+      <!-- CREAR CUENTA, por pasos -->
+      <form id="signupForm" hidden>
+        <div class="steps" id="signupSteps">
+          <span class="step on"></span><span class="step"></span><span class="step"></span>
+        </div>
+
+        <div class="fase" data-fase="1">
+          <p class="fase-lbl">Paso 1 de 3 · ¿Cómo te llamás?</p>
+          <div class="field">
+            <label for="sNombres">Nombres</label>
+            <input id="sNombres" autocomplete="given-name" placeholder="María José">
+          </div>
+          <div class="field">
+            <label for="sApellidos">Apellidos</label>
+            <input id="sApellidos" autocomplete="family-name" placeholder="García López">
+          </div>
+          <p class="hint">Escribilos como aparecen en tu DUI: así te facturamos sin errores.</p>
+          <button class="btn primary block" id="f1Next" type="button">Continuar</button>
+        </div>
+
+        <div class="fase" data-fase="2" hidden>
+          <p class="fase-lbl">Paso 2 de 3 · Tu WhatsApp</p>
+          <div class="field">
+            <label for="sPhone">Número de WhatsApp</label>
+            <input id="sPhone" inputmode="tel" autocomplete="tel" placeholder="7123 4567">
+          </div>
+          <p class="hint">Con este número te avisamos de tus entregas. Lo verificamos al terminar.</p>
+          <button class="btn primary block" id="f2Next" type="button">Continuar</button>
+          <button class="btn ghost block" id="f2Skip" type="button">Prefiero agregarlo después</button>
+        </div>
+
+        <div class="fase" data-fase="3" hidden>
+          <p class="fase-lbl">Paso 3 de 3 · Tu acceso</p>
+          <div class="field">
+            <label for="sEmail">Correo</label>
+            <input id="sEmail" type="email" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="sPass">Contraseña</label>
+            <input id="sPass" type="password" minlength="8" autocomplete="new-password">
+            <span class="hint">Mínimo 8 caracteres.</span>
+          </div>
+          <div class="field">
+            <label for="sRef">¿Alguien te invitó? <span class="muted">(opcional)</span></label>
+            <input id="sRef" placeholder="INVITA-XXXXX" style="text-transform:uppercase">
+            <span class="hint">Si te recomendó un cliente, escribí su código. Los dos ganan.</span>
+          </div>
+          <button class="btn primary block" id="signupBtn" type="submit">Crear cuenta</button>
+        </div>
+
+        <button class="btn ghost block" id="goLogin" type="button" style="margin-top:.6rem">← Volver a ingresar</button>
+      </form>
     </div>
   </section>
 
@@ -209,6 +255,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=132b52aa"></script>
+<script type="module" src="js/account.js?v=7427fc32"></script>
 </body>
 </html>

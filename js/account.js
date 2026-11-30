@@ -3,90 +3,174 @@ import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fm
 
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');
-const authForm = document.getElementById('authForm');
-const nameField = document.getElementById('nameField');
 const authTitle = document.getElementById('authTitle');
-const authSubmit = document.getElementById('authSubmit');
-const switchMode = document.getElementById('switchMode');
-const switchText = document.getElementById('switchText');
+const loginForm = document.getElementById('loginForm');
+const signupForm = document.getElementById('signupForm');
+const switchBox = document.getElementById('switchBox');
+const loginBtn = document.getElementById('loginBtn');
+const signupBtn = document.getElementById('signupBtn');
 
-let mode = 'login';
+let modo = 'login';
+let fase = 1;
+let telPendiente = '';
 
-function setMode(next) {
-  mode = next;
-  const isSignup = mode === 'signup';
-  authTitle.textContent = isSignup ? 'Crear cuenta' : 'Ingresar';
-  authSubmit.textContent = isSignup ? 'Crear cuenta' : 'Ingresar';
-  nameField.hidden = !isSignup;
-  const refField = document.getElementById('refField');
-  if (refField) refField.hidden = !isSignup;
-  switchText.textContent = isSignup ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?';
-  switchMode.textContent = isSignup ? 'Ingresar' : 'Crear cuenta';
+function mostrarFase(n) {
+  fase = n;
+  document.querySelectorAll('#signupForm .fase').forEach((el) => {
+    el.hidden = Number(el.dataset.fase) !== n;
+  });
+  document.querySelectorAll('#signupSteps .step').forEach((el, i) => {
+    el.classList.toggle('on', i < n);
+  });
+  document.getElementById('authTitle').textContent = 'Crear cuenta';
+  const primero = document.querySelector(`#signupForm .fase[data-fase="${n}"] input`);
+  if (primero) primero.focus();
 }
 
-switchMode.addEventListener('click', (e) => {
-  e.preventDefault();
-  setMode(mode === 'login' ? 'signup' : 'login');
+function setMode(next) {
+  modo = next;
+  const esAlta = next === 'signup';
+  loginForm.hidden = esAlta;
+  signupForm.hidden = !esAlta;
+  switchBox.hidden = esAlta;
+  authTitle.textContent = esAlta ? 'Crear cuenta' : 'Ingresar';
+  if (esAlta) mostrarFase(1);
+}
+
+document.getElementById('goSignup').addEventListener('click', () => setMode('signup'));
+document.getElementById('goLogin').addEventListener('click', () => setMode('login'));
+
+/* --- paso 1: nombres y apellidos --- */
+document.getElementById('f1Next').addEventListener('click', () => {
+  const nombres = document.getElementById('sNombres').value.trim();
+  const apellidos = document.getElementById('sApellidos').value.trim();
+  if (!nombres) { toast('Escribí tus nombres', 'err'); document.getElementById('sNombres').focus(); return; }
+  if (!apellidos) { toast('Escribí tus apellidos', 'err'); document.getElementById('sApellidos').focus(); return; }
+  mostrarFase(2);
 });
 
-authForm.addEventListener('submit', async (e) => {
+/* --- paso 2: WhatsApp --- */
+const soloDigitos = (t) => String(t || '').replace(/[^0-9]/g, '');
+const telefonoSV = (t) => {
+  let d = soloDigitos(t);
+  if (d.length === 11 && d.startsWith('503')) d = d.slice(3);
+  return d;
+};
+
+document.getElementById('f2Next').addEventListener('click', () => {
+  const d = telefonoSV(document.getElementById('sPhone').value);
+  if (d.length !== 8) {
+    toast('Escribí un número de 8 dígitos (ej. 7123 4567)', 'err');
+    document.getElementById('sPhone').focus();
+    return;
+  }
+  telPendiente = d;
+  mostrarFase(3);
+});
+
+document.getElementById('f2Skip').addEventListener('click', () => {
+  telPendiente = '';
+  mostrarFase(3);
+});
+
+/* --- ingresar --- */
+loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const email = document.getElementById('aEmail').value.trim();
-  const password = document.getElementById('aPass').value;
-  const fullName = document.getElementById('aName').value.trim();
-  authSubmit.disabled = true;
-
+  const email = document.getElementById('lEmail').value.trim();
+  const password = document.getElementById('lPass').value;
+  loginBtn.disabled = true;
+  const original = loginBtn.textContent;
+  loginBtn.textContent = 'Entrando…';
   try {
-    if (mode === 'signup') {
-      // el enlace del correo debe volver al home de la tienda, no a localhost
-      const homeUrl = location.origin + location.pathname.replace(/\/[^/]*$/, '/');
-      const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: fullName },
-          emailRedirectTo: `${homeUrl}index.html?confirmado=1`,
-        },
-      });
-      if (error) throw error;
-
-      // si lo invitó alguien, registrar la referencia
-      const codigoInvita = document.getElementById('aRef')?.value.trim();
-      if (codigoInvita && data.session) {
-        try {
-          const r = await sb.rpc('ts_redeem_referral', { p_code: codigoInvita });
-          if (r.error) toast('No pudimos registrar tu invitación: ' + errMessage(r.error), 'err');
-        } catch {}
-      }
-
-      if (!data.session) {
-        // Supabase no revela si el correo ya existe: cuando ya hay cuenta devuelve
-        // el usuario con "identities" vacío, sin crear nada y sin enviar correo.
-        const yaExiste = data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
-        if (yaExiste) {
-          toast('Ese correo ya tiene cuenta. Probá iniciar sesión.', 'err');
-          setMode('login');
-          return;
-        }
-        toast('Cuenta creada. Revisá tu correo para confirmarla. Si no llega en unos minutos, mirá en spam.');
-        setMode('login');
-        return;
-      }
-      toast('Cuenta creada. ¡Bienvenido!');
-      const { data: cupones } = await sb.rpc('ts_my_coupons');
-      const c = (cupones || [])[0];
-      if (c) toast(`Tenés un cupón de bienvenida: ${c.code} (${c.discount_value}% en tu primera compra)`);
-    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      toast('Sesión iniciada');
-    }
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    toast('Sesión iniciada');
     await render();
   } catch (err) {
     const m = errMessage(err);
     toast(/Invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : m, 'err');
   } finally {
-    authSubmit.disabled = false;
+    loginBtn.disabled = false;
+    loginBtn.textContent = original;
+  }
+});
+
+/* --- crear cuenta --- */
+signupForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nombres = document.getElementById('sNombres').value.trim();
+  const apellidos = document.getElementById('sApellidos').value.trim();
+  const email = document.getElementById('sEmail').value.trim();
+  const password = document.getElementById('sPass').value;
+  const codigoInvita = document.getElementById('sRef').value.trim();
+  const fullName = `${nombres} ${apellidos}`.trim();
+
+  if (!nombres || !apellidos) { toast('Faltan tus nombres o apellidos', 'err'); return mostrarFase(1); }
+  if (!email) { toast('Escribí tu correo', 'err'); document.getElementById('sEmail').focus(); return; }
+  if (!password || password.length < 8) {
+    toast('La contraseña necesita al menos 8 caracteres', 'err');
+    document.getElementById('sPass').focus(); return;
+  }
+
+  signupBtn.disabled = true;
+  signupBtn.textContent = 'Creando…';
+  try {
+    const homeUrl = location.origin + location.pathname.replace(/\/[^/]*$/, '/');
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          nombres,
+          apellidos,
+          phone: telPendiente || null,
+        },
+        emailRedirectTo: `${homeUrl}index.html?confirmado=1`,
+      },
+    });
+    if (error) throw error;
+
+    const yaExiste = data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
+    if (yaExiste) {
+      toast('Ese correo ya tiene cuenta. Probá iniciar sesión.', 'err');
+      return setMode('login');
+    }
+
+    // Con sesión activa: guardamos el teléfono y disparamos la verificación.
+    if (data.session && telPendiente) {
+      try {
+        await sb.rpc('ts_update_my_profile', {
+          p_full_name: fullName,
+          p_phone: telPendiente,
+        });
+        const { data: env } = await sb.rpc('ts_request_phone_code', { p_phone: telPendiente });
+        if (env?.code_demo) toast(`Código de prueba: ${env.code_demo}`);
+      } catch { /* la verificación también se puede hacer desde Mi cuenta */ }
+    }
+
+    if (codigoInvita && data.session) {
+      try {
+        const r = await sb.rpc('ts_redeem_referral', { p_code: codigoInvita });
+        if (r.error) toast('No pudimos registrar tu invitación: ' + errMessage(r.error), 'err');
+      } catch {}
+    }
+
+    if (!data.session) {
+      toast('Cuenta creada. Revisá tu correo para confirmarla. Si no llega en unos minutos, mirá en spam.');
+      return setMode('login');
+    }
+
+    toast('Cuenta creada. ¡Bienvenido!');
+    const { data: cupones } = await sb.rpc('ts_my_coupons');
+    const c = (cupones || [])[0];
+    if (c) toast(`Tenés un cupón de bienvenida: ${c.code} (${c.discount_value}% en tu primera compra)`);
+    await render();
+  } catch (err) {
+    toast(errMessage(err), 'err');
+  } finally {
+    signupBtn.disabled = false;
+    signupBtn.textContent = 'Crear cuenta';
   }
 });
 
