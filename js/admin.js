@@ -2790,6 +2790,22 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const rb = e.target.closest('[data-reset-pass]');
+  if (rb) {
+    const r = await modalResetPassword(rb.dataset.resetPass, rb.dataset.email);
+    if (!r) return;
+    rb.disabled = true;
+    const { data, error } = await sb.rpc('ts_admin_reset_password', {
+      p_user_id: r.userId,
+      p_reason: r.reason,
+      p_password: r.pass || null,
+    });
+    rb.disabled = false;
+    if (error) return toast(errMessage(error), 'err');
+    mostrarClaveTemporal(data?.email || rb.dataset.email, data?.password);
+    return;
+  }
+
   const b = e.target.closest('[data-save-customer]');
   if (!b) return;
   b.disabled = true;
@@ -2822,6 +2838,69 @@ $('#custTable').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cust]');
   if (b) openCustomer(b.dataset.cust);
 });
+
+/* ---------- restablecer la contraseña de un cliente ---------- */
+function modalResetPassword(userId, email) {
+  return new Promise((resolve) => {
+    const ov = document.createElement('div');
+    ov.className = 'modal-ov';
+    ov.innerHTML = `
+      <div class="modal-box">
+        <h3 style="margin:0 0 .3rem">Restablecer contraseña</h3>
+        <p class="small muted" style="margin:0 0 .9rem">Cuenta: <b>${esc(email || '')}</b></p>
+        <div class="field"><label for="rp_reason">Motivo del cambio</label>
+          <input id="rp_reason" placeholder="Ej: la clienta no puede entrar, llamó por teléfono">
+          <span class="hint">Queda en la auditoría. Mínimo 8 caracteres.</span></div>
+        <div class="field"><label for="rp_pass">Contraseña nueva (opcional)</label>
+          <input id="rp_pass" placeholder="Dejalo vacío para generar una">
+          <span class="hint">Si la escribís, mínimo 8 caracteres.</span></div>
+        <div class="row" style="gap:.5rem;justify-content:flex-end;margin-top:.4rem">
+          <button class="btn" type="button" data-cancel>Cancelar</button>
+          <button class="btn primary" type="button" data-ok>Restablecer</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+    const cerrar = (v) => {
+      ov.classList.remove('show');
+      setTimeout(() => ov.remove(), 160);
+      resolve(v);
+    };
+    ov.querySelector('[data-cancel]').onclick = () => cerrar(null);
+    ov.addEventListener('click', (ev) => { if (ev.target === ov) cerrar(null); });
+    ov.querySelector('[data-ok]').onclick = () => {
+      const reason = ov.querySelector('#rp_reason').value.trim();
+      const pass = ov.querySelector('#rp_pass').value.trim();
+      if (reason.length < 8) return toast('Escribí el motivo (mínimo 8 caracteres)', 'err');
+      if (pass && pass.length < 8) return toast('La contraseña necesita al menos 8 caracteres', 'err');
+      cerrar({ userId, reason, pass });
+    };
+    ov.querySelector('#rp_reason').focus();
+  });
+}
+
+function mostrarClaveTemporal(email, password) {
+  const ov = document.createElement('div');
+  ov.className = 'modal-ov show';
+  ov.innerHTML = `
+    <div class="modal-box">
+      <h3 style="margin:0 0 .4rem">Contraseña restablecida</h3>
+      <p class="small" style="margin:0 0 .8rem">Cuenta: <b>${esc(email || '')}</b></p>
+      <p class="small" style="margin:0 0 .5rem">Pasale esta contraseña al cliente.
+        <b>No se vuelve a mostrar.</b></p>
+      <div class="pass-box"><code id="tmpPass">${esc(password || '')}</code>
+        <button class="btn sm" type="button" data-copy>Copiar</button></div>
+      <p class="small muted" style="margin:.7rem 0 0">Al entrar, el sistema le va a pedir
+        que la cambie por una propia.</p>
+      <button class="btn primary block" type="button" style="margin-top:.9rem" data-cerrar>Listo</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('[data-copy]').onclick = async () => {
+    try { await navigator.clipboard.writeText(password || ''); toast('Contraseña copiada'); }
+    catch { toast('Copiala a mano', 'err'); }
+  };
+  ov.querySelector('[data-cerrar]').onclick = () => ov.remove();
+}
 
 async function openCustomer(userId) {
   const { data, error } = await sb.rpc('ts_customer_detail', { p_user_id: userId });
@@ -2876,7 +2955,10 @@ async function openCustomer(userId) {
             </div>
             <div class="field"><label for="cu_address">Dirección</label>
               <input id="cu_address" value="${esc(p.address || '')}" placeholder="Calle, número, colonia, ciudad"></div>
-            <button class="btn sm primary" type="button" data-save-customer="${userId}">Guardar datos</button>
+            <div class="row" style="gap:.5rem;margin-top:.5rem;flex-wrap:wrap">
+              <button class="btn sm primary" type="button" data-save-customer="${userId}">Guardar datos</button>
+              <button class="btn sm" type="button" data-reset-pass="${userId}" data-email="${esc(p.email || '')}">🔑 Restablecer contraseña</button>
+            </div>
             <p class="small muted" style="margin:.45rem 0 0">El NIT y el NRC son los que se usan para emitir factura (CCF).</p>
             <hr style="margin:.9rem 0;border:0;border-top:1px solid var(--line,#e6e6e6)">
             <button class="btn sm danger" type="button" data-del-customer="${userId}" data-email="${esc(p.email || '')}">🗑 Eliminar cliente (pruebas)</button>
