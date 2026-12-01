@@ -3980,6 +3980,7 @@ async function renderAgenda() {
     .join('');
   $('#agEmpty').hidden = list.length > 0;
     renderMensajes();
+    renderReembolsos();
   }
 
   /* ---- bandeja de mensajes: lo mismo que el cliente ve en su cuenta ---- */
@@ -4050,6 +4051,64 @@ async function renderAgenda() {
   window.tsRecargarMensajes = () => renderMensajes();
 
   document.getElementById('msgRefresh')?.addEventListener('click', renderMensajes);
+
+  /* ---- reembolsos pendientes (simulados: no hay pasarela conectada) ---- */
+  async function renderReembolsos() {
+    const lista = document.getElementById('refList');
+    if (!lista) return;
+
+    const { data, error } = await sb.rpc('ts_admin_refund_queue');
+    if (error) return toast(errMessage(error), 'err');
+
+    const filas = data || [];
+    lista.innerHTML = filas.map((r) => `<div class="line" style="grid-template-columns:1fr auto;gap:.8rem;padding:.6rem 0;align-items:center;border-bottom:1px solid var(--line)">
+        <div>
+          <div class="tl-name">${esc(r.code)} · ${money(r.refund_amount)}</div>
+          <div class="tl-sub">${esc(r.customer_name || '')} · ${esc(r.payment_method || '')} · ${esc(r.cancel_reason || '')}</div>
+          <div class="small" style="margin-top:.2rem">Retenido ${money(r.refund_retained)} de ${money(r.total)}</div>
+        </div>
+        <button class="btn primary sm" data-refund="${r.id}">Simular devolución</button>
+      </div>`).join('');
+
+    const vacio = document.getElementById('refEmpty');
+    if (vacio) vacio.hidden = filas.length > 0;
+
+    const badge = document.getElementById('refBadge');
+    if (badge) {
+      badge.textContent = String(filas.length);
+      badge.hidden = filas.length === 0;
+    }
+  }
+
+  window.tsRecargarReembolsos = () => renderReembolsos();
+
+  document.getElementById('refRefresh')?.addEventListener('click', renderReembolsos);
+
+  document.getElementById('refList')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-refund]');
+    if (!b) return;
+
+    const id = b.dataset.refund;
+    const fila = b.closest('.line');
+    const titulo = fila?.querySelector('.tl-name')?.textContent?.trim() || 'este pedido';
+    if (!confirm(`¿Simular la devolución de ${titulo}?\n\nQueda registrada como SIMULADA. Cuando conectes Wompi, este mismo botón devuelve el dinero de verdad.`)) return;
+
+    b.disabled = true;
+    b.textContent = 'Procesando…';
+
+    const { data, error } = await sb.rpc('ts_simular_reembolso', { p_order_id: id });
+    if (error) {
+      toast(errMessage(error), 'err');
+      b.disabled = false;
+      b.textContent = 'Simular devolución';
+      return;
+    }
+
+    toast(`Devolución simulada · ${data.referencia} · ${money(data.devuelto)}`);
+    renderReembolsos();
+    renderMensajes();
+    renderAgenda();
+  });
 
   document.getElementById('msgFiltro')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-msgfiltro]');

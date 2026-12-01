@@ -970,6 +970,19 @@
         <div id="msgList"></div>
         <p class="small muted" id="msgEmpty" hidden>No hay mensajes en este filtro.</p>
       </div>
+
+      <div class="panel" style="margin-top:1rem">
+        <div class="row wrap" style="justify-content:space-between;gap:.6rem;margin-bottom:.6rem">
+          <h3 style="margin:0">Reembolsos pendientes <span class="badge" id="refBadge" hidden>0</span></h3>
+          <button class="btn sm" id="refRefresh">Actualizar</button>
+        </div>
+        <p class="small muted" style="margin:-.2rem 0 .7rem">
+          Sin pasarela conectada: el botón deja la devolución registrada como <b>simulada</b>
+          y el cliente recibe el aviso en su bandeja.
+        </p>
+        <div id="refList"></div>
+        <p class="small muted" id="refEmpty" hidden>No hay reembolsos pendientes.</p>
+      </div>
     </section>
 
     <!-- INVENTARIO -->
@@ -1150,6 +1163,6 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=c852b680"></script>
+<script type="module" src="js/admin.js?v=628c63b9"></script>
 </body>
 </html>

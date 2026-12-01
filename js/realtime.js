@@ -39,6 +39,7 @@ async function rtAplicar(vistas) {
     if (vistas.has('messages') && window.tsRecargarMensajes) {
       window.tsRecargarMensajes();
     }
+    if (window.tsRecargarReembolsos) window.tsRecargarReembolsos();
   } catch (e) {
     console.warn('[tiempo real] al repintar:', e);
   }
