@@ -1490,6 +1490,9 @@ function startDeliveryScan(orderId) {
 }
 
 /* ---------------- acta de entrega ---------------- */
+// disponible para otras pantallas (ficha del pedido) y para pruebas
+window.tsAbrirActa = (id) => openActa(id);
+
 async function openActa(orderId) {
   const { data: d, error: eD } = await sb.rpc('ts_courier_order_detail', { p_order_id: orderId });
   if (eD) return toast(errMessage(eD), 'err');
