@@ -69,6 +69,18 @@ async function cargarDatos() {
 }
 
 /* ---------- búsqueda en catálogo ---------- */
+// "audifonos" tiene que encontrar "Audífono": se prueban variantes de plural.
+function variantes(w) {
+  const v = new Set([w]);
+  if (w.length > 3) {
+    v.add(w.replace(/es$/, ''));
+    v.add(w.replace(/s$/, ''));
+    v.add(w + 's');
+    v.add(w + 'es');
+  }
+  return [...v].filter((x) => x.length > 2);
+}
+
 function buscar(texto) {
   const ws = palabras(texto);
   const out = [];
@@ -76,9 +88,14 @@ function buscar(texto) {
     let score = 0;
     ws.forEach((w) => {
       if (/^\d+$/.test(w)) return;
-      if (norm(p.name).includes(w)) score += 4;
-      if (norm(p.brand || '').includes(w)) score += 3;
-      if (norm(p.cat).includes(w)) score += 2;
+      const vv = variantes(w);
+      const golpea = (campo) => {
+        const h = norm(campo || '');
+        return vv.some((v) => h.includes(v));
+      };
+      if (golpea(p.name)) score += 4;
+      if (golpea(p.brand)) score += 3;
+      if (golpea(p.cat)) score += 2;
     });
     if (!ws.length || score < 2) return;
     out.push({ p, score });
