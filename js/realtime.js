@@ -61,7 +61,7 @@ function rtPintarIndicador(activo) {
   el.title = activo ? 'En vivo: los cambios se ven solos' : 'Sin conexión en vivo';
 }
 
-function rtIniciar() {
+export function rtIniciar() {
   if (!sb || rtEstado.conectado) return;
   try {
     rtEstado.canal = sb
@@ -95,7 +95,7 @@ function rtIniciar() {
   }
 }
 
-function rtDetener() {
+export function rtDetener() {
   if (rtEstado.canal) {
     try { sb.removeChannel(rtEstado.canal); } catch {}
     rtEstado.canal = null;
