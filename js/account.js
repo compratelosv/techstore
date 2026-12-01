@@ -538,6 +538,106 @@ document.addEventListener('click', async (ev) => {
   }
 });
 
+/* ---- bandeja de mensajes del cliente ---- */
+function tarjetaMensaje(m) {
+  const pendiente = m.action && !m.action_result && !m.vencida;
+  let accion = '';
+
+  if (pendiente) {
+    let falta = '';
+    if (m.action_due_at) {
+      const mins = Math.round((new Date(m.action_due_at) - Date.now()) / 60000);
+      if (mins > 0) {
+        falta = `<p class="hint" style="margin:.35rem 0 0;color:#b45309">Te quedan ${mins} minuto${mins === 1 ? '' : 's'} para responder.</p>`;
+      }
+    }
+    accion = `${falta}
+      <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.6rem">
+        <button class="btn sm primary" type="button" data-msg-llego="${m.id}">Sí, voy a llegar</button>
+        <button class="btn sm ghost" type="button" data-msg-reagenda="${m.id}">Cambiar la fecha</button>
+        <button class="btn sm ghost" type="button" style="border-color:#c0392b;color:#c0392b" data-msg-cancela="${m.id}">Cancelar</button>
+      </div>`;
+  } else if (m.vencida) {
+    accion = `<p class="hint" style="margin:.35rem 0 0;color:#b45309">El plazo venció. El transportista te va a llamar al número de tu cuenta.</p>`;
+  } else if (m.action_result) {
+    const txt = {
+      llego: 'Confirmaste que vas a llegar.',
+      reagenda: 'Pediste cambiar la fecha.',
+      cancela: 'Cancelaste el pedido.',
+      sin_respuesta: 'No respondiste a tiempo.',
+      confirmado_telefono: 'Confirmaste por teléfono.',
+    }[m.action_result] || m.action_result;
+    accion = `<p class="hint" style="margin:.35rem 0 0;color:#2e7d5b">${esc(txt)}</p>`;
+  }
+
+  return `
+    <div style="padding:.65rem 0;border-bottom:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:baseline">
+        <b style="font-size:.94rem">${esc(m.title)}</b>
+        <span class="small muted" style="white-space:nowrap">${fmtDate(m.created_at)}</span>
+      </div>
+      <p class="small" style="margin:.3rem 0 0">${esc(m.body)}</p>
+      ${accion}
+    </div>`;
+}
+
+async function pintarBandeja() {
+  const card = document.getElementById('inboxCard');
+  const list = document.getElementById('inboxList');
+  const badge = document.getElementById('inboxBadge');
+  if (!card || !list) return;
+
+  const { data, error } = await sb.rpc('ts_my_messages');
+  if (error) { card.hidden = true; return; }
+
+  const msgs = data || [];
+  if (!msgs.length) { card.hidden = true; return; }
+
+  card.hidden = false;
+  const sinLeer = msgs.filter((m) => !m.leido).length;
+  if (badge) {
+    badge.hidden = sinLeer === 0;
+    badge.textContent = sinLeer;
+  }
+  list.innerHTML = msgs.slice(0, 8).map(tarjetaMensaje).join('');
+}
+
+document.addEventListener('click', async (ev) => {
+  const llego = ev.target.closest('[data-msg-llego]');
+  if (llego) {
+    ev.preventDefault();
+    const r = await sb.rpc('ts_message_respond', { p_message_id: llego.dataset.msgLlego, p_action: 'llego' });
+    if (r.error) return toast(String(await mensajeDeError(r.error)), 'err');
+    toast('Confirmado. Te esperamos.');
+    await pintarBandeja();
+    await render();
+    return;
+  }
+
+  const reag = ev.target.closest('[data-msg-reagenda]');
+  if (reag) {
+    ev.preventDefault();
+    const r = await sb.rpc('ts_message_respond', { p_message_id: reag.dataset.msgReagenda, p_action: 'reagenda' });
+    if (r.error && !/ya respondiste/i.test(String(r.error.message))) {
+      return toast(String(await mensajeDeError(r.error)), 'err');
+    }
+    await pintarBandeja();
+    const boton = document.querySelector('[data-resched]');
+    if (boton) boton.click();
+    else toast('Entrá a tu pedido y usá "Reagendar" para elegir la nueva fecha.', 'err');
+    return;
+  }
+
+  const canc = ev.target.closest('[data-msg-cancela]');
+  if (canc) {
+    ev.preventDefault();
+    const r = await sb.rpc('ts_message_respond', { p_message_id: canc.dataset.msgCancela, p_action: 'cancela' });
+    if (r.error) return toast(String(await mensajeDeError(r.error)), 'err');
+    toast('Pedido cancelado.');
+    await render();
+  }
+});
+
 document.getElementById('pCancel')?.addEventListener('click', async () => {
   cerrarEdicion();
   await render(); // descarta cambios sin guardar
@@ -802,6 +902,7 @@ async function render() {
   if (fNrc) fNrc.value = profile?.nrc || '';
   pintarEstadoFiscal(profile);
   await cargarDireccion(profile);
+  await pintarBandeja();
 
   const st = document.getElementById('phoneStatus');
   // si ya está verificado no hace falta mostrar el formulario completo
