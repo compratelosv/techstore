@@ -564,10 +564,11 @@ function tarjetaMensaje(m) {
       llego: 'Confirmaste que vas a llegar.',
       reagenda: 'Pediste cambiar la fecha.',
       cancela: 'Cancelaste el pedido.',
-      sin_respuesta: 'No respondiste a tiempo.',
+      sin_respuesta: 'No respondiste a tiempo. El transportista te va a llamar al número de tu cuenta.',
       confirmado_telefono: 'Confirmaste por teléfono.',
     }[m.action_result] || m.action_result;
-    accion = `<p class="hint" style="margin:.35rem 0 0;color:#2e7d5b">${esc(txt)}</p>`;
+    const color = ['sin_respuesta', 'cerrado'].includes(m.action_result) ? '#b45309' : '#2e7d5b';
+    accion = `<p class="hint" style="margin:.35rem 0 0;color:${color}">${esc(txt)}</p>`;
   }
 
   return `
