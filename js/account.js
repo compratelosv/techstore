@@ -564,7 +564,9 @@ function tarjetaMensaje(m) {
         ${soloReagenda ? '' : `<button class="btn sm ghost" type="button" style="border-color:#c0392b;color:#c0392b" data-msg-cancela="${m.id}">Cancelar</button>`}
       </div>`;
   } else if (m.vencida) {
-    accion = `<p class="hint" style="margin:.35rem 0 0;color:#b45309">El plazo venció. El transportista te va a llamar al número de tu cuenta.</p>`;
+    accion = m.action === 'reagenda_obligatoria'
+      ? `<p class="hint" style="margin:.35rem 0 0;color:#b45309">Se venció el plazo para elegir un nuevo día. El pedido se cancela automáticamente.</p>`
+      : `<p class="hint" style="margin:.35rem 0 0;color:#b45309">El plazo venció. El transportista te va a llamar al número de tu cuenta.</p>`;
   } else if (m.action_result) {
     const txt = {
       llego: 'Confirmaste que vas a llegar.',
@@ -572,8 +574,9 @@ function tarjetaMensaje(m) {
       cancela: 'Cancelaste el pedido.',
       sin_respuesta: 'No respondiste a tiempo. El transportista te va a llamar al número de tu cuenta.',
       confirmado_telefono: 'Confirmaste por teléfono.',
+      vencido_sin_reagenda: 'Se venció el plazo y el pedido se canceló. Te devolvemos el dinero.',
     }[m.action_result] || m.action_result;
-    const color = ['sin_respuesta', 'cerrado'].includes(m.action_result) ? '#b45309' : '#2e7d5b';
+    const color = ['sin_respuesta', 'cerrado', 'vencido_sin_reagenda'].includes(m.action_result) ? '#b45309' : '#2e7d5b';
     accion = `<p class="hint" style="margin:.35rem 0 0;color:${color}">${esc(txt)}</p>`;
   }
 
