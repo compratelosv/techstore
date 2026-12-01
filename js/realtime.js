@@ -74,10 +74,21 @@ function rtIniciar() {
         () => rtProgramar('incidents'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'ts_replacements' },
         () => rtProgramar('reagendas'))
-      .subscribe((estado) => {
-        rtEstado.conectado = estado === 'SUBSCRIBED';
-        rtPintarIndicador(rtEstado.conectado);
+      .subscribe((estado, err) => {
+        console.log('[tiempo real] estado:', estado, err || '');
+        const vivo = estado === 'SUBSCRIBED';
+        rtEstado.conectado = vivo;
+        rtPintarIndicador(vivo);
       });
+
+    // respaldo: si en 6s el canal no confirmó, revisar a mano
+    setTimeout(() => {
+      const el = document.getElementById('rtDot');
+      if (el && el.dataset.estado === 'conectando') {
+        rtEstado.conectado = !!rtEstado.canal?.state && rtEstado.canal.state === 'joined';
+        rtPintarIndicador(rtEstado.conectado);
+      }
+    }, 6000);
   } catch (e) {
     console.warn('no se pudo abrir el canal en vivo:', e);
     rtPintarIndicador(false);
