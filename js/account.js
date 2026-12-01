@@ -592,13 +592,14 @@ async function pintarBandeja() {
   if (error) { card.hidden = true; return; }
 
   const msgs = data || [];
-  if (!msgs.length) { card.hidden = true; return; }
+  if (!msgs.length) { card.style.display = 'none'; return; }
 
-  card.hidden = false;
+  card.style.display = '';
   const sinLeer = msgs.filter((m) => !m.leido).length;
   if (badge) {
-    badge.hidden = sinLeer === 0;
-    badge.textContent = sinLeer;
+    badge.textContent = String(sinLeer);
+    // la clase .badge fuerza display, así que el atributo hidden no alcanza
+    badge.style.display = sinLeer === 0 ? 'none' : '';
   }
   list.innerHTML = msgs.slice(0, 8).map(tarjetaMensaje).join('');
 }

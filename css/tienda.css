@@ -1,4 +1,6 @@
 /* tienda.css — escaparate público (claro por defecto, admite tema oscuro) */
+/* el atributo hidden debe ganar siempre: sin esto, clases con display propio lo anulan */
+[hidden]{display:none !important}
 :root{
   --ink:#0f172a; --ink-2:#475569; --ink-3:#94a3b8;
   --bg:#f8fafc; --card:#ffffff; --line:#e2e8f0; --bg-2:#f1f5f9;
