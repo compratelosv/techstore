@@ -3966,9 +3966,12 @@ async function renderAgenda() {
       <div>
         <div class="tl-name">${esc(x.code)} · ${esc(x.customer_name || '')}</div>
         <div class="tl-sub">${esc(x.point || '')} · ${x.confirmed ? '✓ confirmado' : 'sin confirmar'} · ${x.no_show_count ? 'inasistencias: ' + x.no_show_count : ''}</div>
+        ${x.customer_phone ? `<a class="small" href="tel:${esc(String(x.customer_phone))}" style="color:var(--info);text-decoration:none">📞 ${esc(String(x.customer_phone))}</a>` : ''}
       </div>
-      <div class="row" style="gap:.3rem">
+      <div class="row wrap" style="gap:.3rem;justify-content:flex-end">
         <span class="badge ${x.status === 'no_show' ? 'cancelado' : x.status === 'entregado' ? 'entregado' : 'pagado'}">${STATUS_LABEL[x.status] || x.status}</span>
+        ${!x.confirmed && ['pagado', 'en_preparacion', 'listo', 'en_ruta'].includes(x.status)
+          ? `<button class="btn sm ghost" data-cphone="${x.order_id}">📞 Confirmó</button>` : ''}
         ${['pagado', 'en_preparacion', 'listo', 'en_ruta'].includes(x.status)
           ? `<button class="btn sm ghost" data-nshow="${x.order_id}">No se presentó</button>` : ''}
         ${x.status === 'no_show' ? `<button class="btn sm danger" data-ncancel="${x.order_id}">Cancelar · retiene 20%</button>` : ''}
@@ -3984,6 +3987,18 @@ $('#agDate').addEventListener('change', renderAgenda);
 $('#agList').addEventListener('click', async (e) => {
   const ns = e.target.closest('[data-nshow]');
   const nc = e.target.closest('[data-ncancel]');
+  const cp = e.target.closest('[data-cphone]');
+  if (cp) {
+    const b = e.target.closest('button');
+    b.disabled = true;
+    if (!confirm('¿El cliente confirmó por teléfono que sí llega?')) { b.disabled = false; return; }
+    const { error } = await sb.rpc('ts_confirm_by_phone', { p_order_id: cp.dataset.cphone });
+    b.disabled = false;
+    if (error) return toast(errMessage(error), 'err');
+    toast('Confirmado por teléfono');
+    renderAgenda();
+    return;
+  }
   if (ns) {
     if (!confirm('Marcar como inasistencia? Se le enviará la opción de reagendar.')) return;
     const { error } = await sb.rpc('ts_mark_no_show', { p_order_id: ns.dataset.nshow });
