@@ -767,8 +767,8 @@ async function sincronizarPedidos() {
 
 // Escucha los cambios del pedido: lo que el admin mueve aparece acá al instante.
 function escucharPedidos(user) {
-  usuarioVivo = user;
   silenciarPedidos();
+  usuarioVivo = user;
   canalPedidos = sb
     .channel('pedidos-cliente-' + user.id)
     .on('postgres_changes',
