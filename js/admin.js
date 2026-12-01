@@ -420,7 +420,7 @@ function setView(view, { syncHash = true } = {}) {
   if (view === 'incidents') loadIncidents().then(() => renderIncidents());
   if (view === 'pos') renderPos();
   if (view === 'cash') renderCash();
-  if (view === 'agenda') { renderCalendar(); }
+  if (view === 'agenda') { renderCalendar(); renderAgenda(); }
   if (view === 'promos') renderPromos();
   if (view === 'sales') renderSales();
   if (view === 'quotes') renderQuotes();
