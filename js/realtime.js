@@ -26,18 +26,15 @@ function rtProgramar(vista) {
 async function rtAplicar(vistas) {
   const actual = location.hash.replace('#', '') || 'pedidos';
   try {
-    if (vistas.has('orders')) {
-      await loadOrders();
-      if (actual === 'pedidos' || actual === 'orders') renderOrders();
+    if (vistas.has('orders') && window.tsRecargarPedidos) {
+      await window.tsRecargarPedidos();
     }
     if (vistas.has('incidents')) {
-      if (actual === 'incidencias' || actual === 'incidents') {
-        await window.tsCargarIncidencias?.();
-      }
+      if (window.tsCargarIncidencias) await window.tsCargarIncidencias();
       window.cargarAvisos?.();
     }
-    if (vistas.has('reagendas') && actual === 'reagendas') {
-      renderReagendas();
+    if (vistas.has('reagendas') && actual === 'reagendas' && window.tsRecargarReagendas) {
+      window.tsRecargarReagendas();
     }
   } catch (e) {
     console.warn('[tiempo real] al repintar:', e);

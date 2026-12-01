@@ -200,6 +200,13 @@ async function boot() {
   initIncidents(isAdmin);
   initSupport();
   initFiscal();
+  // el módulo de tiempo real necesita repintar: le pasamos estas funciones
+  window.tsRecargarPedidos = async () => { await loadOrders(); renderOrders(); };
+  window.tsCargarIncidencias = async () => {
+    await loadIncidents();
+    if ((location.hash.replace('#', '') || '') === 'incidencias') renderIncidents();
+  };
+  window.tsRecargarReagendas = () => renderReagendas();
   rtIniciar();
   const target = viewFromHash();
   if (isCashier) {
