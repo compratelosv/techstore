@@ -385,6 +385,36 @@ function cerrarEdicion() {
   if (b) b.hidden = false;
 }
 document.getElementById('pEdit')?.addEventListener('click', abrirEdicion);
+
+/* ---- datos fiscales (CCF / factura) ---- */
+function pintarEstadoFiscal(profile) {
+  const hint = document.getElementById('fHint');
+  if (!hint) return;
+  const listo = !!(profile?.nit && profile?.nrc);
+  hint.innerHTML = listo
+    ? '<span style="color:var(--ok,#2e7d5b)">✓ Tus datos fiscales están completos.</span> La dirección del CCF es la de entrega que tenés guardada.'
+    : 'La dirección del CCF es la de entrega que tenés guardada.';
+}
+
+document.getElementById('fSave')?.addEventListener('click', async () => {
+  const btn = document.getElementById('fSave');
+  const nombre = (document.getElementById('fName')?.value || '').trim();
+  const nit = (document.getElementById('fNit')?.value || '').trim();
+  const nrc = (document.getElementById('fNrc')?.value || '').trim();
+  if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+
+  const { error } = await sb.rpc('ts_update_my_fiscal', {
+    p_billing_name: nombre || null,
+    p_nit: nit || null,
+    p_nrc: nrc || null,
+  });
+
+  if (btn) { btn.disabled = false; btn.textContent = 'Guardar datos fiscales'; }
+  if (error) return toast(errMessage(error), 'err');
+
+  toast('Datos de facturación guardados');
+  await render();
+});
 document.getElementById('pCancel')?.addEventListener('click', async () => {
   cerrarEdicion();
   await render(); // descarta cambios sin guardar
@@ -627,6 +657,14 @@ async function render() {
   document.getElementById('pDui').value = profile?.dui || '';
   document.getElementById('pPhoneEdit').value = profile?.phone || '';
   document.getElementById('pEmailView').value = user.email || '';
+  // datos fiscales (opcionales, para CCF o factura)
+  const fName = document.getElementById('fName');
+  const fNit = document.getElementById('fNit');
+  const fNrc = document.getElementById('fNrc');
+  if (fName) fName.value = profile?.billing_name || '';
+  if (fNit) fNit.value = profile?.nit || '';
+  if (fNrc) fNrc.value = profile?.nrc || '';
+  pintarEstadoFiscal(profile);
   await cargarDireccion(profile);
 
   const st = document.getElementById('phoneStatus');

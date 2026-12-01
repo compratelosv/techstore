@@ -4407,6 +4407,8 @@ function openEditUser(userId) {
           <input id="euPhone" value="${esc(u.phone || '')}" placeholder="7000-0000"></div>
         <div class="field"><label for="euDui">DUI</label>
           <input id="euDui" value="${esc(u.dui || '')}" placeholder="00000000-0"></div>
+        <div class="field"><label for="euBilling">Nombre o razón social (factura)</label>
+          <input id="euBilling" value="${esc(u.billing_name || '')}" placeholder="Como aparece en el NIT"></div>
         <div class="field"><label for="euNit">NIT</label>
           <input id="euNit" value="${esc(u.nit || '')}" placeholder="0614-000000-000-0"></div>
         <div class="field"><label for="euNrc">NRC</label>
@@ -4512,6 +4514,7 @@ function openEditUser(userId) {
       full_name: $('#euName').value.trim(),
       phone: $('#euPhone').value.trim(),
       dui: $('#euDui').value.trim(),
+      billing_name: $('#euBilling').value.trim(),
       nit: $('#euNit').value.trim(),
       nrc: $('#euNrc').value.trim(),
       address: $('#euAddress').value.trim(),

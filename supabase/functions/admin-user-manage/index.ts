@@ -13,10 +13,10 @@ const json = (b: unknown, s = 200) =>
 
 const CAMPOS_PERFIL = [
   "full_name", "phone", "role", "active", "scan_delivery",
-  "phone_verified", "must_change_password", "nit", "nrc", "dui", "address",
+  "phone_verified", "must_change_password", "nit", "nrc", "dui", "address", "billing_name",
 ];
 const ROLES = ["admin", "operador", "vendedor", "cajero", "transportista", "contador", "community_manager", "cliente"];
-const TEXTO = ["full_name", "phone", "nit", "nrc", "dui", "address"];
+const TEXTO = ["full_name", "phone", "nit", "nrc", "dui", "address", "billing_name"];
 const BANDERAS = ["active", "scan_delivery", "phone_verified", "must_change_password"];
 
 Deno.serve(async (req) => {

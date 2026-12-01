@@ -248,6 +248,33 @@
           </form>
         </div>
 
+        <div class="panel acc-card" id="fiscalCard">
+          <h2>Datos de facturación</h2>
+          <p class="small muted" style="margin:-.3rem 0 .7rem">
+            Opcional. Guardalos ahora y quedan listos por si más adelante necesitás
+            <b>factura</b> o <b>Comprobante de Crédito Fiscal (CCF)</b>.
+            No cambian nada en tus compras.
+          </p>
+          <div class="field">
+            <label for="fName">Nombre o razón social</label>
+            <input id="fName" placeholder="Como aparece en tu NIT" autocomplete="organization">
+          </div>
+          <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">
+            <div class="field">
+              <label for="fNit">NIT</label>
+              <input id="fNit" inputmode="numeric" placeholder="0614-000000-000-0">
+            </div>
+            <div class="field">
+              <label for="fNrc">NRC</label>
+              <input id="fNrc" inputmode="numeric" placeholder="000000-0">
+            </div>
+          </div>
+          <p class="hint" id="fHint" style="margin:-.2rem 0 .6rem">
+            La dirección del CCF es la de entrega que tenés guardada.
+          </p>
+          <button class="btn" id="fSave" type="button" style="width:100%">Guardar datos fiscales</button>
+        </div>
+
         <div class="panel acc-card" id="whatsapp">
           <h2>WhatsApp</h2>
           <p class="small" id="waDone" hidden style="margin:0;color:var(--ok,#2e7d5b)">✓ Número verificado. Si necesitás cambiarlo, <a href="#" id="waChange">cambiá tu número</a>.</p>
@@ -311,6 +338,6 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=b6321bed"></script>
+<script type="module" src="js/account.js?v=0cee2122"></script>
 </body>
 </html>
