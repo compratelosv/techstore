@@ -548,14 +548,20 @@ function tarjetaMensaje(m) {
     if (m.action_due_at) {
       const mins = Math.round((new Date(m.action_due_at) - Date.now()) / 60000);
       if (mins > 0) {
-        falta = `<p class="hint" style="margin:.35rem 0 0;color:#b45309">Te quedan ${mins} minuto${mins === 1 ? '' : 's'} para responder.</p>`;
+        const largo = mins >= 120;
+        const txt = largo
+          ? `${Math.round(mins / 60)} horas`
+          : `${mins} minuto${mins === 1 ? '' : 's'}`;
+        falta = `<p class="hint" style="margin:.35rem 0 0;color:#b45309">Te queda${largo ? 'n' : ''} ${txt} para responder.</p>`;
       }
     }
+    // el aviso de inasistencia solo permite elegir un día nuevo
+    const soloReagenda = m.action === 'reagenda_obligatoria';
     accion = `${falta}
       <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.6rem">
-        <button class="btn sm primary" type="button" data-msg-llego="${m.id}">Sí, voy a llegar</button>
-        <button class="btn sm ghost" type="button" data-msg-reagenda="${m.id}">Cambiar la fecha</button>
-        <button class="btn sm ghost" type="button" style="border-color:#c0392b;color:#c0392b" data-msg-cancela="${m.id}">Cancelar</button>
+        ${soloReagenda ? '' : `<button class="btn sm primary" type="button" data-msg-llego="${m.id}">Sí, voy a llegar</button>`}
+        <button class="btn sm ${soloReagenda ? 'primary' : 'ghost'}" type="button" data-msg-reagenda="${m.id}">${soloReagenda ? 'Elegir nuevo día' : 'Cambiar la fecha'}</button>
+        ${soloReagenda ? '' : `<button class="btn sm ghost" type="button" style="border-color:#c0392b;color:#c0392b" data-msg-cancela="${m.id}">Cancelar</button>`}
       </div>`;
   } else if (m.vencida) {
     accion = `<p class="hint" style="margin:.35rem 0 0;color:#b45309">El plazo venció. El transportista te va a llamar al número de tu cuenta.</p>`;
