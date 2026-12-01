@@ -4349,6 +4349,12 @@ document.addEventListener('click', async (e) => {
     131030: 'El número de destino no está en la lista de pruebas de Meta',
     132000: 'La plantilla existe pero las variables no coinciden',
     132001: 'La plantilla no existe en ese idioma',
+    133010: 'El número no está registrado para la API: falta el registro con PIN',
+    131005: 'Acceso denegado: al token le faltan permisos',
+    131008: 'Falta un dato obligatorio del mensaje',
+    130429: 'Límite de mensajes alcanzado: esperá unos minutos',
+    131042: 'Problema de facturación en la cuenta de WhatsApp Business',
+    131056: 'Demasiados mensajes seguidos al mismo número: esperá un rato',
   };
 
   let cuerpo = data;
