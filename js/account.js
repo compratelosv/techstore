@@ -415,6 +415,129 @@ document.getElementById('fSave')?.addEventListener('click', async () => {
   toast('Datos de facturación guardados');
   await render();
 });
+/* ---- cambiar fecha o cancelar un pedido desde Mis pedidos ---- */
+const fmtDiaLargo = (iso) => {
+  try {
+    return new Date(iso + 'T12:00:00').toLocaleDateString('es-SV', {
+      weekday: 'long', day: 'numeric', month: 'long',
+    });
+  } catch { return iso; }
+};
+
+function hojaPedido({ titulo, html, textoOk, peligro = false, alMontar }) {
+  return new Promise((resolve) => {
+    const capa = document.createElement('div');
+    capa.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:99999';
+    capa.innerHTML = `
+      <div style="background:#fff;color:#111;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:1.05rem 1rem 1.2rem;max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.3)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.45rem">
+          <h3 style="margin:0;font-size:1rem">${esc(titulo)}</h3>
+          <button type="button" data-x style="background:none;border:0;font-size:1.25rem;line-height:1;color:#777;cursor:pointer">✕</button>
+        </div>
+        ${html}
+        <div style="display:flex;gap:.5rem;margin-top:.9rem">
+          <button class="btn ghost" type="button" data-x style="flex:1">Volver</button>
+          <button class="btn" type="button" data-ok style="flex:1.3;${peligro ? 'border-color:#c0392b;color:#c0392b;background:#fff' : ''}">${esc(textoOk)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(capa);
+    const cerrar = (v) => { capa.remove(); resolve(v); };
+    capa.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => cerrar(null); });
+    capa.addEventListener('click', (ev) => { if (ev.target === capa) cerrar(null); });
+    capa.querySelector('[data-ok]').onclick = () => {
+      const campo = capa.querySelector('[data-motivo]');
+      const motivo = (campo?.value || '').trim();
+      if (campo?.dataset.requerido === 'si' && motivo.length < 4) {
+        campo.style.borderColor = '#c0392b';
+        const aviso = capa.querySelector('[data-aviso]');
+        if (aviso) aviso.textContent = 'Escribí el motivo (mínimo 4 letras)';
+        campo.focus();
+        return;
+      }
+      cerrar({ motivo, slot: capa.querySelector('[data-slot]')?.value || '' });
+    };
+    try { alMontar?.(capa); } catch { /* si falla el montaje, la hoja sigue usable */ }
+  });
+}
+
+function mensajeDeError(err) {
+  return err?.context
+    ? err.context.clone().json().then((j) => j?.message || err.message).catch(() => err.message)
+    : Promise.resolve(err?.message || 'No se pudo completar');
+}
+
+document.addEventListener('click', async (ev) => {
+  const bt = ev.target.closest('[data-cancelar]');
+  if (bt) {
+    ev.preventDefault();
+    const id = bt.dataset.cancelar;
+    bt.disabled = true;
+    const r = await hojaPedido({
+      titulo: 'Cancelar pedido',
+      textoOk: 'Sí, cancelar',
+      peligro: true,
+      html: `<p class="small" style="margin:.15rem 0 .55rem">El producto vuelve al inventario. Si pagaste con tarjeta, el reembolso queda en proceso.</p>
+        <div class="field"><label>¿Por qué lo cancelás? (opcional)</label>
+        <textarea data-motivo rows="2" placeholder="Ej: ya no lo necesito"></textarea></div>`,
+    });
+    bt.disabled = false;
+    if (!r) return;
+    const { data, error } = await sb.rpc('ts_my_cancel_order', { p_order_id: id, p_reason: r.motivo || null });
+    if (error) return toast(String(await mensajeDeError(error)), 'err');
+    toast(data?.reembolso_pendiente
+      ? `Pedido cancelado. Reembolso de ${money(data.reembolso)} en proceso.`
+      : 'Pedido cancelado');
+    await render();
+    return;
+  }
+
+  const br = ev.target.closest('[data-resched]');
+  if (br) {
+    ev.preventDefault();
+    const id = br.dataset.resched;
+    br.disabled = true;
+    const { data, error } = await sb.rpc('ts_slots_available', { p_point: null, p_days: 28, p_include_today: true });
+    br.disabled = false;
+    if (error) return toast(errMessage(error), 'err');
+
+    const slots = (data || []).filter((s) => s.left > 0);
+    if (!slots.length) return toast('No hay fechas libres por ahora. Escribinos por WhatsApp.', 'err');
+    const dias = [...new Set(slots.map((s) => s.date))];
+
+    const r = await hojaPedido({
+      titulo: 'Cambiar fecha de entrega',
+      textoOk: 'Confirmar cambio',
+      html: `<p class="small" style="margin:.15rem 0 .55rem">Tenés <b>un</b> cambio de fecha por pedido.</p>
+        <div class="field"><label>Día</label><select data-dia>${dias.map((d) => `<option value="${d}">${fmtDiaLargo(d)}</option>`).join('')}</select></div>
+        <div class="field"><label>Hora y punto de entrega</label><select data-slot></select></div>
+        <div class="field"><label>¿Por qué lo cambiás?</label>
+          <textarea data-motivo data-requerido="si" rows="2" placeholder="Ej: me surgió un compromiso"></textarea></div>
+        <p class="hint" data-aviso style="color:#c0392b;margin:.1rem 0 0"></p>`,
+      alMontar: (capa) => {
+        const selDia = capa.querySelector('[data-dia]');
+        const selSlot = capa.querySelector('[data-slot]');
+        const pintar = () => {
+          const delDia = slots.filter((s) => s.date === selDia.value);
+          selSlot.innerHTML = delDia
+            .map((s) => `<option value="${s.id}">${s.start} · ${esc(s.point_name)}</option>`)
+            .join('');
+        };
+        selDia.onchange = pintar;
+        pintar();
+      },
+    });
+    if (!r) return;
+
+    const res = await sb.rpc('ts_my_reschedule_order', {
+      p_order_id: id, p_slot_id: r.slot, p_reason: r.motivo,
+    });
+    if (res.error) return toast(String(await mensajeDeError(res.error)), 'err');
+
+    toast(`Listo: ${res.data.nueva_hora} del ${fmtDiaLargo(res.data.nueva_fecha)} en ${res.data.punto}`);
+    await render();
+  }
+});
+
 document.getElementById('pCancel')?.addEventListener('click', async () => {
   cerrarEdicion();
   await render(); // descarta cambios sin guardar
@@ -461,6 +584,13 @@ function tarjetaPedido(o, esHistorial) {
        <button class="btn sm" data-rebuy="${o.id}" type="button">Volver a comprar</button>`
     : '';
 
+  // solo se puede mover o cancelar mientras el pedido no esté cerrado ni en camino
+  const movible = !esHistorial && !['en_ruta', 'entregado', 'cancelado', 'reembolsado'].includes(o.status);
+  const cambio = movible
+    ? `<button class="btn sm ghost" data-resched="${o.id}" type="button" style="margin-top:.5rem">📅 Reagendar</button>
+       <button class="btn sm ghost" data-cancelar="${o.id}" type="button" style="margin-top:.5rem;border-color:#c0392b;color:#c0392b">Cancelar pedido</button>`
+    : '';
+
   return `
     <div class="order-card" data-order="${o.id}" style="${esHistorial ? 'opacity:.92' : ''}">
       <div class="order-head">
@@ -485,6 +615,7 @@ function tarjetaPedido(o, esHistorial) {
           ${esHistorial ? 'Ver detalle' : 'Seguir mi pedido'}
         </button>
         ${recompra}
+        ${cambio}
       </div>
     </div>`;
 }
