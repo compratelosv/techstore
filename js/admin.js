@@ -5189,7 +5189,7 @@ async function lookupProductData(code) {
 document.addEventListener('change', async (e) => {
   const sel = e.target.closest('#fCat');
   if (!sel || sel.value !== '__new') return;
-  const nombre = prompt('Nombre de la nueva categoría (ej: Ropa, Zapatos, Skincare):');
+  const nombre = prompt('Nombre de la nueva categoría (ej: Audio, Laptops, Accesorios):');
   if (!nombre || !nombre.trim()) { sel.value = ''; return; }
   const limpio = nombre.trim();
   const slug = limpio.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -5219,12 +5219,12 @@ async function openCategories() {
 
   openDrawer({
     title: 'Categorías de productos',
-    subtitle: 'Agregá rubros nuevos: ropa, zapatos, skincare…',
+    subtitle: 'Agregá rubros nuevos: audio, laptops, accesorios…',
     body: `
       <div class="field">
         <label>Nueva categoría</label>
         <div class="row" style="gap:.4rem">
-          <input id="ncName" placeholder="Ej: Ropa" style="flex:1">
+          <input id="ncName" placeholder="Ej: Audio" style="flex:1">
           <button class="btn" id="ncAdd">Agregar</button>
         </div>
       </div>

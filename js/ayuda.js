@@ -172,7 +172,7 @@ const SKU_ACTUAL = (() => {
 })();
 
 /* ---------- respuestas ---------- */
-const CHIPS_INICIO = ['¿Cuánto cuesta el envío?', '¿Dónde entregan?', '¿Dónde está mi pedido?', 'Ver ropa', 'Hablar con una persona'];
+const CHIPS_INICIO = ['¿Cuánto cuesta el envío?', '¿Dónde entregan?', '¿Dónde está mi pedido?', 'Ver catálogo', 'Hablar con una persona'];
 const chipsDeInicio = () => (SKU_ACTUAL
   ? ['¿Está disponible este producto?', '¿Cuánto cuesta el envío?', '¿Dónde entregan?', 'Hablar con una persona']
   : CHIPS_INICIO);
@@ -217,7 +217,7 @@ function respuestaPuntos() {
 
 function respuestaEnvio() {
   if (!datos.zonas.length) {
-    return { texto: 'No pude leer las tarifas de envío ahora mismo. El costo exacto aparece en el checkout según la zona.', chips: ['Ver ropa'] };
+    return { texto: 'No pude leer las tarifas de envío ahora mismo. El costo exacto aparece en el checkout según la zona.', chips: ['Ver catálogo'] };
   }
   const lista = datos.zonas.map((z) => {
     const gratis = z.free_over ? ` (gratis desde ${dinero(z.free_over)})` : '';
@@ -249,10 +249,10 @@ async function respuestaCupon() {
   }
   const { data } = await sb.rpc('ts_my_coupons');
   const c = (data || [])[0];
-  if (!c) return { texto: 'Ahora mismo no tenés cupones disponibles en tu cuenta.', chips: ['Ver ropa'] };
+  if (!c) return { texto: 'Ahora mismo no tenés cupones disponibles en tu cuenta.', chips: ['Ver catálogo'] };
   return {
     texto: `Tenés un cupón de bienvenida: ${c.code} — ${Number(c.discount_value)}% de descuento en tu primera compra.\n\nSe aplica en el checkout.`,
-    chips: ['Ver ropa', 'Hablar con una persona'],
+    chips: ['Ver catálogo', 'Hablar con una persona'],
   };
 }
 
@@ -274,7 +274,7 @@ async function respuestaMisPedidos() {
     };
   }
   const lista = await pedidosDeSesion();
-  if (!lista.length) return { texto: 'Todavía no tenés pedidos en esta cuenta.', chips: ['Ver ropa'] };
+  if (!lista.length) return { texto: 'Todavía no tenés pedidos en esta cuenta.', chips: ['Ver catálogo'] };
   return {
     texto: 'Estos son tus últimos pedidos:\n' + lista.map((d) => '· ' + lineaPedido(d)).join('\n'),
     chips: ['Ver mis pedidos', '¿Puedo cambiar mi entrega?', 'Hablar con una persona'],
@@ -385,7 +385,7 @@ async function responder(entrada) {
   }
 
   // 10) búsqueda en catálogo
-  if (/catalogo|ver ropa|que tienen|que venden|todo/.test(t) && palabras(texto).length === 0) {
+  if (/catalogo|ver catalogo|que tienen|que venden|todo/.test(t) && palabras(texto).length === 0) {
     const top = datos.productos.filter((p) => Number(p.stock) > 0).slice(0, 3);
     return top.length ? resumenBusqueda(top, texto) : { texto: 'Ahora mismo no hay piezas publicadas con stock.', chips: ['Hablar con una persona'] };
   }
@@ -481,7 +481,7 @@ function pintarChips(lista) {
     const b = el('button', 'ay-chip', txt);
     b.type = 'button';
     const accion = () => {
-      if (/^ver ropa|^ver todo el catalogo|^ver todo el catálogo/i.test(txt)) { location.href = 'index.html'; return; }
+      if (/^ver (el )?(catalogo|catálogo)|^ver todo/i.test(txt)) { location.href = 'index.html'; return; }
       if (/^ver mis pedidos/i.test(txt)) { location.href = 'cuenta.html'; return; }
       enviarTexto(txt);
     };
