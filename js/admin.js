@@ -3853,7 +3853,7 @@ function googleUrl(ev) {
     dates: `${start}/${end}`,
     ctz: 'America/El_Salvador',
     location: ev.point || '',
-    details: `${ev.total ? 'Monto: $' + ev.total + '\n' : ''}Estado: ${STATUS_LABEL[ev.status] || ev.status}\nConfirmó: ${ev.confirmed ? 'sí' : 'no'}\nWhatsApp: ${ev.phone || '—'}\nPanel: https://compratelosv.github.io/techstore/admin.html#citas`,
+    details: `${ev.total ? 'Monto: $' + ev.total + '\n' : ''}Estado: ${STATUS_LABEL[ev.status] || ev.status}\nConfirmó: ${ev.confirmed ? 'sí' : 'no'}\nWhatsApp: ${ev.phone || '—'}\nPanel: ${location.origin + location.pathname.replace(/[^/]*$/, '')}admin.html#citas`,
   });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
@@ -4275,7 +4275,7 @@ function showCredentials({ email, password, role, name }) {
       <button class="btn ghost sm" id="hideCreds">Ocultar</button>
     </div>`;
   $('#copyCreds').onclick = async () => {
-    const text = `${name || ''}\nCorreo: ${email}\nContraseña: ${password}\nRol: ${ROLE_LABEL[role] || role}\nPanel: https://compratelosv.github.io/techstore/admin.html`;
+    const text = `${name || ''}\nCorreo: ${email}\nContraseña: ${password}\nRol: ${ROLE_LABEL[role] || role}\nPanel: ${location.origin + location.pathname.replace(/[^/]*$/, '')}admin.html`;
     try {
       await navigator.clipboard.writeText(text.trim());
       toast('Credenciales copiadas');

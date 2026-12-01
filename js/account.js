@@ -1214,7 +1214,7 @@ document.getElementById('refCopy')?.addEventListener('click', async () => {
 document.getElementById('refShare')?.addEventListener('click', () => {
   const code = document.getElementById('refCode')?.value || '';
   if (!code) return;
-  const txt = `Comprá en TechStore SV con mi código ${code} y llevate 10% de descuento en tu primera compra: https://compratelosv.github.io/techstore/`;
+  const txt = `Comprá en TechStore SV con mi código ${code} y llevate 10% de descuento en tu primera compra: ${location.origin + location.pathname.replace(/[^/]*$/, '')}`;
   window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
 });
 
