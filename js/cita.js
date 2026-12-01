@@ -1,5 +1,5 @@
 /* cita.js — confirmar o reagendar la entrega desde el enlace de WhatsApp */
-import { sb, esc, toast, mountHeader, errMessage, fmtDate, STATUS_LABEL } from './core.js?v=c15f924a';
+import { sb, esc, toast, mountHeader, errMessage, fmtDate, STATUS_LABEL } from './core.js?v=b480b79c';
 
 const token = new URLSearchParams(location.search).get('t');
 let order = null;

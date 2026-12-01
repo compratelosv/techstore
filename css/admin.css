@@ -600,3 +600,11 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
 }
 #rtDot[data-estado="conectando"] { color: #a16207 !important; }
 #rtDot[data-estado="conectando"] span:first-child { background: #eab308 !important; }
+
+/* ---- cita de entrega dentro del pedido (día, franja y punto) ---- */
+.cita-box{margin:.45rem 0 .2rem;padding:.65rem .75rem;border:1px solid var(--line);
+  border-left:3px solid var(--accent);border-radius:11px;background:var(--bg-3)}
+.cita-tit{font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:.35rem}
+.cita-linea{display:flex;gap:.45rem;align-items:baseline;font-size:.84rem;line-height:1.4;margin:.14rem 0;color:var(--txt)}
+.cita-ic{flex:0 0 auto;width:1.1em;text-align:center}
+.cita-sub{font-size:.74rem;color:var(--muted);margin:.3rem 0 0 1.55em;line-height:1.35}

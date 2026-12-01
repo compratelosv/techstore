@@ -1,5 +1,5 @@
 /* support.js — atención al cliente: casos y base de conocimiento */
-import { sb, money, esc, toast, errMessage, fmtDate, openDrawerUI, closeDrawerUI } from './core.js?v=c15f924a';
+import { sb, money, esc, toast, errMessage, fmtDate, openDrawerUI, closeDrawerUI } from './core.js?v=b480b79c';
 
 export const CASE_STATUS = {
   nuevo: 'Nuevo',

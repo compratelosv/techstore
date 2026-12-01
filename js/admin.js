@@ -1,5 +1,6 @@
 /* admin.js — shell del panel: pedidos, preparación e inventario */
-import { sb, money, esc, toast, fmtDate, errMessage, STATUS_LABEL, getUser, loadCurrency, loadTheme, applyTheme, getCurrency, openDrawerUI, closeDrawerUI, initDrawerDismiss } from './core.js?v=c15f924a';
+import { sb, money, esc, toast, fmtDate, errMessage, STATUS_LABEL, getUser, loadCurrency, loadTheme, applyTheme, getCurrency, openDrawerUI, closeDrawerUI, initDrawerDismiss,
+  citaDia, citaRango } from './core.js?v=b480b79c';
 import { initPos, scanOnce, scanStream, stopScan, scanFeedback } from './pos.js?v=c562ce47';
 import { Scanner } from './scanner.js?v=90ef2e67';
 import { initMarketing, loadMarketing, renderMarketing, renderEditorial, renderContent, renderMetrics } from './marketing.js?v=7ad6e894';
@@ -991,6 +992,53 @@ async function renderShipBlock(order) {
   };
 }
 
+// Cita del pedido: la franja y el punto viven en ts_delivery_slots.
+async function citaDeOrden(order) {
+  if (!order.slot_id) return null;
+  const { data: s } = await sb
+    .from('ts_delivery_slots')
+    .select('slot_date,start_time,end_time,point_id')
+    .eq('id', order.slot_id)
+    .maybeSingle();
+  if (!s) return null;
+
+  let punto = null;
+  const puntoId = order.pickup_point_id || s.point_id;
+  if (puntoId) {
+    const { data: p } = await sb
+      .from('ts_pickup_points')
+      .select('name,address')
+      .eq('id', puntoId)
+      .maybeSingle();
+    punto = p || null;
+  }
+  return { fecha: s.slot_date, desde: s.start_time, hasta: s.end_time, punto };
+}
+
+function bloqueCitaHTML(order, cita) {
+  const esRetiro = order.fulfillment === 'retiro';
+  if (!cita) {
+    return `<div class="small muted">${esRetiro ? 'Sin fecha de entrega asignada.' : 'Envío a domicilio — sin fecha asignada.'}</div>`;
+  }
+  const lineas = [];
+  if (cita.fecha) lineas.push(['📅', citaDia(cita.fecha)]);
+  if (cita.desde && cita.hasta) lineas.push(['🕑', citaRango(cita.desde, cita.hasta)]);
+  if (esRetiro) {
+    if (cita.punto?.name) lineas.push(['📍', cita.punto.name]);
+  } else {
+    const calle = [order.ship_line1, order.ship_line2].filter(Boolean).join(', ');
+    if (calle) lineas.push(['📍', calle]);
+    const zona = [order.ship_city, order.ship_department].filter(Boolean).join(', ');
+    if (zona) lineas.push(['', zona]);
+  }
+  const sub = esRetiro && cita.punto?.address ? `<div class="cita-sub">${esc(cita.punto.address)}</div>` : '';
+  return `<div class="cita-box">
+      <div class="cita-tit">${esRetiro ? 'Entrega acordada' : 'Entrega a domicilio'}</div>
+      ${lineas.map(([ic, tx]) => `<div class="cita-linea">${ic ? `<span class="cita-ic">${ic}</span>` : '<span class="cita-ic"></span>'}<b>${esc(tx)}</b></div>`).join('')}
+      ${sub}
+    </div>`;
+}
+
 async function openOrder(id) {
   const order = state.orders.find((o) => o.id === id);
   if (!order) return;
@@ -1008,9 +1056,8 @@ async function openOrder(id) {
     .eq('order_id', id)
     .order('created_at', { ascending: true });
 
-  const addr = order.fulfillment === 'envio'
-    ? `${esc(order.ship_line1 || '')}${order.ship_line2 ? ', ' + esc(order.ship_line2) : ''}<br>${esc(order.ship_city || '')}, ${esc(order.ship_department || '')}`
-    : 'Retiro en tienda (sin costo de envío)';
+  // la cita tal como la reservó el cliente: día, franja horaria y punto
+  const cita = await citaDeOrden(order);
 
   openDrawer({
     title: order.code,
@@ -1022,8 +1069,7 @@ async function openOrder(id) {
         <div class="small">${esc(order.customer_name)}</div>
         <div class="small muted">${esc(order.customer_phone || '—')} · ${esc(order.customer_email || '—')}</div>
         <h3 style="margin-top:.9rem">Entrega</h3>
-        <div class="small">${order.fulfillment === 'retiro' ? 'Retiro en tienda' : 'Envío a domicilio'}</div>
-        <div class="small muted">${addr}</div>
+        ${bloqueCitaHTML(order, cita)}
         ${order.ship_notes ? `<div class="small muted">Nota: ${esc(order.ship_notes)}</div>` : ''}
 
         <h3 style="margin-top:.9rem">Transportista a cargo</h3>

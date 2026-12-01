@@ -7,7 +7,7 @@
 
    Todo se pinta con textContent: no hay innerHTML en el hilo.
    ============================================================ */
-import { sb, fmtDate, STATUS_LABEL } from './core.js?v=c15f924a';
+import { sb, fmtDate, STATUS_LABEL } from './core.js?v=b480b79c';
 
 const CFG = {
   // Pendiente: número real de atención al cliente.

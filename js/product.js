@@ -1,5 +1,5 @@
 /* product.js — ficha de producto */
-import { sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=c15f924a';
+import { sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=b480b79c';
 import { addItem, cartCount } from './cart.js?v=213c08d9';
 
 const view = document.getElementById('productView');

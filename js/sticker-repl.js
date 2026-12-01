@@ -1,5 +1,5 @@
 /* sticker-repl.js — etiqueta imprimible del reemplazo (QR propio) */
-import { sb, esc, toast, errMessage, getUser, fmtDate } from './core.js?v=c15f924a';
+import { sb, esc, toast, errMessage, getUser, fmtDate } from './core.js?v=b480b79c';
 
 const host = document.getElementById('labelHost');
 const id = new URLSearchParams(location.search).get('id');

@@ -276,3 +276,33 @@ export function errMessage(err) {
   if (/Database error querying schema/i.test(m)) return 'No se pudo validar la cuenta. Intenta de nuevo en un momento.';
   return m;
 }
+
+/* ---- fechas y horas de la cita de entrega ----
+   Se usan en la cuenta del cliente y en el panel. Escritas a mano para no
+   depender del idioma del navegador ni del servidor. */
+const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// '2026-12-05' -> 'Sábado 5 de diciembre de 2026'
+export function citaDia(iso) {
+  const d = new Date(String(iso || '').slice(0, 10) + 'T12:00:00');
+  if (isNaN(d.getTime())) return String(iso || '');
+  const s = `${DIAS_SEMANA[d.getDay()]} ${d.getDate()} de ${MESES_LARGOS[d.getMonth()]} de ${d.getFullYear()}`;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// '14:00' -> '2:00 p.m.'
+export function citaHora(hhmm) {
+  const [h0, m] = String(hhmm || '').split(':');
+  const h24 = Number(h0);
+  if (!Number.isFinite(h24)) return String(hhmm || '');
+  return `${h24 % 12 || 12}:${m || '00'} ${h24 >= 12 ? 'p.m.' : 'a.m.'}`;
+}
+
+// '14:00','14:30' -> '2:00 p.m. a 2:30 p.m.'
+export function citaRango(desde, hasta) {
+  const a = citaHora(desde);
+  const b = citaHora(hasta);
+  return desde && hasta ? `${a} a ${b}` : (a || b || '');
+}

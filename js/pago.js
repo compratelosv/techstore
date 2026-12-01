@@ -2,7 +2,7 @@
  * Sustituible por Wompi: el pedido se confirma con la misma RPC
  * ts_confirm_payment, que es la única que descuenta stock.
  */
-import { sb, money, esc, toast, mountHeader, requireLogin, errMessage, STATUS_LABEL } from './core.js?v=c15f924a';
+import { sb, money, esc, toast, mountHeader, requireLogin, errMessage, STATUS_LABEL } from './core.js?v=b480b79c';
 import { cobrarPedido, MODO_PAGO } from './pagos-provider.js?v=8a65acb6';
 
 const view = document.getElementById('pagoView');

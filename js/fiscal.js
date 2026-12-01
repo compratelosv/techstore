@@ -1,5 +1,5 @@
 /* fiscal.js — configuración fiscal y estado de facturación electrónica */
-import { sb, esc, toast, errMessage } from './core.js?v=c15f924a';
+import { sb, esc, toast, errMessage } from './core.js?v=b480b79c';
 
 const $ = (s) => document.querySelector(s);
 let cfg = null;

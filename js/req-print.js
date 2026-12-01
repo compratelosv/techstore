@@ -1,5 +1,5 @@
 /* req-print.js — documento imprimible de la requisición */
-import { sb, money, esc, errMessage } from './core.js?v=c15f924a';
+import { sb, money, esc, errMessage } from './core.js?v=b480b79c';
 
 const STATUS = {
   borrador: 'Borrador', solicitada: 'Por aprobar', aprobada: 'Aprobada', rechazada: 'Rechazada',

@@ -1,5 +1,6 @@
 /* account.js — registro, ingreso, perfil y pedidos del cliente */
-import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL } from './core.js?v=c15f924a';
+import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL,
+  citaDia, citaHora, citaRango } from './core.js?v=b480b79c';
 
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');
@@ -812,31 +813,12 @@ async function abrirSeguimiento(orderId, cont) {
 }
 
 /* ---- la cita de entrega, tal como quedó acordada ---- */
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-
-function diaCita(iso) {
-  const d = new Date(String(iso || '').slice(0, 10) + 'T12:00:00');
-  if (isNaN(d.getTime())) return String(iso || '');
-  const s = `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function hora12(hhmm) {
-  const [h0, m] = String(hhmm || '').split(':');
-  const h24 = Number(h0);
-  if (!Number.isFinite(h24)) return String(hhmm || '');
-  const h = h24 % 12 || 12;
-  return `${h}:${m || '00'} ${h24 >= 12 ? 'p.m.' : 'a.m.'}`;
-}
-
 // "cita 2026-12-05 14:00" -> "entrega sábado 5 de diciembre de 2026, 2:00 p.m."
 function notaBonita(n) {
   if (!n) return '';
   return String(n).replace(
     /·\s*cita\s+(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/i,
-    (_m, y, mo, d, h, mi) => `· entrega ${diaCita(`${y}-${mo}-${d}`).toLowerCase()}, ${hora12(`${h}:${mi}`)}`,
+    (_m, y, mo, d, h, mi) => `· entrega ${citaDia(`${y}-${mo}-${d}`).toLowerCase()}, ${citaHora(`${h}:${mi}`)}`,
   );
 }
 
@@ -844,8 +826,8 @@ function bloqueEntrega(t) {
   const e = t.entrega || {};
   const esRetiro = (e.tipo || t.fulfillment) === 'retiro';
   const lineas = [];
-  if (e.fecha) lineas.push(['📅', diaCita(e.fecha)]);
-  if (e.desde && e.hasta) lineas.push(['🕑', `${hora12(e.desde)} a ${hora12(e.hasta)}`]);
+  if (e.fecha) lineas.push(['📅', citaDia(e.fecha)]);
+  if (e.desde && e.hasta) lineas.push(['🕑', citaRango(e.desde, e.hasta)]);
   if (esRetiro) {
     if (e.punto) lineas.push(['📍', e.punto]);
   } else {

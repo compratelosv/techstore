@@ -1,5 +1,5 @@
 // js/rastreo.js — rastreo público de un pedido (código + teléfono)
-import { sb, esc, fmtDate, mountHeader, STATUS_LABEL } from './core.js?v=c15f924a';
+import { sb, esc, fmtDate, mountHeader, STATUS_LABEL } from './core.js?v=b480b79c';
 
 await mountHeader({ active: '' });
 
