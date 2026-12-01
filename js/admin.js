@@ -4017,7 +4017,7 @@ async function renderAgenda() {
         <div class="tl-sub">${esc(m.order_code || 'sin pedido')} · ${esc(m.customer_name || '')}${m.customer_phone ? ' · ' + esc(String(m.customer_phone)) : ''} · ${fmtMsgFecha(m.created_at)}</div>
         <div class="small" style="margin-top:.25rem">${esc(m.body)}</div>
       </div>
-      <div class="row wrap" style="gap:.3rem;justify-content:flex-end">
+      <div style="display:flex;flex-direction:column;gap:.3rem;align-items:flex-end;flex-shrink:0">
         ${m.leido ? '' : '<span class="badge">sin leer</span>'}
         ${etiqueta}
       </div>
