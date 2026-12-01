@@ -215,13 +215,18 @@ Deno.serve(async (req) => {
     // --- credenciales: entorno primero, luego el cofre de la base ---
     let token = Deno.env.get("WHATSAPP_TOKEN") ?? "";
     let phoneId = Deno.env.get("WHATSAPP_PHONE_ID") ?? "";
-    if (!token || !phoneId) {
+    let lang = Deno.env.get("WHATSAPP_LANG") ?? "";
+    if (!token || !phoneId || !lang) {
       const { data: sec } = await sb.from("ts_secrets")
-        .select("key,value").in("key", ["whatsapp_token", "whatsapp_phone_id"]);
+        .select("key,value").in("key", ["whatsapp_token", "whatsapp_phone_id", "whatsapp_lang"]);
       const mapa = Object.fromEntries((sec ?? []).map((r: any) => [r.key, r.value]));
       token = token || mapa.whatsapp_token || "";
       phoneId = phoneId || mapa.whatsapp_phone_id || "";
+      lang = lang || mapa.whatsapp_lang || "";
     }
+    // 'es' es el español genérico de Meta; si la plantilla se creó como español de un país
+    // concreto (es_MX, es_ES...) se puede fijar con el secreto whatsapp_lang.
+    lang = body.lang || lang || "es";
 
     const registro: Record<string, unknown> = {
       user_id: order?.user_id ?? null,
@@ -257,7 +262,7 @@ Deno.serve(async (req) => {
         type: "template",
         template: {
           name: plantilla.meta,
-          language: { code: "es" },
+          language: { code: lang },
           components: [{
             type: "body",
             parameters: plantilla.vars(ctx).map((t) => ({ type: "text", text: t })),
@@ -303,7 +308,7 @@ Deno.serve(async (req) => {
       provider_id: wamid,
       sent_at: new Date().toISOString(),
       attempts: 1,
-      template_lang: "es",
+      template_lang: lang,
     });
 
     return json({ ok: true, status: "enviado", provider_id: wamid, modo, destino, preview: texto, log_error: logErr });

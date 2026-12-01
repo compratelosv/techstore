@@ -4327,10 +4327,25 @@ document.addEventListener('click', async (e) => {
   });
   b.disabled = false; b.textContent = original;
 
-  if (error) return toast('No se pudo contactar al servicio de envío', 'err');
-  if (data?.ok) return toast(`Prueba enviada a ${data.destino}`);
-  if (data?.status === 'sin_configurar') return toast('Falta el token o el Phone Number ID', 'err');
-  toast(data?.error || 'No se pudo enviar la prueba', 'err');
+  // Meta devuelve códigos; se traducen a algo que se pueda accionar.
+  const PISTAS = {
+    131047: 'El destinatario debe escribirte primero: la ventana de 24 h está cerrada',
+    131026: 'El número no puede recibir mensajes de la API (revisá que esté verificado)',
+    190: 'El token es inválido o ya caducó',
+    100: 'Número o Phone Number ID incorrecto',
+    131030: 'El número de destino no está en la lista de pruebas de Meta',
+    132000: 'La plantilla existe pero las variables no coinciden',
+    132001: 'La plantilla no existe en ese idioma',
+  };
+
+  let cuerpo = data;
+  if (error) {
+    try { cuerpo = await error.context?.json?.(); } catch { /* sin cuerpo */ }
+  }
+
+  if (cuerpo?.ok) return toast(`Prueba enviada a ${cuerpo.destino}`);
+  if (cuerpo?.status === 'sin_configurar') return toast('Falta el token o el Phone Number ID', 'err');
+  toast(PISTAS[cuerpo?.codigo] || cuerpo?.error || 'No se pudo enviar la prueba', 'err');
 });
 
 /* ---------------- usuarios y roles ---------------- */
