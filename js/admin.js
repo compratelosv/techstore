@@ -1106,7 +1106,8 @@ async function openOrder(id) {
         ? `<button class="btn" data-advance="${order.status}">${NEXT_ACTION[order.status].label}</button>`
         : ''}
       ${['listo', 'en_ruta'].includes(order.status)
-        ? (state.profile?.role === 'transportista'
+        ? ((state.profile?.role === 'transportista'
+             || ((order.channel || 'online') !== 'pos' && order.fulfillment === 'retiro'))
             ? `<button class="btn primary" data-acta>📝 Entregar con firma</button>`
             : `<p class="small muted" style="margin:.4rem 0 0">La entrega se cierra con la firma del cliente desde <b>Mis entregas</b>.</p>`)
         : ''}
@@ -1667,10 +1668,14 @@ async function openActa(orderId) {
       if (avisoFirma) say(avisoFirma);
       // cerrar el drawer abierto y volver a la lista
       try { closeDrawer(); } catch { closeDrawerUI(); }
-      if (typeof renderDeliveries === 'function') { try { await renderDeliveries(); } catch {} }
-      // volver siempre a la lista del transportista (hash real: #entregas)
-      document.querySelector('[data-nav="deliveries"]')?.click();
-      location.hash = '#entregas';
+      if (state.profile?.role === 'transportista') {
+        if (typeof renderDeliveries === 'function') { try { await renderDeliveries(); } catch {} }
+        // volver siempre a la lista del transportista (hash real: #entregas)
+        document.querySelector('[data-nav="deliveries"]')?.click();
+        location.hash = '#entregas';
+      } else {
+        if (typeof renderOrders === 'function') { try { renderOrders(); } catch {} }
+      }
     } catch (err) {
       say('No se pudo guardar: ' + (err.message || err));
     } finally {
