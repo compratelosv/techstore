@@ -1,5 +1,7 @@
 /* ---------- tiempo real: el panel se entera solo de las novedades ---------- */
 
+import { sb } from './core.js?v=c15f924a';
+
 const RT_TABLAS = [
   { table: 'ts_orders', vista: 'orders' },
   { table: 'ts_order_items', vista: 'orders' },
