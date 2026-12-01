@@ -3979,7 +3979,86 @@ async function renderAgenda() {
     </div>`)
     .join('');
   $('#agEmpty').hidden = list.length > 0;
-}
+    renderMensajes();
+  }
+
+  /* ---- bandeja de mensajes: lo mismo que el cliente ve en su cuenta ---- */
+  let msgFiltroActual = 'todos';
+
+  const fmtMsgFecha = (iso) => {
+    try {
+      return new Date(iso).toLocaleString('es-SV', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+      });
+    } catch { return iso; }
+  };
+
+  function filaMensaje(m) {
+    const pendiente = !!(m.action && !m.action_result);
+    const vencida = pendiente && m.action_due_at && new Date(m.action_due_at) < new Date();
+    const respuesta = {
+      llego: 'Confirmó que viene',
+      reagenda: 'Pidió cambiar la fecha',
+      cancela: 'Canceló el pedido',
+      sin_respuesta: 'No respondió',
+      confirmado_telefono: 'Confirmó por teléfono',
+      cerrado: 'Pedido ya cerrado',
+      vencido_sin_reagenda: 'No reagendó · cancelado',
+    }[m.action_result] || null;
+
+    let etiqueta = '';
+    if (vencida) etiqueta = '<span class="badge cancelado">vencida</span>';
+    else if (pendiente) etiqueta = '<span class="badge pagado">esperando</span>';
+    else if (respuesta) etiqueta = `<span class="badge entregado">${esc(respuesta)}</span>`;
+
+    return `<div class="line" style="grid-template-columns:1fr auto;gap:.8rem;padding:.6rem 0;align-items:start;border-bottom:1px solid var(--line)">
+      <div>
+        <div class="tl-name">${esc(m.title)}</div>
+        <div class="tl-sub">${esc(m.order_code || 'sin pedido')} · ${esc(m.customer_name || '')}${m.customer_phone ? ' · ' + esc(String(m.customer_phone)) : ''} · ${fmtMsgFecha(m.created_at)}</div>
+        <div class="small" style="margin-top:.25rem">${esc(m.body)}</div>
+      </div>
+      <div class="row wrap" style="gap:.3rem;justify-content:flex-end">
+        ${m.leido ? '' : '<span class="badge">sin leer</span>'}
+        ${etiqueta}
+      </div>
+    </div>`;
+  }
+
+  async function renderMensajes() {
+    const lista = document.getElementById('msgList');
+    if (!lista) return;
+
+    const { data, error } = await sb.rpc('ts_admin_messages', {
+      p_limit: 80,
+      p_solo_pendientes: msgFiltroActual === 'pendientes',
+    });
+    if (error) return toast(errMessage(error), 'err');
+
+    const msgs = data || [];
+    lista.innerHTML = msgs.map(filaMensaje).join('');
+    const vacio = document.getElementById('msgEmpty');
+    if (vacio) vacio.hidden = msgs.length > 0;
+
+    const pend = msgs.filter((m) => m.action && !m.action_result).length;
+    const badge = document.getElementById('msgBadge');
+    if (badge) {
+      badge.textContent = String(pend);
+      badge.hidden = pend === 0;
+    }
+  }
+
+  window.tsRecargarMensajes = () => renderMensajes();
+
+  document.getElementById('msgRefresh')?.addEventListener('click', renderMensajes);
+
+  document.getElementById('msgFiltro')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-msgfiltro]');
+    if (!b) return;
+    msgFiltroActual = b.dataset.msgfiltro;
+    document.querySelectorAll('#msgFiltro .tab-btn')
+      .forEach((x) => x.classList.toggle('active', x === b));
+    renderMensajes();
+  });
 
 $('#agRefresh').addEventListener('click', renderAgenda);
 $('#agDate').addEventListener('change', renderAgenda);

@@ -36,6 +36,9 @@ async function rtAplicar(vistas) {
     if (vistas.has('reagendas') && actual === 'reagendas' && window.tsRecargarReagendas) {
       window.tsRecargarReagendas();
     }
+    if (vistas.has('messages') && window.tsRecargarMensajes) {
+      window.tsRecargarMensajes();
+    }
   } catch (e) {
     console.warn('[tiempo real] al repintar:', e);
   }
@@ -70,7 +73,10 @@ export function rtIniciar() {
       () => { rtEstado.eventos += 1; rtProgramar('incidents'); })
     .on('postgres_changes',
       { event: '*', schema: 'public', table: 'ts_replacements' },
-      () => { rtEstado.eventos += 1; rtProgramar('reagendas'); });
+      () => { rtEstado.eventos += 1; rtProgramar('reagendas'); })
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_messages' },
+      () => { rtEstado.eventos += 1; rtProgramar('messages'); });
 
   rtEstado.canal = canal;
 

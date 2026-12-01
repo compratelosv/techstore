@@ -924,7 +924,7 @@
           </div>
         </div>
         <p class="small muted" style="margin:.6rem 0 0">
-          Entregas los <b>miércoles y sábados</b> · mañana 9:00–11:30 y tarde 14:00–17:00 ·
+          Entregas los <b>miércoles y sábados</b> · mañana 9:00–12:00 y tarde 14:00–17:00 ·
           ruta: <b>Metrocentro primero</b>, luego Plaza Merliot.
         </p>
       </div>
@@ -951,6 +951,24 @@
         <div class="kpis" id="agKpis"></div>
         <div id="agList"></div>
         <p class="small muted" id="agEmpty" hidden>No hay citas para ese día.</p>
+      </div>
+
+      <div class="panel" style="margin-top:1rem">
+        <div class="row wrap" style="justify-content:space-between;gap:.6rem;margin-bottom:.6rem">
+          <h3 style="margin:0">Bandeja de mensajes <span class="badge" id="msgBadge" hidden>0</span></h3>
+          <div class="row wrap" style="gap:.5rem;align-items:center">
+            <div class="tabs" id="msgFiltro">
+              <button class="tab-btn active" data-msgfiltro="todos">Todos</button>
+              <button class="tab-btn" data-msgfiltro="pendientes">Sin responder</button>
+            </div>
+            <button class="btn sm" id="msgRefresh">Actualizar</button>
+          </div>
+        </div>
+        <p class="small muted" style="margin:-.2rem 0 .7rem">
+          Es lo que el cliente ve en su cuenta. Cada aviso muestra si lo leyó y qué respondió.
+        </p>
+        <div id="msgList"></div>
+        <p class="small muted" id="msgEmpty" hidden>No hay mensajes en este filtro.</p>
       </div>
     </section>
 
@@ -1132,6 +1150,6 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=cb822ea8"></script>
+<script type="module" src="js/admin.js?v=d26b03e6"></script>
 </body>
 </html>
