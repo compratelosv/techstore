@@ -1,6 +1,4 @@
 /* admin.css — panel operativo (oscuro por defecto, admite tema claro) */
-/* el atributo hidden debe ganar siempre: sin esto, clases con display propio lo anulan */
-[hidden]{display:none !important}
 :root{
   --bg:#0b1020; --bg-2:#121a30; --bg-3:#1a2440; --line:#25314e;
   --txt:#e8ecf6; --muted:#93a0bd; --accent:#6366f1; --accent-2:#4f46e5;
