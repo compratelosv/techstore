@@ -4587,7 +4587,7 @@ $('#usersTable').addEventListener('click', async (e) => {
   const toggle = e.target.closest('[data-toggle]');
 
   if (reset) return openResetPassword(reset.dataset.reset, reset.dataset.email);
-  if (edit) return openEditUser(edit.dataset);
+  if (edit) return openEditUser(edit.dataset.edit);
 
   const del = e.target.closest('[data-del]');
   if (del) {
