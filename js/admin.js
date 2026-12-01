@@ -4226,7 +4226,7 @@ function pintarUsuarios() {
       <td data-label="Acciones" class="row" style="gap:.35rem">
         <button class="btn sm" data-reset="${u.id}" data-email="${esc(u.email || '')}">Contraseña</button>
         ${self ? '' : `<button class="btn sm danger" data-del="${u.id}" data-email="${esc(u.email || '')}">Borrar</button>`}
-        <button class="btn sm ghost" data-edit="${u.id}" data-name="${esc(u.full_name || '')}" data-phone="${esc(u.phone || '')}" data-email="${esc(u.email || '')}">Editar</button>
+        <button class="btn sm ghost" data-edit="${u.id}" title="Editar todos los datos de esta cuenta">Editar</button>
         ${self ? '' : `<button class="btn sm ${u.active ? 'danger' : ''}" data-toggle="${u.id}" data-active="${u.active}">
             ${u.active ? 'Desactivar' : 'Activar'}
           </button>`}
@@ -4384,35 +4384,170 @@ function openResetPassword(userId, email) {
   };
 }
 
-function openEditUser(ds) {
+function openEditUser(userId) {
+  const u = USERS.list.find((x) => x.id === userId);
+  if (!u) return toast('No encontré ese usuario; actualizá la lista', 'err');
+  const soyYo = u.id === state.profile?.id;
+
+  const chk = (id, label, valor, nota) => `
+    <label class="row" style="gap:.5rem;align-items:flex-start;padding:.45rem 0;cursor:pointer">
+      <input type="checkbox" id="${id}" ${valor ? 'checked' : ''} style="margin-top:.2rem">
+      <span><b style="font-weight:700">${label}</b>${nota ? `<div class="small muted">${nota}</div>` : ''}</span>
+    </label>`;
+
   openDrawer({
     title: 'Editar usuario',
-    subtitle: ds.email || '',
+    subtitle: `${u.full_name || 'Sin nombre'} · ${u.email}`,
     body: `
-      <div class="panel">
+      <div class="panel" style="margin-bottom:.8rem">
+        <h3 style="margin-top:0">Datos personales</h3>
         <div class="field"><label for="euName">Nombre completo</label>
-          <input id="euName" value="${esc(ds.name || '')}"></div>
-        <div class="field"><label for="euPhone">Teléfono</label>
-          <input id="euPhone" value="${esc(ds.phone || '')}"></div>
+          <input id="euName" value="${esc(u.full_name || '')}"></div>
+        <div class="field"><label for="euPhone">Teléfono / WhatsApp</label>
+          <input id="euPhone" value="${esc(u.phone || '')}" placeholder="7000-0000"></div>
+        <div class="field"><label for="euDui">DUI</label>
+          <input id="euDui" value="${esc(u.dui || '')}" placeholder="00000000-0"></div>
+        <div class="field"><label for="euNit">NIT</label>
+          <input id="euNit" value="${esc(u.nit || '')}" placeholder="0614-000000-000-0"></div>
+        <div class="field"><label for="euNrc">NRC</label>
+          <input id="euNrc" value="${esc(u.nrc || '')}"></div>
+        <div class="field"><label for="euAddress">Dirección</label>
+          <textarea id="euAddress" rows="2">${esc(u.address || '')}</textarea></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:.8rem">
+        <h3 style="margin-top:0">Acceso y permisos</h3>
+        <div class="field"><label for="euRole">Rol</label>
+          <select id="euRole" ${soyYo ? 'disabled' : ''}>
+            ${Object.entries(ROLE_LABEL).map(([k, v]) =>
+              `<option value="${k}" ${u.role === k ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+          ${soyYo ? '<div class="small muted">No podés cambiar tu propio rol.</div>' : ''}</div>
+        ${chk('euActive', 'Cuenta activa',
+              u.active !== false,
+              soyYo ? 'No podés desactivar tu propia cuenta.' : 'Si la apagás, no puede entrar al sistema.')}
+        ${chk('euScan', 'Puede escanear entregas', u.scan_delivery, 'Solo para transportistas.')}
+        ${chk('euPhoneOk', 'WhatsApp verificado', u.phone_verified, 'Marca el número como confirmado.')}
+        ${chk('euMustChange', 'Pedirle cambio de contraseña al entrar', u.must_change_password, '')}
+        <div class="small muted" style="margin-top:.4rem">
+          Último acceso: ${u.last_sign_in ? fmtDate(u.last_sign_in) : 'nunca'} ·
+          Contraseña cambiada: ${u.password_changed_at ? fmtDate(u.password_changed_at) : 'sin registro'}
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:.8rem">
+        <h3 style="margin-top:0">Cuenta</h3>
+        <div class="field"><label for="euEmail">Correo de acceso</label>
+          <input id="euEmail" type="email" value="${esc(u.email || '')}"></div>
+        <div class="field"><label for="euEmail2">Repetí el correo (si lo cambiás)</label>
+          <input id="euEmail2" type="email" placeholder="dejalo vacío si no cambia"></div>
+        <hr style="border:none;border-top:1px solid #e5e7eb;margin:.9rem 0">
+        <div class="field"><label for="euPass">Contraseña nueva</label>
+          <input id="euPass" type="text" autocomplete="new-password"
+            placeholder="dejala vacía para no cambiarla">
+          <div class="small muted">Mínimo 8 caracteres. Se muestra mientras escribís para que la copies.</div></div>
+        <div class="field"><label for="euPass2">Repetí la contraseña nueva</label>
+          <input id="euPass2" type="text" autocomplete="new-password"></div>
+        ${u.email_confirmed === false
+          ? '<div class="small" style="color:#b45309">Este correo todavía no está confirmado.</div>' : ''}
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0">Confirmación</h3>
         <div class="field"><label for="euReason">Motivo del cambio *</label>
-          <input id="euReason" placeholder="Ej: corrigió su número de teléfono"></div>
+          <input id="euReason" placeholder="Ej: la clienta cambió de número"></div>
+        <div class="field"><label for="euAdminPass">Tu contraseña de administrador *</label>
+          <input id="euAdminPass" type="password" autocomplete="current-password"
+            placeholder="Se pide en cada cambio">
+          <div class="small muted">Sin tu contraseña no se aplica nada.</div></div>
+        <div id="euAviso" class="small" style="margin-top:.5rem"></div>
       </div>`,
-    foot: `<button class="btn primary" id="euGo">Guardar</button>
+    foot: `<button class="btn primary" id="euGo">Guardar cambios</button>
            <button class="btn ghost" id="euCancel">Cancelar</button>`,
   });
+
   $('#euCancel').onclick = closeDrawer;
+
+  // aviso en vivo de lo que va a cambiar
+  const avisar = () => {
+    const avisos = [];
+    const correo = ($('#euEmail').value || '').trim().toLowerCase();
+    if (correo && correo !== (u.email || '').toLowerCase()) avisos.push('cambia el correo de acceso');
+    if (($('#euPass').value || '').length) avisos.push('cambia la contraseña');
+    if (!$('#euActive').checked && u.active !== false) avisos.push('desactiva la cuenta');
+    if ($('#euRole') && !$('#euRole').disabled && $('#euRole').value !== u.role) avisos.push('cambia el rol');
+    const caja = $('#euAviso');
+    caja.innerHTML = avisos.length
+      ? `<span style="color:#b45309">⚠ Vas a: ${avisos.join(', ')}.</span>`
+      : '<span class="muted">Sin cambios sensibles.</span>';
+  };
+  ['euEmail', 'euPass', 'euReason'].forEach((id) => $('#' + id)?.addEventListener('input', avisar));
+  $('#euActive')?.addEventListener('change', avisar);
+  $('#euRole')?.addEventListener('change', avisar);
+  avisar();
+
   $('#euGo').onclick = async () => {
+    const btn = $('#euGo');
     const reason = ($('#euReason').value || '').trim();
-    if (reason.length < 8) return toast('Escribe el motivo (mínimo 8 caracteres)', 'err');
-    const { error } = await sb.rpc('ts_admin_update_user', {
-      p_user_id: ds.edit,
-      p_full_name: $('#euName').value,
-      p_phone: $('#euPhone').value,
-      p_reason: reason,
+    const adminPass = $('#euAdminPass').value || '';
+    const emailNuevo = ($('#euEmail').value || '').trim();
+    const emailRep = ($('#euEmail2').value || '').trim();
+    const pass1 = $('#euPass').value || '';
+    const pass2 = $('#euPass2').value || '';
+
+    if (reason.length < 8) return toast('Escribí el motivo (mínimo 8 caracteres)', 'err');
+    if (!adminPass) return toast('Falta tu contraseña de administrador', 'err');
+
+    const correoCambia = emailNuevo.toLowerCase() !== (u.email || '').toLowerCase();
+    if (correoCambia) {
+      if (!emailRep) return toast('Repetí el correo nuevo para confirmarlo', 'err');
+      if (emailRep.toLowerCase() !== emailNuevo.toLowerCase()) return toast('Los correos no coinciden', 'err');
+    }
+    if (pass1 || pass2) {
+      if (pass1.length < 8) return toast('La contraseña nueva necesita 8 caracteres o más', 'err');
+      if (pass1 !== pass2) return toast('Las contraseñas no coinciden', 'err');
+    }
+
+    const perfil = {
+      full_name: $('#euName').value.trim(),
+      phone: $('#euPhone').value.trim(),
+      dui: $('#euDui').value.trim(),
+      nit: $('#euNit').value.trim(),
+      nrc: $('#euNrc').value.trim(),
+      address: $('#euAddress').value.trim(),
+      active: $('#euActive').checked,
+      scan_delivery: $('#euScan').checked,
+      phone_verified: $('#euPhoneOk').checked,
+      must_change_password: $('#euMustChange').checked,
+    };
+    if (!$('#euRole').disabled) perfil.role = $('#euRole').value;
+
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+    const { data, error } = await sb.functions.invoke('admin-user-manage', {
+      body: {
+        target_id: u.id,
+        admin_password: adminPass,
+        profile: perfil,
+        new_email: correoCambia ? emailNuevo : undefined,
+        confirm_email: correoCambia ? emailRep : undefined,
+        new_password: pass1 || undefined,
+        reason,
+      },
     });
-    if (error) return toast(errMessage(error), 'err');
+    btn.disabled = false;
+    btn.textContent = 'Guardar cambios';
+
+    const fallo = error || (data && data.error);
+    if (fallo) {
+      const msg = data?.error || (error?.context?.error) || error?.message || 'No se pudo guardar';
+      return toast(String(msg), 'err');
+    }
     closeDrawer();
-    toast('Usuario actualizado');
+    toast('Cambios aplicados');
+    if (data?.detalle?.length) {
+      setTimeout(() => toast(data.detalle.join(' · '), 'ok'), 900);
+    }
     await renderUsers();
   };
 }
