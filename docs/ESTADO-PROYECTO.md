@@ -31,8 +31,14 @@ python tools/publicar.py "mensaje del cambio"
 ```
 
 Ese script versiona los assets, sube el repo de trabajo y espeja el mismo árbol en
-`compratelosv.github.io`, que es el que sirve GitHub Pages. `/techstore/` quedó como
-espejo y como desvío: no hay que editar nada ahí a mano.
+`compratelosv.github.io`, que es el que sirve GitHub Pages.
+
+**`/techstore/` ya no está publicado** (Pages apagado en ese repo el 2026-12-01). Queda un
+`techstore/index.html` en la raíz que desvía a `/`, y un `404.html` que reubica enlaces
+viejos del tipo `/techstore/producto.html?sku=…` a su ruta real.
+
+Los enlaces de pago de Wompi se arman con el secreto `SITE_URL`, hoy
+`https://compratelosv.github.io`; el respaldo en el código también apunta a la raíz.
 
 La tienda anterior (ropa y skincare), su widget `bot-demo` y sus páginas se retiraron el
 2026-12-01; siguen en el historial de Git del repo de la raíz (commit `a9c948e` y previos).
