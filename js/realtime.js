@@ -2,18 +2,13 @@
 
 import { sb } from './core.js?v=c15f924a';
 
-const RT_TABLAS = [
-  { table: 'ts_orders', vista: 'orders' },
-  { table: 'ts_order_items', vista: 'orders' },
-  { table: 'ts_incidents', vista: 'incidents' },
-  { table: 'ts_replacements', vista: 'reagendas' },
-];
-
 const rtEstado = {
   canal: null,
   pendiente: new Set(),
   timer: null,
   conectado: false,
+  intentos: 0,
+  eventos: 0,
 };
 
 /** Junta varios avisos seguidos en un solo repintado. */
@@ -39,62 +34,68 @@ async function rtAplicar(vistas) {
       if (actual === 'incidencias' || actual === 'incidents') {
         await window.tsCargarIncidencias?.();
       }
-      cargarAvisos?.();
+      window.cargarAvisos?.();
     }
-    if (vistas.has('reagendas')) {
-      if (actual === 'reagendas') renderReagendas();
+    if (vistas.has('reagendas') && actual === 'reagendas') {
+      renderReagendas();
     }
-    // si el pedido abierto en el cajón cambió, refrescarlo
-    const abierto = document.querySelector('[data-order]')?.dataset.order;
-    if (abierto && vistas.has('orders') && typeof openOrder === 'function') {
-      const o = state.orders.find((x) => x.id === abierto);
-      if (o) openOrder(o, { silencioso: true });
-    }
-    rtPintarIndicador(true);
   } catch (e) {
-    console.warn('tiempo real:', e);
+    console.warn('[tiempo real] al repintar:', e);
   }
 }
 
-function rtPintarIndicador(activo) {
+function rtPintar(activo) {
   const el = document.getElementById('rtDot');
   if (!el) return;
   el.dataset.estado = activo ? 'vivo' : 'caido';
-  el.title = activo ? 'En vivo: los cambios se ven solos' : 'Sin conexión en vivo';
+  el.title = activo
+    ? 'En vivo: los cambios aparecen solos, sin darle a Actualizar'
+    : 'Sin conexión en vivo · usando recarga manual';
 }
 
+/**
+ * Suscribe el panel a los cambios de la base.
+ * Devuelve el canal para poder inspeccionarlo desde la consola.
+ */
 export function rtIniciar() {
-  if (!sb || rtEstado.conectado) return;
-  try {
-    rtEstado.canal = sb
-      .channel('panel-tiempo-real')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ts_orders' },
-        () => rtProgramar('orders'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ts_order_items' },
-        () => rtProgramar('orders'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ts_incidents' },
-        () => rtProgramar('incidents'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ts_replacements' },
-        () => rtProgramar('reagendas'))
-      .subscribe((estado, err) => {
-        console.log('[tiempo real] estado:', estado, err || '');
-        const vivo = estado === 'SUBSCRIBED';
-        rtEstado.conectado = vivo;
-        rtPintarIndicador(vivo);
-      });
+  if (rtEstado.canal) return rtEstado.canal;
 
-    // respaldo: si en 6s el canal no confirmó, revisar a mano
-    setTimeout(() => {
-      const el = document.getElementById('rtDot');
-      if (el && el.dataset.estado === 'conectando') {
-        rtEstado.conectado = !!rtEstado.canal?.state && rtEstado.canal.state === 'joined';
-        rtPintarIndicador(rtEstado.conectado);
+  const canal = sb
+    .channel('panel-vivo')
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_orders' },
+      () => { rtEstado.eventos += 1; rtProgramar('orders'); })
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_order_items' },
+      () => { rtEstado.eventos += 1; rtProgramar('orders'); })
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_incidents' },
+      () => { rtEstado.eventos += 1; rtProgramar('incidents'); })
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_replacements' },
+      () => { rtEstado.eventos += 1; rtProgramar('reagendas'); });
+
+  rtEstado.canal = canal;
+
+  canal.subscribe((estado) => {
+    if (estado === 'SUBSCRIBED') {
+      rtEstado.conectado = true;
+      rtEstado.intentos = 0;
+      rtPintar(true);
+      return;
+    }
+    if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') {
+      rtEstado.conectado = false;
+      rtPintar(false);
+      if (rtEstado.intentos < 3) {
+        rtEstado.intentos += 1;
+        const espera = 5000 * Math.pow(3, rtEstado.intentos - 1);
+        setTimeout(() => { rtDetener(); rtIniciar(); }, espera);
       }
-    }, 6000);
-  } catch (e) {
-    console.warn('no se pudo abrir el canal en vivo:', e);
-    rtPintarIndicador(false);
-  }
+    }
+  });
+
+  return canal;
 }
 
 export function rtDetener() {
@@ -105,10 +106,18 @@ export function rtDetener() {
   }
 }
 
+/** Diagnóstico rápido desde la consola: __rtEstado() */
+window.__rtEstado = () => ({
+  conectado: rtEstado.conectado,
+  estadoCanal: rtEstado.canal ? rtEstado.canal.state : null,
+  topic: rtEstado.canal ? rtEstado.canal.topic : null,
+  eventosRecibidos: rtEstado.eventos,
+});
+
 /* Al volver a la pestaña, sincronizar por si se perdieron avisos. */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (!rtEstado.conectado) rtIniciar();
+  if (!rtEstado.conectado) { rtDetener(); rtIniciar(); }
   rtProgramar('orders');
   rtProgramar('incidents');
 });
