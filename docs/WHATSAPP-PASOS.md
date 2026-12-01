@@ -32,7 +32,7 @@ verifiques (hasta 5). Recomendado para arrancar.
 
 1. Ir a `developers.facebook.com/apps`
 2. **Crear app**
-3. Nombre: `TechStore SV` — Correo de contacto: el del negocio
+3. Nombre: `compratelosv` — Correo de contacto: el del negocio
 4. Caso de uso: **Conectar con clientes a través de WhatsApp** (*Connect with customers
    through WhatsApp*) → **Siguiente**
 5. Portafolio comercial: elegir el existente o **crear uno nuevo** (si no hay, se crea
@@ -49,7 +49,7 @@ Queda en **Personalizar caso de uso → Conectar en WhatsApp → Inicio rápido*
 1. **Empezar a usar la API** (*Start using the API*)
 2. En **Configuración de la API**, conectar la app a una *cuenta de mensajería*:
    - Si no existe: **Crear una cuenta de WhatsApp Business**
-   - Nombre del negocio: `TechStore SV`, zona horaria: la de El Salvador
+   - Nombre del negocio: `compratelosv`, zona horaria: la de El Salvador
 3. Anotar el **ID de la cuenta de mensajería** (WABA ID) — aparece en el panel
 
 ---
@@ -74,9 +74,9 @@ El token temporal caduca; el definitivo se genera con un *usuario del sistema*:
 
 1. Ir a `business.facebook.com/latest/settings` (**Configuración del negocio**)
 2. Menú lateral → **Usuarios del sistema** (*System users*)
-3. Botón **Agregar** (arriba a la derecha) → nombre: `techstore-bot` → rol **Administrador**
+3. Botón **Agregar** (arriba a la derecha) → nombre: `compratelosv-bot` → rol **Administrador**
 4. Seleccionar el usuario creado → **Asignar activos** (*Assign assets*):
-   - **Apps** → tu app `TechStore SV` → activar **Administrar app** → *Control total*
+   - **Apps** → tu app `compratelosv` → activar **Administrar app** → *Control total*
    - **Cuentas de WhatsApp** → tu cuenta → activar **Administrar cuentas de WhatsApp
      Business** → *Control total*
    - **Asignar activos**
@@ -96,7 +96,7 @@ El token temporal caduca; el definitivo se genera con un *usuario del sistema*:
 2. En Meta: **Configuración de la API** → *De* → **Agregar número de teléfono**
 3. Datos:
    - Número: `+503` y tu número
-   - **Nombre visible**: `TechStore SV` (así lo ven los clientes; Meta lo revisa)
+   - **Nombre visible**: `Compratelosv` (así lo ven los clientes; Meta lo revisa)
    - Categoría: *Compras y venta al por menor* / *Retail*
    - Descripción del negocio
 4. Verificar por **SMS** o **llamada** con el código de 6 dígitos

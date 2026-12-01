@@ -362,8 +362,13 @@ const VIEW_TO_HASH = {
   marketing: 'marketing', editorial: 'editorial', content: 'contenido', metrics: 'metricas',
 };
 
+let STAB_PEDIDA = null;
+
 function viewFromHash() {
-  const key = (location.hash || '').replace('#', '').trim().toLowerCase();
+  // Acepta enlaces con sub-pestaña: #configuracion/redes, #configuracion/cobros…
+  const crudo = (location.hash || '').replace('#', '').trim().toLowerCase();
+  const [key, sub] = crudo.split('/');
+  STAB_PEDIDA = sub || null;
   return HASH_TO_VIEW[key] || 'orders';
 }
 
@@ -434,7 +439,15 @@ function setView(view, { syncHash = true } = {}) {
   if (view === 'metrics') loadMarketing().then(renderMetrics);
   if (view === 'suppliers') renderSuppliers();
   if (view === 'users') renderUsers();
-  if (view === 'settings') renderSettings();
+  if (view === 'settings') {
+    renderSettings().then(() => {
+      if (!STAB_PEDIDA) return;
+      const tab = document.querySelector(`#view-settings [data-stab="${STAB_PEDIDA}"]`);
+      if (!tab) return;
+      tab.click();
+      STAB_PEDIDA = null;
+    });
+  }
 }
 
 window.addEventListener('hashchange', () => setView(viewFromHash(), { syncHash: false }));

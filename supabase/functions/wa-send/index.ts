@@ -20,7 +20,7 @@ const CORS = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const GRAPH = "https://graph.facebook.com/v22.0";
+const GRAPH = "https://graph.facebook.com/v25.0";
 const ROLES_OK = ["admin", "operador", "cajero", "vendedor", "community_manager"];
 
 // Deja constancia del intento. Si la tabla rechaza la fila, lo devuelve: nunca en silencio.
