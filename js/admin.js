@@ -47,6 +47,16 @@ const state = {
 };
 
 const $ = (s) => document.querySelector(s);
+// El pie del cajón se vuelve a cablear cada vez que se abre: si se usa addEventListener
+// los manejadores se acumulan y un solo clic avanza el pedido varias veces.
+function cablearPie(handler) {
+  const actual = document.getElementById('dFoot');
+  if (!actual) return;
+  const nuevo = actual.cloneNode(true); // copia sin listeners
+  actual.replaceWith(nuevo);
+  nuevo.addEventListener('click', handler);
+  return nuevo;
+}
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 
 /* ---------------- drawer ---------------- */
@@ -1113,7 +1123,7 @@ async function openOrder(id) {
   $('#dBody').dataset.orderId = order.id;
   renderPackages(order, items);
   if (order.fulfillment === 'envio') renderShipBlock(order);
-  $('#dFoot').addEventListener('click', async (e) => {
+  cablearPie(async (e) => {
     const adv = e.target.closest('[data-advance]');
     const cancel = e.target.closest('[data-cancel]');
     if (e.target.id === 'dClose2') return closeDrawer();
