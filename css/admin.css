@@ -588,3 +588,15 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
 .inc-msg{max-width:85%;padding:.45rem .6rem;border-radius:10px;font-size:.86rem;line-height:1.35}
 .inc-msg.cliente{background:#fff;border:1px solid var(--line);align-self:flex-start}
 .inc-msg.equipo{background:#e8ecff;align-self:flex-end}
+
+/* indicador de tiempo real */
+@keyframes rtPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .35; transform: scale(.82); }
+}
+#rtDot[data-estado="caido"] { color: #b91c1c !important; }
+#rtDot[data-estado="caido"] span:first-child {
+  background: #b91c1c !important; animation: none;
+}
+#rtDot[data-estado="conectando"] { color: #a16207 !important; }
+#rtDot[data-estado="conectando"] span:first-child { background: #eab308 !important; }

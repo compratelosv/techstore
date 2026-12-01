@@ -7,6 +7,7 @@ import { initRequisitions, loadRequisitions, renderRequisitions } from './requis
 import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=34deee43';
 import { initSupport, loadCases, renderCases } from './support.js?v=d2569642';
 import { initFiscal, loadFiscal } from './fiscal.js?v=d9153e51';
+import { rtIniciar, rtDetener } from './realtime.js?v=1';
 
 /* ---------------- estado ---------------- */
 const state = {
@@ -199,6 +200,7 @@ async function boot() {
   initIncidents(isAdmin);
   initSupport();
   initFiscal();
+  rtIniciar();
   const target = viewFromHash();
   if (isCashier) {
     setView(['pos', 'cash', 'customers'].includes(target) ? target : 'pos');
@@ -286,7 +288,6 @@ $('#sideNav').addEventListener('click', (e) => {
 
 const TITLES = {
   orders: ['Pedidos', 'Todo lo que entró por la tienda y por el punto de venta'],
-  fulfillment: ['Preparación', 'Lo que hay que embalar y entregar, por etapa'],
   reagendas: ['Reagendas', 'Reemplazos y reprogramaciones: motivo, código y cierre'],
   pos: ['Punto de venta', 'Venta presencial: descuenta inventario al cobrar'],
   cash: ['Caja', 'Turno abierto, arqueo y diferencia'],
@@ -313,7 +314,6 @@ const TITLES = {
 // enlaces directos: admin.html#pedidos, #preparacion, #pos, #cotizaciones, #ventas, #usuarios, #configuracion, #inventario
 const HASH_TO_VIEW = {
   pedidos: 'orders', orders: 'orders',
-  preparacion: 'fulfillment', fulfillment: 'fulfillment',
   pos: 'pos',
   caja: 'cash', cash: 'cash',
   citas: 'agenda', agenda: 'agenda',
@@ -335,7 +335,7 @@ const HASH_TO_VIEW = {
   metricas: 'metrics', metrics: 'metrics', metricas_marketing: 'metrics',
 };
 const VIEW_TO_HASH = {
-  orders: 'pedidos', fulfillment: 'preparacion', pos: 'pos', cash: 'caja',
+  orders: 'pedidos', pos: 'pos', cash: 'caja',
   agenda: 'citas', promos: 'promos', quotes: 'cotizaciones',
   deliveries: 'entregas', reagendas: 'reagendas',
   customers: 'clientes', suppliers: 'proveedores',
@@ -385,7 +385,7 @@ function setView(view, { syncHash = true } = {}) {
   }
   state.view = view;
   $$('#sideNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  ['orders', 'fulfillment', 'deliveries', 'reagendas', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
+  ['orders', 'deliveries', 'reagendas', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
     const sec = $(`#view-${v}`);
     if (sec) sec.classList.toggle('hidden', v !== view);
   });
@@ -397,7 +397,6 @@ function setView(view, { syncHash = true } = {}) {
   closeMobileMenu();
   if (view === 'orders') { renderOrders(); }
   if (view === 'reagendas') renderReagendas();
-  if (view === 'fulfillment') renderKanban();
   if (view === 'deliveries') renderDeliveries();
   if (view === 'inventory') renderInventory();
   if (view === 'requisitions') loadRequisitions().then(() => renderRequisitions(state.profile?.role === 'admin'));
@@ -426,7 +425,6 @@ async function refreshAll() {
   await Promise.all([loadOrders(), loadProducts(), loadCategories()]);
   await loadCouriers();
   renderOrders();
-  renderKanban();
   renderInventory();
   renderPos();
 }
