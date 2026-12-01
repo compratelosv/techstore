@@ -678,6 +678,9 @@ async function renderOrders(user) {
   if (empty) empty.hidden = activos.length > 0;
   if (histEmpty) histEmpty.hidden = pasados.length > 0;
 
+  estadosVistos.clear();
+  (data || []).forEach((o) => estadosVistos.set(o.id, o.status));
+
   list.innerHTML = activos.map((o) => tarjetaPedido(o, false)).join('');
   hist.innerHTML = pasados.map((o) => tarjetaPedido(o, true)).join('');
 }
@@ -688,10 +691,19 @@ function tarjetaPedido(o, esHistorial) {
   const payLink = o.status === 'pendiente_pago'
     ? `<a class="btn primary small" href="pago.html?order=${o.id}">Pagar</a>`
     : '';
+
+  // El ticket acompaña la compra: disponible desde que se paga.
+  const botonTicket = `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank" style="margin-top:.5rem">🧾 Ticket</a>`;
+
+  // Compra cerrada y aceptada: no se sigue, ni se reagenda, ni se cancela.
   const recompra = esHistorial && o.status === 'entregado'
-    ? `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank">🧾 Ticket</a>
-       <a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ccf" target="_blank">📄 Factura</a>
-       <button class="btn sm" data-rebuy="${o.id}" type="button">Volver a comprar</button>`
+    ? `${botonTicket}
+       <a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ccf" target="_blank" style="margin-top:.5rem">📄 Factura</a>
+       <button class="btn sm" data-rebuy="${o.id}" type="button" style="margin-top:.5rem">Volver a comprar</button>`
+    : '';
+
+  const ticketActivo = !esHistorial && ['pagado', 'en_preparacion', 'listo', 'en_ruta'].includes(o.status)
+    ? botonTicket
     : '';
 
   // solo se puede mover o cancelar mientras el pedido no esté cerrado ni en camino
@@ -726,14 +738,63 @@ function tarjetaPedido(o, esHistorial) {
       </div>
       <div class="order-track" hidden></div>
       <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-        <button class="btn sm ghost" data-track="${o.id}" type="button" style="margin-top:.5rem">
-          ${esHistorial ? 'Ver detalle' : 'Seguir mi pedido'}
-        </button>
+        ${esHistorial ? '' : `<button class="btn sm ghost" data-track="${o.id}" type="button" style="margin-top:.5rem">Seguir mi pedido</button>`}
+        ${ticketActivo}
         ${recompra}
         ${cambio}
       </div>
     </div>`;
 }
+
+/* ---------- actualización en vivo ---------- */
+let canalPedidos = null;
+let usuarioVivo = null;
+let timerVivo = null;
+const abiertos = new Set();        // pedidos con el detalle desplegado
+const estadosVistos = new Map();   // último estado conocido de cada pedido
+
+// Redibuja la lista sin cerrar el detalle que el cliente tenga abierto.
+async function sincronizarPedidos() {
+  if (!usuarioVivo) return;
+  await renderOrders(usuarioVivo);
+  abiertos.forEach((id) => {
+    const card = document.querySelector(`.order-card[data-order="${id}"]`);
+    const cont = card?.querySelector('.order-track');
+    if (card && cont) abrirSeguimiento(id, cont);
+    else abiertos.delete(id);
+  });
+}
+
+// Escucha los cambios del pedido: lo que el admin mueve aparece acá al instante.
+function escucharPedidos(user) {
+  usuarioVivo = user;
+  silenciarPedidos();
+  canalPedidos = sb
+    .channel('pedidos-cliente-' + user.id)
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_orders', filter: `user_id=eq.${user.id}` },
+      (payload) => {
+        const nuevo = payload.new || {};
+        const previo = estadosVistos.get(nuevo.id);
+        if (previo && nuevo.status && previo !== nuevo.status) {
+          toast(`${nuevo.code || 'Tu pedido'}: ${STATUS_LABEL[nuevo.status] || nuevo.status}`);
+        }
+        clearTimeout(timerVivo);
+        timerVivo = setTimeout(sincronizarPedidos, 300);
+      })
+    .subscribe();
+}
+
+function silenciarPedidos() {
+  usuarioVivo = null;
+  if (canalPedidos) { try { sb.removeChannel(canalPedidos); } catch { /* ya estaba cerrado */ } }
+  canalPedidos = null;
+}
+
+// Al volver a la pestaña, por si el navegador suspendió el canal en segundo plano.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) sincronizarPedidos();
+});
 
 const PASOS = [
   ['pagado', 'Pagado'],
@@ -838,7 +899,10 @@ document.addEventListener('click', async (e) => {
   e.preventDefault();
   const card = t.closest('.order-card');
   const cont = card?.querySelector('.order-track');
-  if (cont) await abrirSeguimiento(t.dataset.track, cont);
+  if (cont) {
+    await abrirSeguimiento(t.dataset.track, cont);
+    if (cont.hidden) abiertos.delete(t.dataset.track); else abiertos.add(t.dataset.track);
+  }
 });
 
 /* volver a comprar: solo agrega lo que tiene stock */
@@ -881,6 +945,7 @@ async function render() {
   if (!user) {
     authView.hidden = false;
     accountView.hidden = true;
+    silenciarPedidos();
     setMode('login');
     return;
   }
@@ -935,6 +1000,7 @@ async function render() {
   await renderReplacements();
   await renderIncidentsCliente();
   await renderOrders(user);
+  escucharPedidos(user);
   pintarInvitacion();
 }
 
