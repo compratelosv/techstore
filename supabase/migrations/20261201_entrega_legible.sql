@@ -3,7 +3,6 @@
 --
 -- Antes el panel del cliente escribía "Retiro en tienda (Metrocentro / Plaza Merliot)"
 -- sin importar cuál de los dos puntos era, y no decía ni el día ni la hora.
-
 create or replace function public.ts_my_order_tracking(p_order_id uuid)
 returns jsonb
 language plpgsql
@@ -62,3 +61,47 @@ begin
     end,
     'items', v_items, 'events', v_ev, 'packages', v_pkgs);
 end $function$;
+
+-- ---------------------------------------------------------------------------
+-- Fechas y horas en castellano, sin depender del locale del servidor
+-- ---------------------------------------------------------------------------
+create or replace function public.ts_fecha_hablada(p date)
+returns text language sql immutable set search_path to 'public', 'pg_temp' as $$
+  select case when p is null then null else
+    (array['domingo','lunes','martes','miércoles','jueves','viernes','sábado'])[extract(dow from p)::int + 1]
+    || ' ' || extract(day from p)::int || ' de '
+    || (array['enero','febrero','marzo','abril','mayo','junio','julio',
+              'agosto','septiembre','octubre','noviembre','diciembre'])[extract(month from p)::int]
+  end
+$$;
+
+create or replace function public.ts_hora_hablada(p time)
+returns text language sql immutable set search_path to 'public', 'pg_temp' as $$
+  select case when p is null then null else
+    (case when extract(hour from p)::int % 12 = 0 then 12 else extract(hour from p)::int % 12 end)::text
+    || ':' || lpad(extract(minute from p)::int::text, 2, '0')
+    || case when extract(hour from p) >= 12 then ' p.m.' else ' a.m.' end
+  end
+$$;
+
+-- ---------------------------------------------------------------------------
+-- ts_place_order guardaba la nota "Pedido creado · cita 2026-12-05 14:00".
+-- Se cambia solo esa frase; si no aparece, aborta sin tocar la función.
+-- ---------------------------------------------------------------------------
+do $$
+declare v_def text; v_new text;
+begin
+  select pg_get_functiondef(p.oid) into v_def
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'ts_place_order';
+
+  v_new := replace(v_def,
+    $t$' · cita ' || v_slot.slot_date || ' ' || to_char(v_slot.start_time,'HH24:MI')$t$,
+    $r$' · entrega ' || ts_fecha_hablada(v_slot.slot_date) || ', ' || ts_hora_hablada(v_slot.start_time)$r$);
+
+  if v_new = v_def then
+    raise exception 'No se encontró la frase de la cita: no se tocó la función';
+  end if;
+
+  execute v_new;
+end $$;
