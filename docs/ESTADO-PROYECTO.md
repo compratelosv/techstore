@@ -1,7 +1,7 @@
 # Estado del proyecto — TechStore SV
 
 > Documento de traspaso. Si abrís una sesión nueva con el agente, **leé esto primero**.
-> Última actualización: 2026-11-27
+> Última actualización: 2026-12-01
 
 ## Qué es
 
@@ -15,9 +15,28 @@ punto de venta, entregas propias y facturación. Entorno **de prueba**: los dato
 |---|---|
 | Supabase | proyecto **`techstore`**, ref `hnpjkaiylibjnrqgfiku`, región us-east-1 |
 | Cuenta dueña | `compratelo.sv@gmail.com` (Owner). Queda `fractalconstructora` como Owner de respaldo |
-| GitHub | org `compratelosv`, repo `techstore`, sitio en `https://compratelosv.github.io/techstore/` |
+| GitHub (sitio) | org `compratelosv`, repo **`compratelosv.github.io`** → `https://compratelosv.github.io/` |
+| GitHub (código) | repo `techstore` → espejo publicado en `https://compratelosv.github.io/techstore/` |
 | Pagos | Wompi SV, **modo prueba** (comercio sin activar) |
-| Base | 69 tablas: `ts_*` (TechStore) y `shop_*` (tienda vieja) |
+| Base | 69 tablas: `ts_*` (TechStore) y `shop_*` (tienda vieja, sin usar) |
+
+### Sitio público (desde el 2026-12-01)
+
+La tienda vive en **la raíz del dominio**, sin `/techstore/`. La fuente de trabajo sigue
+siendo `C:\mysoftware\techstore` y se publica con un solo comando:
+
+```bash
+cd /c/mysoftware/techstore
+python tools/publicar.py "mensaje del cambio"
+```
+
+Ese script versiona los assets, sube el repo de trabajo y espeja el mismo árbol en
+`compratelosv.github.io`, que es el que sirve GitHub Pages. `/techstore/` quedó como
+espejo y como desvío: no hay que editar nada ahí a mano.
+
+La tienda anterior (ropa y skincare), su widget `bot-demo` y sus páginas se retiraron el
+2026-12-01; siguen en el historial de Git del repo de la raíz (commit `a9c948e` y previos).
+
 
 ### Credenciales (NUNCA en el repo)
 
