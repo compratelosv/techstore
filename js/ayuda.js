@@ -13,13 +13,16 @@ const CFG = {
   // Pendiente: número real de atención al cliente.
   whatsapp: '',
   maxMensajes: 40,
+  // Respaldo: solo se usa si la agenda no se puede leer de la base.
   dias: 'miércoles y sábado',
   franjas: 'mañana 9:00–12:00 · tarde 14:00–17:00',
   codigoRe: /\bTEC[- ]?(\d{4,6})\b/i,
+  claveHilo: 'ts_ayuda_hilo',
+  claveFallos: 'ts_ayuda_sinrespuesta',
 };
 
 /* ---------- estado ---------- */
-const datos = { productos: [], cats: new Map(), zonas: [], puntos: [], usuario: null };
+const datos = { productos: [], cats: new Map(), zonas: [], puntos: [], usuario: null, agenda: null };
 const estado = { abierto: false, mensajes: 0, esperandoTel: null };
 let cargado = false;
 let cargando = null;
@@ -42,15 +45,45 @@ const dinero = (n) => '$' + Number(n || 0).toFixed(2);
 const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 
 /* ---------- datos reales ---------- */
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+// La agenda se deriva de los cupos publicados: qué días hay, en qué franjas y
+// en qué puntos. Si mañana cambia el calendario, el asistente lo dice solo.
+function derivarAgenda(filas) {
+  const fechas = [...new Set((filas || []).map((f) => f.date))].sort();
+  if (!fechas.length) return null;
+
+  const dows = [...new Set(fechas.map((f) => new Date(f + 'T12:00:00').getDay()))].sort();
+  const bloques = {};
+  (filas || []).forEach((f) => {
+    if (!bloques[f.block]) bloques[f.block] = { desde: f.start, hasta: f.end };
+    if (f.start < bloques[f.block].desde) bloques[f.block].desde = f.start;
+    if (f.end > bloques[f.block].hasta) bloques[f.block].hasta = f.end;
+  });
+
+  const puntos = [...new Set((filas || []).map((f) => f.point_name).filter(Boolean))];
+  const franjas = ['manana', 'tarde']
+    .filter((b) => bloques[b])
+    .map((b) => `${b === 'manana' ? 'mañana' : 'tarde'} ${bloques[b].desde}–${bloques[b].hasta}`);
+
+  return {
+    dias: dows.map((d) => DIAS[d]),
+    franjas,
+    puntos,
+    proxima: fechas[0],
+  };
+}
+
 async function cargarDatos() {
   if (cargado) return;
   if (cargando) return cargando;
   cargando = (async () => {
-    const [prod, cats, zonas, puntos] = await Promise.all([
+    const [prod, cats, zonas, puntos, cupos] = await Promise.all([
       sb.from('ts_products').select('id,sku,name,brand,price,stock,image_url,category_id').eq('active', true).limit(400),
       sb.from('ts_categories').select('*'),
       sb.from('ts_shipping_zones').select('name,cost,free_over').eq('active', true).order('cost'),
       sb.from('ts_pickup_points').select('*').eq('active', true).order('sort'),
+      sb.rpc('ts_slots_available', { p_days: 90 }),
     ]);
     datos.cats = new Map((cats.data || []).map((c) => [c.id, c.name]));
     datos.productos = (prod.data || []).map((p) => {
@@ -59,6 +92,7 @@ async function cargarDatos() {
     });
     datos.zonas = zonas.data || [];
     datos.puntos = puntos.data || [];
+    datos.agenda = cupos && !cupos.error ? derivarAgenda(cupos.data) : null;
     try {
       const s = await sb.auth.getSession();
       datos.usuario = s?.data?.session ? (await sb.auth.getUser()).data.user : null;
@@ -131,8 +165,17 @@ function lineaPedido(d) {
   return `${d.code} — ${est}${cuando}`;
 }
 
+/* ---------- contexto de la página ---------- */
+// En la ficha de un producto el asistente sabe de qué pieza se habla.
+const SKU_ACTUAL = (() => {
+  try { return new URLSearchParams(location.search).get('sku'); } catch { return null; }
+})();
+
 /* ---------- respuestas ---------- */
 const CHIPS_INICIO = ['¿Cuánto cuesta el envío?', '¿Dónde entregan?', '¿Dónde está mi pedido?', 'Ver ropa', 'Hablar con una persona'];
+const chipsDeInicio = () => (SKU_ACTUAL
+  ? ['¿Está disponible este producto?', '¿Cuánto cuesta el envío?', '¿Dónde entregan?', 'Hablar con una persona']
+  : CHIPS_INICIO);
 
 function respuestaSaludo() {
   return {
@@ -142,21 +185,34 @@ function respuestaSaludo() {
 }
 
 function respuestaHorarios() {
+  const a = datos.agenda;
+  const diasTxt = a && a.dias.length
+    ? (a.dias.length === 1 ? `el ${a.dias[0]}` : a.dias.slice(0, -1).join(', ') + ' y ' + a.dias.slice(-1))
+    : CFG.dias;
+  const franjasTxt = a && a.franjas.length
+    ? a.franjas.map((f) => '· ' + f).join('\n')
+    : '· ' + CFG.franjas.replace(' · ', '\n· ');
   return {
-    texto: `Los días de entrega son ${CFG.dias}, en dos franjas:\n· ${CFG.franjas}\n\nCada día se atiende un punto en la mañana y el otro en la tarde. El primer pedido de ese día decide qué punto va en cada franja; después, esa franja queda cerrada a ese punto.`,
+    texto: `Los días de entrega son ${diasTxt}:\n${franjasTxt}\n\nCada día se atiende un punto en la mañana y el otro en la tarde. El primer pedido de ese día decide qué punto va en cada franja; después, esa franja queda cerrada a ese punto.`,
     chips: ['¿Dónde entregan?', '¿Puedo cambiar mi entrega?', 'Hablar con una persona'],
   };
 }
 
 function respuestaPuntos() {
-  if (!datos.puntos.length) {
-    return { texto: 'No pude leer los puntos de entrega ahora mismo. Probá de nuevo en un momento.', chips: ['¿Dónde está mi pedido?'] };
+  if (datos.puntos.length) {
+    const lista = datos.puntos.map((p) => '· ' + p.name + (p.address ? ` — ${p.address}` : '')).join('\n');
+    return {
+      texto: `Entregamos en estos puntos:\n${lista}\n\nCon el pedido elegís punto, día y hora.`,
+      chips: ['¿Cuándo entregan?', '¿Cuánto cuesta el envío?', 'Hablar con una persona'],
+    };
   }
-  const lista = datos.puntos.map((p) => '· ' + p.name + (p.address ? ` — ${p.address}` : '')).join('\n');
-  return {
-    texto: `Entregamos en estos puntos:\n${lista}\n\nCon el pedido elegís punto, día y hora. Los días son ${CFG.dias}.`,
-    chips: ['¿Cuándo entregan?', '¿Cuánto cuesta el envío?', 'Hablar con una persona'],
-  };
+  if (datos.agenda && datos.agenda.puntos.length) {
+    return {
+      texto: 'Puntos de entrega:\n' + datos.agenda.puntos.map((p) => '· ' + p).join('\n'),
+      chips: ['¿Cuándo entregan?', 'Hablar con una persona'],
+    };
+  }
+  return { texto: 'No pude leer los puntos de entrega ahora mismo. Probá de nuevo en un momento.', chips: ['¿Dónde está mi pedido?'] };
 }
 
 function respuestaEnvio() {
@@ -315,6 +371,19 @@ async function responder(entrada) {
   // 9) persona
   if (/persona|humano|asesor|whatsapp|telefono|contacto|agente|hablar con alguien|soporte/.test(t)) return respuestaPersona();
 
+  // 9) la pieza que se está viendo en la ficha
+  if (SKU_ACTUAL && /este producto|esta pieza|este articulo|este equipo|lo tienen|hay stock|esta disponible|tiene stock|me sirve/.test(t)) {
+    const p = datos.productos.find((x) => x.sku === SKU_ACTUAL);
+    if (p) {
+      const disp = Number(p.stock);
+      return {
+        texto: `${p.name}\n· Precio: ${dinero(p.price)}\n· ${disp > 0 ? `Disponible: ${disp} ${plural(disp, 'unidad', 'unidades')}` : 'Sin stock en este momento'}\n\nCada pieza es única: el stock publicado es lo que queda.`,
+        productos: [p],
+        chips: ['¿Cuánto cuesta el envío?', '¿Dónde entregan?', 'Hablar con una persona'],
+      };
+    }
+  }
+
   // 10) búsqueda en catálogo
   if (/catalogo|ver ropa|que tienen|que venden|todo/.test(t) && palabras(texto).length === 0) {
     const top = datos.productos.filter((p) => Number(p.stock) > 0).slice(0, 3);
@@ -324,10 +393,47 @@ async function responder(entrada) {
   const res = buscar(texto);
   if (res.length) return resumenBusqueda(res, texto);
 
+  registrarFallo(texto);
   return {
     texto: 'No encontré eso en el catálogo publicado y prefiero no inventarlo.\n\nPuedo buscar por nombre, marca o categoría; o decirte el envío, los puntos, los horarios y el estado de un pedido.',
     chips: CHIPS_INICIO,
   };
+}
+
+/* ---------- memoria del hilo y preguntas sin responder ---------- */
+function leerHilo() {
+  try { return JSON.parse(sessionStorage.getItem(CFG.claveHilo) || '[]'); } catch { return []; }
+}
+
+function guardarHilo(item) {
+  try {
+    const h = leerHilo();
+    h.push(item);
+    sessionStorage.setItem(CFG.claveHilo, JSON.stringify(h.slice(-40)));
+  } catch { /* cuota llena o modo privado: el chat sigue funcionando */ }
+}
+
+// Deja registro de lo que el asistente no supo contestar, para ampliar cobertura.
+function registrarFallo(txt) {
+  try {
+    const f = JSON.parse(localStorage.getItem(CFG.claveFallos) || '[]');
+    f.push({ t: String(txt).slice(0, 140), cuando: new Date().toISOString() });
+    localStorage.setItem(CFG.claveFallos, JSON.stringify(f.slice(-50)));
+  } catch { /* sin almacenamiento, no pasa nada */ }
+}
+
+const miniProducto = (p) => ({
+  sku: p.sku, name: p.name, brand: p.brand, cat: p.cat,
+  price: p.price, stock: p.stock, image_url: p.image_url,
+});
+
+function restaurarHilo(guardado) {
+  guardado.forEach((m) => {
+    if (!m || !m.texto) return;
+    addMsg(m.rol === 'user' ? 'user' : 'bot', m.texto);
+    if (m.productos && m.productos.length) addProductos(m.productos);
+  });
+  pintarChips(chipsDeInicio());
 }
 
 /* ---------- interfaz ---------- */
@@ -404,6 +510,7 @@ async function enviarTexto(txt) {
   if (!txt) return;
   estado.mensajes++;
   addMsg('user', txt);
+  guardarHilo({ rol: 'user', texto: txt });
   pintarChips([]);
   input.value = '';
   input.focus();
@@ -421,6 +528,7 @@ async function enviarTexto(txt) {
   espera.remove();
   if (r.texto) addMsg('bot', r.texto);
   if (r.productos && r.productos.length) addProductos(r.productos);
+  guardarHilo({ rol: 'bot', texto: r.texto || '', productos: (r.productos || []).map(miniProducto) });
   pintarChips(r.chips);
 }
 
@@ -428,13 +536,45 @@ function abrir() {
   panel.hidden = false;
   lanzador.hidden = true;
   estado.abierto = true;
+  let nuevo = false;
   if (!hilo.childElementCount) {
     aviso();
-    addMsg('bot', 'Hola. Soy el asistente de la tienda: catálogo, precios, stock, envíos y estado de tu pedido. ¿Qué necesitás?');
-    pintarChips(CHIPS_INICIO);
+    const guardado = leerHilo();
+    if (guardado.length) {
+      restaurarHilo(guardado);        // retoma la conversación al navegar entre páginas
+    } else {
+      nuevo = true;
+      addMsg('bot', 'Hola. Soy el asistente de la tienda: catálogo, precios, stock, envíos y estado de tu pedido. ¿Qué necesitás?');
+      pintarChips(chipsDeInicio());
+    }
   }
   input.focus();
-  cargarDatos().catch(() => {});
+  cargarDatos()
+    .then(() => { if (nuevo) contextoInicial(); })
+    .catch(() => {});
+}
+
+// Con sesión iniciada arranca sabiendo quién es y cómo va su pedido.
+async function contextoInicial() {
+  if (!datos.usuario) return;
+  try {
+    const crudo = String(datos.usuario.user_metadata?.full_name || datos.usuario.email || '');
+    const nombre = crudo.split(' ')[0].split('@')[0];
+    const lista = await pedidosDeSesion();
+    const activo = lista.find((d) => !['entregado', 'cancelado', 'reembolsado'].includes(d.status));
+    const partes = [];
+    if (nombre) partes.push(`Hola, ${nombre}.`);
+    if (activo) {
+      const est = String(STATUS_LABEL[activo.status] || activo.status).toLowerCase();
+      partes.push(`Tu pedido ${activo.code} está ${est}.`);
+    } else if (lista.length) {
+      partes.push(`Tu último pedido: ${lineaPedido(lista[0])}.`);
+    }
+    if (partes.length) {
+      addMsg('bot', partes.join(' '));
+      guardarHilo({ rol: 'bot', texto: partes.join(' ') });
+    }
+  } catch { /* si falla, el saludo genérico ya se mostró */ }
 }
 
 function cerrar() {
@@ -499,7 +639,16 @@ function montar() {
   document.body.appendChild(panel);
 
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && estado.abierto) cerrar();
+    if (ev.key === 'Escape' && estado.abierto) { cerrar(); return; }
+    // el foco no se escapa del panel mientras está abierto
+    if (ev.key === 'Tab' && estado.abierto) {
+      const focos = panel.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])');
+      if (!focos.length) return;
+      const primero = focos[0];
+      const ultimo = focos[focos.length - 1];
+      if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
+      else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
+    }
   });
 
   // gancho para pruebas automatizadas
@@ -507,6 +656,8 @@ function montar() {
     responder, buscar, abrir, cerrar, enviarTexto,
     datos: () => datos,
     estado: () => estado,
+    agenda: () => datos.agenda,
+    fallos: () => { try { return JSON.parse(localStorage.getItem(CFG.claveFallos) || '[]'); } catch { return []; } },
   };
 }
 
