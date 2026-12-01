@@ -4218,7 +4218,10 @@ const SOCIAL_NETS = [
   { key: 'instagram', label: 'Instagram', secret: 'meta_secret' },
   { key: 'facebook', label: 'Facebook', secret: 'meta_secret' },
   { key: 'tiktok', label: 'TikTok', secret: 'tiktok_secret' },
-  { key: 'whatsapp', label: 'WhatsApp Business', secret: 'whatsapp_token' },
+  {
+    key: 'whatsapp', label: 'WhatsApp Business', secret: 'whatsapp_token',
+    extraSecret: 'whatsapp_phone_id', extraLabel: 'Phone Number ID (Meta)',
+  },
 ];
 
 async function renderSocial() {
@@ -4255,6 +4258,20 @@ async function renderSocial() {
       <div class="small muted" style="margin-top:.3rem">
         ${api.enabled ? 'API activada' : 'API sin activar'} · ${hasSecret ? 'credencial guardada, no legible desde el navegador' : 'sin credencial'}
       </div>
+      ${net.extraSecret
+        ? `<div class="field" style="margin-top:.4rem"><label>${net.extraLabel} ${conf[net.extraSecret]?.configured ? '· guardado ✓' : ''}</label>
+             <input type="password" data-secret="${net.extraSecret}" placeholder="${conf[net.extraSecret]?.configured ? '•••••••• (dejar vacío para conservar)' : 'pegar valor'}"></div>`
+        : ''}
+      ${net.key === 'whatsapp'
+        ? `<div class="row" style="gap:.5rem;align-items:flex-end;margin-top:.4rem">
+             <div class="field" style="flex:1;margin:0"><label>Probar envío a</label>
+               <input data-wa-test placeholder="7777 7777"></div>
+             <button class="btn sm" data-wa-send type="button">Enviar prueba</button>
+           </div>
+           <div class="small muted" style="margin-top:.35rem">
+             El número de prueba de Meta solo entrega a los números que agregues y verifiques en su consola.
+           </div>`
+        : ''}
     </div>`;
   }).join('');
 }
@@ -4283,15 +4300,37 @@ $('#socialSave').addEventListener('click', async (e) => {
 
   let guardados = 0;
   for (const net of SOCIAL_NETS) {
-    const inp = document.querySelector(`[data-secret="${net.secret}"]`);
-    if (inp?.value.trim()) {
-      const { error: se } = await sb.rpc('ts_save_secret', { p_key: net.secret, p_value: inp.value.trim() });
-      if (!se) guardados++;
+    for (const clave of [net.secret, net.extraSecret].filter(Boolean)) {
+      const inp = document.querySelector(`[data-secret="${clave}"]`);
+      if (inp?.value.trim()) {
+        const { error: se } = await sb.rpc('ts_save_secret', { p_key: clave, p_value: inp.value.trim() });
+        if (!se) guardados++;
+      }
     }
   }
   btn.disabled = false;
   toast(guardados ? `Redes guardadas · ${guardados} credencial(es) asegurada(s)` : 'Redes guardadas');
   renderSocial();
+});
+
+// Probar la conexión de WhatsApp: no necesita pedido, solo un número.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-wa-send]');
+  if (!b) return;
+  const tel = document.querySelector('[data-wa-test]')?.value.trim();
+  if (!tel) return toast('Escribí el número al que querés la prueba', 'err');
+
+  const original = b.textContent;
+  b.disabled = true; b.textContent = 'Enviando…';
+  const { data, error } = await sb.functions.invoke('wa-send', {
+    body: { template: 'prueba', to: tel },
+  });
+  b.disabled = false; b.textContent = original;
+
+  if (error) return toast('No se pudo contactar al servicio de envío', 'err');
+  if (data?.ok) return toast(`Prueba enviada a ${data.destino}`);
+  if (data?.status === 'sin_configurar') return toast('Falta el token o el Phone Number ID', 'err');
+  toast(data?.error || 'No se pudo enviar la prueba', 'err');
 });
 
 /* ---------------- usuarios y roles ---------------- */
