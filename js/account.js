@@ -586,8 +586,13 @@ function tarjetaPedido(o, esHistorial) {
 
   // solo se puede mover o cancelar mientras el pedido no esté cerrado ni en camino
   const movible = !esHistorial && !['en_ruta', 'entregado', 'cancelado', 'reembolsado'].includes(o.status);
+  const yaCambio = Number(o.voluntary_reschedules || 0) > 0;
+  const botonReagendar = yaCambio
+    ? `<button class="btn sm ghost" type="button" disabled title="Ya usaste el cambio de fecha de este pedido"
+              style="margin-top:.5rem;opacity:.5;cursor:not-allowed">📅 Reagendar (usado)</button>`
+    : `<button class="btn sm ghost" data-resched="${o.id}" type="button" style="margin-top:.5rem">📅 Reagendar</button>`;
   const cambio = movible
-    ? `<button class="btn sm ghost" data-resched="${o.id}" type="button" style="margin-top:.5rem">📅 Reagendar</button>
+    ? `${botonReagendar}
        <button class="btn sm ghost" data-cancelar="${o.id}" type="button" style="margin-top:.5rem;border-color:#c0392b;color:#c0392b">Cancelar pedido</button>`
     : '';
 
