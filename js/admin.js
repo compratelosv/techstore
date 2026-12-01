@@ -735,7 +735,7 @@ const NEXT_ACTION = {
   pendiente_pago: { status: 'pagado', label: 'Confirmar pago (simulado)', confirm: true },
   pagado: { status: 'en_preparacion', label: 'Empezar preparación' },
   en_preparacion: { status: 'listo', label: 'Marcar listo' },
-  listo: { status: 'entregado', label: 'Marcar entregado' },
+  // 'listo' ya NO avanza a entregado: se cierra con el acta firmada (data-acta)
 };
 
 /* ---------------- bultos y etiquetas dentro de la ficha ---------------- */
@@ -1105,6 +1105,11 @@ async function openOrder(id) {
       ${NEXT_ACTION[order.status]
         ? `<button class="btn" data-advance="${order.status}">${NEXT_ACTION[order.status].label}</button>`
         : ''}
+      ${['listo', 'en_ruta'].includes(order.status)
+        ? (state.profile?.role === 'transportista'
+            ? `<button class="btn primary" data-acta>📝 Entregar con firma</button>`
+            : `<p class="small muted" style="margin:.4rem 0 0">La entrega se cierra con la firma del cliente desde <b>Mis entregas</b>.</p>`)
+        : ''}
       ${(() => {
         const cancelables = ['pendiente_pago', 'pagado', 'en_preparacion', 'listo', 'en_ruta'];
         const unidades = items.reduce((a, i) => a + Number(i.qty || 0), 0);
@@ -1126,6 +1131,7 @@ async function openOrder(id) {
   cablearPie(async (e) => {
     const adv = e.target.closest('[data-advance]');
     const cancel = e.target.closest('[data-cancel]');
+    if (e.target.closest('[data-acta]')) return openActa(order.id);
     if (e.target.id === 'dClose2') return closeDrawer();
 
     if (adv) {
