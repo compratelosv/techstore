@@ -4540,8 +4540,14 @@ function openEditUser(userId) {
 
     const fallo = error || (data && data.error);
     if (fallo) {
-      const msg = data?.error || (error?.context?.error) || error?.message || 'No se pudo guardar';
-      return toast(String(msg), 'err');
+      let msg = data?.error;
+      if (!msg && error?.context) {
+        try {
+          const cuerpo = await error.context.clone().json();
+          msg = cuerpo?.error;
+        } catch { /* la respuesta no traía JSON */ }
+      }
+      return toast(String(msg || error?.message || 'No se pudo guardar'), 'err');
     }
     closeDrawer();
     toast('Cambios aplicados');
