@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es-SV">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Página no encontrada · TechStore SV</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: #0a0a0a; color: #e8e8e8; text-align: center; padding: 1.5rem;
+      font-family: 'Space Mono', ui-monospace, Menlo, monospace;
+    }
+    .caja { max-width: 32rem; }
+    .marca { color: #ff3300; font-weight: 700; letter-spacing: .04em; font-size: .8rem; }
+    h1 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
+    p { color: #8a8a8a; font-size: .88rem; line-height: 1.6; margin: 0 0 1.3rem; }
+    a.bt { display: inline-block; padding: .75rem 1.3rem; background: #ff3300; color: #0a0a0a;
+      text-decoration: none; font-weight: 700; border-radius: 4px; }
+    a.bt:focus-visible { outline: 3px solid #e8e8e8; outline-offset: 3px; }
+    .ruta { word-break: break-all; color: #4a4a4a; font-size: .75rem; }
+  </style>
+</head>
+<body>
+  <div class="caja">
+    <div class="marca">TECHSTORE SV</div>
+    <h1>Esa página no existe</h1>
+    <p>Puede ser un enlace viejo. La tienda está completa en la portada.</p>
+    <a class="bt" href="/">Ir a la tienda</a>
+    <p class="ruta" id="ruta"></p>
+  </div>
+  <script>
+    // Enlaces viejos de la etapa /techstore/ se reubican en la raíz.
+    (function () {
+      var p = location.pathname;
+      var destino = null;
+      if (p.indexOf('/techstore/') === 0) destino = p.slice('/techstore'.length);
+      else if (p === '/techstore') destino = '/';
+      if (destino) { location.replace(destino + location.search + location.hash); return; }
+      document.getElementById('ruta').textContent = p;
+    })();
+  </script>
+</body>
+</html>

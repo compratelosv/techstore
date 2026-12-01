@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     if (total < 0.01) return json({ error: "monto inválido" }, 400);
 
     const token = await wompiToken();
-    const site = Deno.env.get("SITE_URL") ?? "https://compratelosv.github.io/techstore";
+    const site = Deno.env.get("SITE_URL") ?? "https://compratelosv.github.io";
     const notify = Deno.env.get("WOMPI_NOTIFY_EMAIL");
 
     const cuerpo = {
