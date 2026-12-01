@@ -811,6 +811,58 @@ async function abrirSeguimiento(orderId, cont) {
   await pintarSeguimiento(orderId, cont);
 }
 
+/* ---- la cita de entrega, tal como quedó acordada ---- */
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+function diaCita(iso) {
+  const d = new Date(String(iso || '').slice(0, 10) + 'T12:00:00');
+  if (isNaN(d.getTime())) return String(iso || '');
+  const s = `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function hora12(hhmm) {
+  const [h0, m] = String(hhmm || '').split(':');
+  const h24 = Number(h0);
+  if (!Number.isFinite(h24)) return String(hhmm || '');
+  const h = h24 % 12 || 12;
+  return `${h}:${m || '00'} ${h24 >= 12 ? 'p.m.' : 'a.m.'}`;
+}
+
+// "cita 2026-12-05 14:00" -> "entrega sábado 5 de diciembre de 2026, 2:00 p.m."
+function notaBonita(n) {
+  if (!n) return '';
+  return String(n).replace(
+    /·\s*cita\s+(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/i,
+    (_m, y, mo, d, h, mi) => `· entrega ${diaCita(`${y}-${mo}-${d}`).toLowerCase()}, ${hora12(`${h}:${mi}`)}`,
+  );
+}
+
+function bloqueEntrega(t) {
+  const e = t.entrega || {};
+  const esRetiro = (e.tipo || t.fulfillment) === 'retiro';
+  const lineas = [];
+  if (e.fecha) lineas.push(['📅', diaCita(e.fecha)]);
+  if (e.desde && e.hasta) lineas.push(['🕑', `${hora12(e.desde)} a ${hora12(e.hasta)}`]);
+  if (esRetiro) {
+    if (e.punto) lineas.push(['📍', e.punto]);
+  } else {
+    const d = [t.ship_line1, t.ship_city].filter(Boolean).join(', ');
+    if (d) lineas.push(['📍', d]);
+  }
+  const cuerpo = lineas.length
+    ? lineas.map(([ic, tx]) => `<div class="cita-linea"><span class="cita-ic">${ic}</span><b>${esc(tx)}</b></div>`).join('')
+    : '<div class="cita-linea muted">Todavía no hay fecha asignada.</div>';
+  const sub = esRetiro && e.direccion ? `<div class="cita-sub">${esc(e.direccion)}</div>` : '';
+  return `<div class="cita-box">
+      <div class="cita-tit">${esRetiro ? 'Entrega acordada' : 'Entrega a domicilio'}</div>
+      ${cuerpo}
+      ${sub}
+    </div>`;
+}
+
 async function pintarSeguimiento(orderId, cont) {
   const { data: t, error } = await sb.rpc('ts_my_order_tracking', { p_order_id: orderId });
   if (error) {
@@ -847,12 +899,10 @@ async function pintarSeguimiento(orderId, cont) {
   const listaEventos = eventos.length
     ? `<div class="track-log">${eventos.map((e) => `
         <div class="track-ev"><span class="small muted">${fmtDate(e.at)}</span>
-        <span class="small">${esc(e.note || (STATUS_LABEL[e.to] || e.to))}</span></div>`).join('')}</div>`
+        <span class="small">${esc(notaBonita(e.note) || (STATUS_LABEL[e.to] || e.to))}</span></div>`).join('')}</div>`
     : '';
 
-  const dir = t.fulfillment === 'retiro'
-    ? 'Retiro en tienda (Metrocentro / Plaza Merliot)'
-    : [t.ship_line1, t.ship_city].filter(Boolean).join(', ') || 'Envío a domicilio';
+  const entrega = bloqueEntrega(t);
 
   const pkgs = t.packages || [];
   const bloques = pkgs.length
@@ -879,7 +929,7 @@ async function pintarSeguimiento(orderId, cont) {
       <button class="btn sm ghost" data-refresh="${orderId}" type="button">🔄 Actualizar</button>
     </div>
     ${barra}
-    <div class="small" style="margin:.55rem 0 .3rem"><b>Entrega:</b> ${esc(dir)}</div>
+    ${entrega}
     ${bloques}
     <div class="small" style="margin-top:.45rem"><b>Productos:</b> ${(t.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div>
     <div class="small"><b>Total:</b> ${money(t.total)}${Number(t.discount) > 0 ? ` (descuento ${money(t.discount)})` : ''}</div>

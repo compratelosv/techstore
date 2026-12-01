@@ -334,6 +334,12 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .track-step .dot{display:block;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.16);margin:0 auto .28rem;position:relative;z-index:1}
 .track-step.done .dot{background:#5b5bd6}
 .track-step.now .dot{box-shadow:0 0 0 4px rgba(91,91,214,.18)}
+/* cita de entrega: día, hora y lugar juntos y legibles */
+.cita-box{margin:.6rem 0 .55rem;padding:.65rem .75rem;border:1px solid rgba(91,91,214,.28);border-radius:10px;background:rgba(91,91,214,.05)}
+.cita-tit{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5b5bd6;margin-bottom:.35rem}
+.cita-linea{display:flex;gap:.45rem;align-items:baseline;font-size:.84rem;line-height:1.4;margin:.14rem 0}
+.cita-ic{flex:0 0 auto;width:1.1em;text-align:center}
+.cita-sub{font-size:.74rem;color:#666;margin:.3rem 0 0 1.55em;line-height:1.35}
 .track-step::before{content:'';position:absolute;top:5px;left:0;right:50%;height:2px;background:rgba(0,0,0,.12)}
 .track-step:first-child::before{display:none}
 .track-step.done::before{background:#5b5bd6}
