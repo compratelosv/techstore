@@ -235,3 +235,26 @@ Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fa
   («Enviar al cliente (2)», «Aprobar (2)»). Los KPI cuentan reportes, no casos sueltos.
   La ficha suma el panel **Productos del mismo reporte** con acceso a cada uno.
   Verificado inyectando datos en el panel publicado: 3 casos → 2 tarjetas.
+
+### Fase automática y oferta editable (2026-12-02)
+
+- **La fase la pone el sistema**: al crear el caso, `ts_incident_create` lee el acta
+  más reciente del pedido y copia `phase`, `custody_id` y `area_responsable`
+  (el área que acaba de recibir es la que responde). Sin actas todavía, se deduce del
+  estado del pedido: `en_ruta` → transporte; cualquier otro → bodega interna.
+  El reportante ya no elige la fase: solo reporta.
+- **La ficha muestra** Fase y Responsable, y la tarjeta de la bandeja lleva la línea
+  `📍 Entrega al transportista · responde: transporte`.
+- **Oferta editable**: `ts_incident_offer(p_id, p_options jsonb default null)`. El gerente
+  destilda lo que no quiere ofrecer y cambia el descuento (%, monto) en la misma ficha;
+  al enviar, esa lista reemplaza la calculada y el descuento ajustado manda también en
+  `ts_incidents` (`discount_pct` / `discount_amount`). Sin `p_options` todo sigue igual.
+- **Consulta de Gerencia**: `ts_admin_incidents` ahora devuelve `group_id`, `phase` y
+  `area_responsable`, así el panel no hace consultas extra.
+- **Verificado**: prueba transaccional con acta `entrega_transportista` → los dos casos
+  quedaron con fase `entrega_transportista`, área `transporte` y `custody_id`; el CEO
+  aprobó y envió una oferta editada a **15% / $13.35** → `discount_pct 15`,
+  `discount_amount 13.35`, 2 opciones guardadas (`Quedatelo con 15%`). Datos de prueba
+  revertidos: 3 incidencias (todas resueltas), 0 actas.
+  En el navegador, con la capa de datos simulada: 3 opciones renderizadas, caja de
+  descuento editable, destildar una opción → se enviaron 2, etiqueta reescrita a 15%.
