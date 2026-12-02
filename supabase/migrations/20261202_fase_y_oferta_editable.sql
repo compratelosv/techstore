@@ -71,7 +71,7 @@ drop function if exists public.ts_incident_offer(uuid);
 
 create function public.ts_incident_offer(p_id uuid, p_options jsonb default null)
 returns jsonb language plpgsql security definer set search_path to 'public','pg_temp' as $f$
-declare i ts_incidents; v_snap jsonb; v_desc jsonb; v_limite timestamptz; v_dia date;
+declare i ts_incidents; v_snap jsonb; v_desc jsonb; v_limite timestamptz; v_dia date; v_tok uuid;
 begin
   if not ts_is_staff() then raise exception 'Solo el personal' using errcode='42501'; end if;
   select * into i from ts_incidents where id = p_id for update;
@@ -83,7 +83,7 @@ begin
     end if;
     update ts_incidents set authorized_by = auth.uid(), authorized_at = now() where id = p_id;
     select * into i from ts_incidents where id = p_id;
-  elsif i.status::text <> 'autorizado' then
+  elsif i.status::text <> 'autorizado' and i.status::text <> 'notificado' then
     raise exception 'El caso no está autorizado (está en %)', i.status;
   end if;
 
@@ -114,6 +114,11 @@ begin
   v_dia := (now() at time zone 'America/El_Salvador')::date;
   v_limite := ((ts_next_delivery_day(v_dia) + time '23:59:59') at time zone 'America/El_Salvador');
 
+  -- el enlace que recibe el cliente (esta fila es la que lee ts_incident_public)
+  insert into ts_incident_offers (incident_id, options)
+  values (p_id, coalesce(v_snap->'options', '[]'::jsonb))
+  returning token into v_tok;
+
   update ts_incidents set status='notificado'::ts_incident_status, offered_at=now(),
     expires_at=v_limite, offer_snapshot = v_snap where id = p_id;
 
@@ -121,7 +126,7 @@ begin
   values (i.order_id, 'Opciones ofrecidas al cliente · ' || i.product_name ||
           ' · vence ' || to_char(v_limite at time zone 'America/El_Salvador','DD/MM HH24:MI'), auth.uid());
 
-  return jsonb_build_object('ok',true,'expires_at',v_limite,'options',v_snap);
+  return jsonb_build_object('ok',true,'token',v_tok,'expires_at',v_limite,'options',v_snap);
 end $f$;
 
 grant execute on function public.ts_incident_offer(uuid, jsonb) to authenticated;
@@ -162,3 +167,53 @@ begin
       else true end
   ), '[]'::jsonb);
 end $f$;
+
+-- 4) Dos funciones llamadas ts_incident_decide convivían (una por token, la del cliente;
+--    otra por id, la de la cuenta). La segunda tenía p_pago con DEFAULT, así que la llamada
+--    con dos argumentos era AMBIGUA y fallaba con «function ... is not unique».
+--    Se recreó sin DEFAULT: 2 argumentos → versión por token; 3 → versión por id.
+drop function if exists public.ts_incident_decide(uuid, text, text);
+
+create function public.ts_incident_decide(p_id uuid, p_action text, p_pago text)
+returns jsonb language plpgsql security definer set search_path to 'public','pg_temp' as $function$
+declare i ts_incidents; v_opts jsonb; v_monto numeric; v_pct int; v_ok boolean := false;
+begin
+  select * into i from ts_incidents where id = p_id for update;
+  if not found then raise exception 'No encontrado'; end if;
+  if not (ts_is_staff() or exists (select 1 from ts_orders o where o.id = i.order_id and o.user_id = auth.uid())) then
+    raise exception 'No autorizado' using errcode='42501';
+  end if;
+  if i.status::text not in ('notificado','decidido') then
+    raise exception 'El caso no está en oferta (está en %)', i.status;
+  end if;
+
+  v_opts := coalesce(i.offer_snapshot, '{}'::jsonb);
+  select true into v_ok from jsonb_array_elements(coalesce(v_opts->'options','[]'::jsonb)) e
+   where e->>'action' = p_action limit 1;
+  if not coalesce(v_ok,false) then raise exception 'Esa opción no se le ofreció al cliente'; end if;
+  if p_action = 'descuento' and coalesce(p_pago,'') not in ('efectivo','transferencia','cupon') then
+    raise exception 'Elegí cómo recibir el descuento: efectivo, transferencia o cupón';
+  end if;
+
+  v_pct := coalesce((v_opts->>'pct')::int, ts_incident_compensation(i.severity));
+  v_monto := coalesce((v_opts->>'monto')::numeric,
+    round(coalesce(i.unit_price,0) * v_pct / 100.0, 2));
+
+  update ts_incidents set
+    customer_action = p_action::ts_incident_action,
+    compensation_mode = case when p_action='descuento' then p_pago else null end,
+    discount_pct = case when p_action='descuento' then v_pct else discount_pct end,
+    discount_amount = case when p_action='descuento' then v_monto else discount_amount end,
+    status = 'decidido'::ts_incident_status, decided_at = now()
+   where id = p_id;
+
+  insert into ts_order_events(order_id, note, user_id)
+  values (i.order_id, 'El cliente eligió: ' || p_action ||
+          case when p_action='descuento' then ' (' || p_pago || ')' else '' end ||
+          ' · ' || i.product_name, auth.uid());
+
+  return jsonb_build_object('ok',true,'action',p_action,'monto',v_monto,'mode',p_pago,
+    'requiere_pago_en_mano', p_action='descuento' and p_pago='efectivo');
+end $function$;
+
+grant execute on function public.ts_incident_decide(uuid, text, text) to authenticated;

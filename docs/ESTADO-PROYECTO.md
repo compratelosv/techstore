@@ -258,3 +258,19 @@ Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fa
   revertidos: 3 incidencias (todas resueltas), 0 actas.
   En el navegador, con la capa de datos simulada: 3 opciones renderizadas, caja de
   descuento editable, destildar una opción → se enviaron 2, etiqueta reescrita a 15%.
+
+### Dos defectos encontrados y corregidos (2026-12-02)
+
+1. **La oferta no generaba el enlace del cliente.** La versión nueva de
+   `ts_incident_offer` guardaba la oferta en `ts_incidents.offer_snapshot` pero no creaba
+   la fila en `ts_incident_offers`, que es justo la que lee `ts_incident_public(token)`.
+   Resultado: «Enlace no válido» al abrir el link. Ahora inserta la fila y devuelve
+   `token` en la respuesta.
+2. **`ts_incident_decide` estaba duplicada y era ambigua.** Convivían dos versiones
+   (`uuid, text` para el cliente por token y `uuid, text, text` para la cuenta) y la
+   segunda tenía `p_pago` con DEFAULT, así que una llamada con dos argumentos fallaba con
+   `function ts_incident_decide(uuid, text) is not unique`. Se recreó sin DEFAULT:
+   2 argumentos → versión por token, 3 → versión por id.
+   Verificado después: el cliente abrió el enlace (rol `anon`), vio las 2 opciones con la
+   etiqueta editada y decidió `descuento` → caso `resuelto`, `discount_pct 15.00`,
+   `discount_amount 13.35`.
