@@ -31,6 +31,14 @@ const ACTION_LABEL = {
 };
 
 /* tiempo que le queda al cliente para decidir, en rojo si apura */
+const FASE = {
+  ingreso_bodega: 'Ingreso a bodega',
+  bodega_interna: 'Movimiento en bodega',
+  entrega_transportista: 'Entrega al transportista',
+  en_ruta: 'En ruta',
+  entrega_cliente: 'Entrega al cliente',
+};
+
 function reloj(iso) {
   if (!iso) return '';
   const ms = new Date(iso).getTime() - Date.now();
@@ -151,6 +159,7 @@ export function renderIncidents() {
           <div class="small muted">${esc(i.order_code)} · ${esc(i.customer || '')}${i.phone ? ' · ' + esc(i.phone) : ''}</div>
           <div class="small muted">${i.courier ? '🛵 ' + esc(i.courier) + ' · ' : ''}${i.units_damaged || 1} u. con daño · stock hoy: ${i.stock_hoy ?? '—'}${enJuego ? ' · en juego: ' + money(enJuego) : ''}</div>
           <div class="small" style="margin-top:.25rem">${esc(i.description || '')}</div>
+          ${i.phase ? `<div class="small muted">📍 ${esc(FASE[i.phase] || i.phase)}${i.area_responsable ? ' · responde: ' + esc(i.area_responsable) : ''}</div>` : ''}
           ${varios ? `<div style="margin:.35rem 0;padding:.45rem .6rem;border-left:3px solid #fdba74;background:#fffbf5">
             <div class="small" style="font-weight:700">${grupo.length} productos en este reporte</div>
             ${grupo.map((x) => `<div class="small">${esc(x.product_name)} · ${esc(SEV[x.severity] || x.severity)}${Number(x.discount_amount) ? ' · ' + money(x.discount_amount) : ''}</div>`).join('')}
@@ -374,6 +383,8 @@ export async function openIncident(id) {
           <div><span>Producto</span><b>${esc(inc.product_name || '—')}</b></div>
           <div><span>SKU</span><b class="mono">${esc(inc.sku || '—')}</b></div>
           <div><span>Gravedad</span><b>${esc(SEV[inc.severity])}</b></div>
+          <div><span>Fase</span><b>${esc(FASE[inc.phase] || 'sin acta')}</b></div>
+          <div><span>Responsable</span><b>${esc(inc.area_responsable || '—')}</b></div>
           <div><span>Funcional</span><b>${inc.functional ? 'Sí' : 'No'}</b></div>
           <div><span>Valor</span><b>${money(inc.unit_price)} × ${inc.qty}</b></div>
           <div><span>Descuento</span><b>${Number(inc.discount_pct)}% · ${money(inc.discount_amount)}</b></div>
@@ -441,8 +452,61 @@ export async function openIncident(id) {
         · En juego: <b>${money(o.base)}</b>
         ${o.requires_approval ? ' · <span style="color:#b45309;font-weight:700">requiere tu aprobación</span>' : ' · se resuelve sin aprobación'}
       </p>
-      ${opts.length ? opts.map((x) => `<div class="evline"><b>${esc(x.label)}</b>
-        <div>${esc(x.detalle || '')}</div></div>`).join('') : '<p class="small muted">Sin opciones para este caso.</p>'}`;
+      ${opts.length ? opts.map((x, i) => `<div class="evline" data-opt="${i}">
+        <label class="row" style="gap:.45rem;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" class="inc-opt-on" checked style="width:auto;margin-top:.2rem">
+          <span style="min-width:0">
+            <b>${esc(x.label)}</b>
+            <div class="small muted">${esc(x.detalle || '')}</div>
+          </span>
+        </label>
+        ${x.action === 'descuento' ? `<div class="row" style="gap:.4rem;margin:.35rem 0 0 1.5rem;flex-wrap:wrap">
+          <label class="small" style="min-width:0">Descuento %<br>
+            <input class="inc-pct" type="number" min="0" max="60" step="1" value="${Number(x.pct ?? o.pct ?? 0)}" style="width:5rem"></label>
+          <label class="small" style="min-width:0">Monto $<br>
+            <input class="inc-monto" type="number" min="0" step="0.01" value="${Number(x.monto ?? o.monto ?? 0)}" style="width:6.5rem"></label>
+        </div>` : ''}
+        <input type="hidden" class="inc-act" value="${esc(x.action)}">
+        <input type="hidden" class="inc-lbl" value="${esc(x.label)}">
+        <input type="hidden" class="inc-det" value="${esc(x.detalle || '')}">
+      </div>`).join('') : '<p class="small muted">Sin opciones para este caso.</p>'}
+      ${['reportado', 'autorizado'].includes(inc.status)
+        ? `<button class="btn sm primary" id="incEnviar" type="button" style="margin-top:.6rem">Enviar al cliente con estos ajustes</button>
+           <p class="small muted" style="margin:.35rem 0 0">Destildá lo que no quieras ofrecer. El descuento lo podés cambiar acá.</p>`
+        : ''}`;
+
+    // el gerente envía la oferta tal como quedó ajustada
+    document.getElementById('incEnviar')?.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget;
+      b.disabled = true;
+      const lista = [];
+      box.querySelectorAll('[data-opt]').forEach((el) => {
+        if (!el.querySelector('.inc-opt-on')?.checked) return;
+        const opt = {
+          action: el.querySelector('.inc-act').value,
+          label: el.querySelector('.inc-lbl').value,
+          detalle: el.querySelector('.inc-det').value,
+        };
+        const pct = el.querySelector('.inc-pct');
+        const monto = el.querySelector('.inc-monto');
+        if (pct && monto) {
+          opt.pct = Number(pct.value);
+          opt.monto = Number(monto.value);
+          opt.label = opt.label.replace(/\d+\s*%/, opt.pct + '%');
+          opt.detalle = `$${opt.monto} a favor del cliente`;
+        }
+        lista.push(opt);
+      });
+      if (!lista.length) { b.disabled = false; return toast('Dejá al menos una opción', 'err'); }
+      const { error } = await sb.rpc('ts_incident_offer', { p_id: id, p_options: lista });
+      b.disabled = false;
+      if (error) return toast(errMessage(error), 'err');
+      toast('Opciones enviadas al cliente');
+      INC.loaded = false;
+      await loadIncidents(true);
+      renderIncidents();
+      return openIncident(id);
+    });
   }).catch(() => {});
 
   // abrir documento con enlace firmado
