@@ -229,3 +229,9 @@ Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fa
 - **Corregido**: la unicidad de `order_item_id` era total, así que una línea con
   contingencia resuelta no podía volver a reportarse nunca. Ahora es índice parcial
   (`status not in ('resuelto','anulado')`): hay historial, pero solo un caso vivo.
+- **Bandeja de Gerencia agrupada**: los productos de un mismo reporte se muestran en
+  una sola tarjeta («BackupBox 2TB y 1 más») con la lista de productos, el monto en
+  juego sumado y un solo juego de botones que actúa sobre todos
+  («Enviar al cliente (2)», «Aprobar (2)»). Los KPI cuentan reportes, no casos sueltos.
+  La ficha suma el panel **Productos del mismo reporte** con acceso a cada uno.
+  Verificado inyectando datos en el panel publicado: 3 casos → 2 tarjetas.
