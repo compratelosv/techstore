@@ -371,3 +371,36 @@ ayuda de teclas pasó al `title`.
 **Pendiente**: notificaciones push (para que suene con la app cerrada) y borrar/editar
 mensajes desde la interfaz (la base ya lo permite: `deleted_at` y edición propia dentro
 de 15 minutos).
+
+### Avisos push: suena aunque el chat esté cerrado — 2026-12-02
+
+Piezas:
+
+1. **`sw.js`** (raíz del sitio) — recibe el aviso y lo muestra; al tocarlo abre `chat.html`
+   (reusa la pestaña si ya está abierta).
+2. **Botón 🔔 Avisarme** en la cabecera del chat: pide permiso, se suscribe con la clave
+   VAPID y guarda la suscripción en `ts_push_subs` (`ts_push_save`). Si ya estaba activo,
+   el mismo botón la desactiva (`ts_push_borrar` / `unsubscribe`).
+3. **Tabla `ts_push_subs`** con RLS por dueño (endpoint único, un registro por navegador).
+4. **Disparador** `trg_push_msg` en `ts_chat_messages`: cada mensaje nuevo llama por
+   `pg_net` a la Edge Function `push-send` con el secreto compartido. Va dentro de un
+   `begin … exception when others then null`, así **un fallo de aviso nunca frena el mensaje**.
+5. **Edge Function `push-send`** (`verify_jwt = false`, se autentica con `x-push-secret`
+   contra `ts_secrets`): busca el mensaje, el autor, los demás miembros del hilo y sus
+   suscripciones, y envía con `web-push` y las claves VAPID. Borra las suscripciones
+   muertas (404/410) y guarda el último error de las demás.
+
+**Prueba de punta a punta (real, no simulada)**
+- función con secreto incorrecto o ausente → **401**; sin `message_id` → *falta message_id*;
+  con id inexistente → *mensaje no válido*;
+- suscripción real del navegador guardada → inserté un mensaje de otro usuario →
+  `net._http_response` = `{"sent":1,"failed":0,"destinatarios":1}` y el service worker
+  mostró la notificación: **«Agente de ventas · Bodega :: Probando el aviso: revisá la caja 4»**;
+- con un endpoint falso → `{"sent":0,"failed":1}` (no rompe nada).
+
+Datos de la prueba borrados después (`conversaciones=0, mensajes=0, suscripciones=0`).
+
+**Límites honestos**: en iPhone los avisos web solo funcionan si la tienda se agrega a la
+pantalla de inicio (iOS 16.4+); en Android/Chrome funcionan directo. Las claves VAPID
+están en `ts_secrets` (nunca en el repo) y son de este proyecto: si se regeneran, hay que
+volver a activar los avisos en cada teléfono.
