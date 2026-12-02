@@ -197,3 +197,19 @@ Análisis y diseño completo en `docs/INTEGRACION-C807.md`. Estado al 2026-11-30
 - **Pendiente**: al importar catálogos o crear guías, la API responde
   *código 2 — Acceso denegado*. Todo el camino está construido y probado hasta
   ese punto; falta que C807 entregue credenciales de API válidas.
+
+## Cadena de custodia (2026-12-02)
+
+Modelo aplicado en la base (`supabase/migrations/20261202_custodia_y_actas.sql`).
+Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fases.
+
+- `ts_custody` — un acta por cada paso de mano: fase, áreas, quién entrega y quién
+  recibe, condición (`conforme` / `con_reserva`), firma con nombre y DUI, fotos.
+- `ts_custody_lines` — qué ítems iban en el acta y en qué condición cada uno.
+- `ts_incident_items` — varios productos afectados dentro del mismo caso, con
+  gravedad y opciones por producto.
+- `ts_incidents` suma `phase`, `custody_id`, `area_responsable` y `offer_approved`.
+- Regla implementada: recepción **con reserva** abre 4 h para reportar daño no
+  visible (trigger `ts_custody_reserve_trg`, verificado: firmada 12:43 → vence 16:43).
+- Fases: `ingreso_bodega` · `bodega_interna` · `entrega_transportista` · `en_ruta` ·
+  `entrega_cliente`. La fase del caso debe salir del acta vigente, no del reportante.
