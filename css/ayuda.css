@@ -87,6 +87,12 @@
 
 /* En teléfono: el lanzador más chico para no tapar botones y el panel a pantalla completa */
 @media (max-width:640px){
-  .ay-lanzador{padding:.55rem .85rem;font-size:.85rem;right:.75rem;bottom:.75rem}
+  .ay-lanzador{
+    width:48px;height:48px;padding:0;border-radius:50%;
+    right:.75rem;bottom:.75rem;justify-content:center;
+  }
+  .ay-lanzador-txt{display:none}
+  .ay-lanzador::before{content:"?";font-weight:800;font-size:1.15rem;line-height:1}
+  .ay-lanzador .ay-punto{position:absolute;top:8px;right:8px}
   .ay-panel{right:0;bottom:0;width:100vw;height:min(85vh,620px);border-radius:var(--radius) var(--radius) 0 0}
 }

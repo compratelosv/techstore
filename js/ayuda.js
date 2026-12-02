@@ -587,7 +587,8 @@ function cerrar() {
 function montar() {
   if (document.getElementById('ayLanzador')) return;
 
-  lanzador = el('button', 'ay-lanzador', 'Ayuda');
+  lanzador = el('button', 'ay-lanzador');
+  lanzador.append(el('span', 'ay-lanzador-txt', 'Ayuda'));
   lanzador.id = 'ayLanzador';
   lanzador.type = 'button';
   lanzador.setAttribute('aria-haspopup', 'dialog');
