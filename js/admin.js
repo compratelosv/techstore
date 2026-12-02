@@ -1408,8 +1408,15 @@ async function renderDeliveries() {
   const calls = [sb.rpc('ts_courier_orders', { p_scope: scope })];
   if (scope !== 'today') calls.push(sb.rpc('ts_courier_orders', { p_scope: 'today' }));
 
-  const [res, todayRes] = await Promise.all(calls);
+  const [res, todayRes, incRes] = await Promise.all([...calls, sb.rpc('ts_courier_open_incidents')]);
   if (res.error) return toast(errMessage(res.error), 'err');
+
+  // contingencias sin resolver de mis pedidos: bloquean la entrega
+  const abiertas = {};
+  (Array.isArray(incRes?.data) ? incRes.data : []).forEach((i) => {
+    (abiertas[i.order_id] = abiertas[i.order_id] || []).push(i);
+  });
+  const SEV_TXT = { leve: 'daño leve', moderado: 'daño moderado', grave: 'daño grave', no_funcional: 'no funciona' };
 
   const list = res.data || [];
   state.deliveries = list;
@@ -1427,6 +1434,7 @@ async function renderDeliveries() {
   $('#delList').innerHTML = list
     .map((o) => {
       const st = o.scan_state || { required: 0, scanned: 0, order_tag: 0 };
+      const casos = abiertas[o.id] || [];
       const completo = Number(st.order_tag) > 0 || Number(st.scanned) >= Number(st.required);
       const maps = [o.ship_line1, o.ship_city, o.ship_department].filter(Boolean).join(', ');
       const tel = (o.customer_phone || '').replace(/[^\d+]/g, '');
@@ -1447,6 +1455,10 @@ async function renderDeliveries() {
         <div class="small muted" style="margin:.4rem 0">
           ${(o.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}
         </div>
+        ${casos.length ? `<div class="small" style="margin:.35rem 0;padding:.45rem .6rem;border-radius:.55rem;background:#fff7ed;border:1px solid #fdba74;color:#9a3412">
+          ⚠ <b>${casos.length} contingencia${casos.length > 1 ? 's' : ''} sin resolver</b> · entrega bloqueada
+          <div style="margin-top:.2rem">${casos.map((c) => `${esc(c.product_name || 'Producto')} <span style="opacity:.75">(${esc(SEV_TXT[c.severity] || c.severity)})</span>`).join(' · ')}</div>
+        </div>` : ''}
         ${activo ? `<div class="small" style="margin:.2rem 0;color:${completo ? 'var(--ok,#4ec9a5)' : 'var(--muted)'}">
           ${completo ? '✓ Paquete escaneado y verificado' : `Escaneos: ${st.scanned}/${st.required}`}
         </div>` : ''}
@@ -1458,11 +1470,12 @@ async function renderDeliveries() {
           ${tel ? `<a class="btn sm ghost" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}
           <a class="btn sm ghost" href="sticker.html?id=${o.id}" target="_blank" rel="noopener">🏷️ Etiqueta</a>
           ${o.status === 'entregado' ? `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank">🧾 Ticket</a>` : ''}
-          ${activo && puedeEscanear
+          ${activo && puedeEscanear && !casos.length
             ? `<button class="btn sm primary" data-cr-scan="${o.id}">
                  📷 ${o.status === 'listo' ? 'Escanear para salir a ruta' : 'Escanear entrega'}
                </button>`
             : ''}
+          ${activo && casos.length ? `<span class="small" style="color:#9a3412">Lo resuelve Gerencia</span>` : ''}
           ${o.status === 'en_ruta'
             ? `<button class="btn sm ghost" data-cr-incident="${o.id}" type="button">⚠️ Contingencia</button>`
             : ''}

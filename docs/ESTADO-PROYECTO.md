@@ -213,3 +213,11 @@ Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fa
   visible (trigger `ts_custody_reserve_trg`, verificado: firmada 12:43 → vence 16:43).
 - Fases: `ingreso_bodega` · `bodega_interna` · `entrega_transportista` · `en_ruta` ·
   `entrega_cliente`. La fase del caso debe salir del acta vigente, no del reportante.
+- **Firma en el escáner** (`admin.js`): al escanear el paquete en bodega se abre el
+  acta bodega → transporte (conforme / con reserva, quién recibe, DUI, observación);
+  al entregar se registra sola el acta `entrega_cliente` con el DUI y la firma que
+  ya captura el acta de entrega.
+- **Aviso de contingencias en la ficha del transportista**: `ts_courier_open_incidents()`
+  devuelve solo los casos abiertos de sus pedidos (la tabla no se abre al rol). La
+  ficha pinta banda naranja con producto y gravedad, y **oculta el botón de escanear**
+  mientras haya un caso sin resolver.
