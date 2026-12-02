@@ -23,10 +23,24 @@ export const INC_STATUS = {
 
 const ACTION_LABEL = {
   aceptar_averia: 'Acepta el producto con descuento',
+  descuento: 'Acepta el producto con descuento (se le descuenta)',
   sustituir: 'Pide sustitución por uno nuevo',
   cancelar_item: 'Cancela ese producto',
   cancelar_todo: 'Cancela todo el pedido',
+  reembolso: 'Pide que le devuelvan el dinero',
 };
+
+/* tiempo que le queda al cliente para decidir, en rojo si apura */
+function reloj(iso) {
+  if (!iso) return '';
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return '<span style="color:#b91c1c;font-weight:700">plazo vencido</span>';
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const txt = h >= 1 ? `${h} h ${m} min` : `${m} min`;
+  const color = ms < 6 * 3600000 ? '#b91c1c' : ms < 12 * 3600000 ? '#b45309' : 'inherit';
+  return `<span style="color:${color};font-weight:600">vence en ${txt}</span>`;
+}
 
 export const INC = { list: [], loaded: false, me: null, isAdmin: false, scope: 'abiertos' };
 
@@ -70,7 +84,15 @@ function closeDrawer() {
 
 /* ---------------- lista ---------------- */
 export function renderIncidents() {
-  const inc = INC.list;
+  // primero lo más grave, y a igual gravedad, lo que vence antes
+  const PESO = { no_funcional: 0, grave: 1, moderado: 2, leve: 3 };
+  const inc = [...INC.list].sort((a, b) => {
+    const pa = PESO[a.severity] ?? 9, pb = PESO[b.severity] ?? 9;
+    if (pa !== pb) return pa - pb;
+    const ea = a.expires_at ? new Date(a.expires_at).getTime() : Infinity;
+    const eb = b.expires_at ? new Date(b.expires_at).getTime() : Infinity;
+    return ea - eb;
+  });
   const porAprobar = inc.filter((i) => i.requires_approval && ['reportado', 'esperando_datos', 'necesita_datos'].includes(i.status));
   const conCliente = inc.filter((i) => ['notificado', 'decidido'].includes(i.status));
   const esperando = inc.filter((i) => i.status === 'esperando_stock');
@@ -99,20 +121,20 @@ export function renderIncidents() {
             ${i.requires_approval ? '<span class="inc-gate">Requiere mi aprobación</span>' : ''}
           </div>
           <div class="small muted">${esc(i.order_code)} · ${esc(i.customer || '')}${i.phone ? ' · ' + esc(i.phone) : ''}</div>
-          <div class="small muted">${i.courier ? '🛵 ' + esc(i.courier) + ' · ' : ''}${i.units_damaged || 1} u. con daño · stock hoy: ${i.stock_hoy ?? '—'}</div>
+          <div class="small muted">${i.courier ? '🛵 ' + esc(i.courier) + ' · ' : ''}${i.units_damaged || 1} u. con daño · stock hoy: ${i.stock_hoy ?? '—'}${i.unit_price ? ' · en juego: ' + money(Number(i.unit_price) * (Number(i.qty) || 1)) : ''}</div>
           <div class="small" style="margin-top:.25rem">${esc(i.description || '')}</div>
           ${i.approval_reason ? `<div class="small" style="color:#b45309">⚠ ${esc(i.approval_reason)}</div>` : ''}
           ${i.customer_action ? `<div class="small" style="margin-top:.2rem">El cliente eligió: <b>${esc(ACTION_LABEL[i.customer_action] || i.customer_action)}</b>${i.compensation_mode ? ' · ' + esc(i.compensation_mode) : ''}${i.discount_amount ? ' · ' + money(i.discount_amount) : ''}</div>` : ''}
         </div>
         <div class="inc-right">
           <span class="inc-estado ${esc(i.status)}">${esc(INC_STATUS[i.status] || i.status)}</span>
-          ${i.expires_at ? `<span class="small muted">vence ${fmtDate(i.expires_at)}</span>` : ''}
+          ${i.expires_at ? `<span class="small muted">${reloj(i.expires_at)}</span>` : ''}
         </div>
       </div>
       <div class="inc-foot">
         <button class="btn sm ghost" data-inc-chat="${i.id}" type="button">💬 Conversación</button>
         <button class="btn sm ghost" data-open-inc="${i.id}" type="button">Ver ficha</button>
-        ${puede ? `<button class="btn sm primary" data-inc-ok="${i.id}" type="button">Aprobar</button>
+        ${puede && INC.isAdmin ? `<button class="btn sm primary" data-inc-ok="${i.id}" type="button">Aprobar</button>
                    <button class="btn sm ghost" data-inc-no="${i.id}" type="button">Anular</button>` : ''}
         ${i.status === 'autorizado' ? `<button class="btn sm primary" data-inc-offer="${i.id}" type="button">Enviar al cliente</button>` : ''}
         ${i.status === 'decidido' ? `<button class="btn sm primary" data-inc-exec="${i.id}" type="button">Ejecutar</button>` : ''}
@@ -314,6 +336,11 @@ export async function openIncident(id) {
       </div>
 
       <div class="panel">
+        <h3 style="margin-top:0">Lo que vería el cliente</h3>
+        <div id="incOpts"><p class="small muted">Calculando…</p></div>
+      </div>
+
+      <div class="panel">
         <h3 style="margin-top:0">Pruebas del daño</h3>
         <div id="incDocs">${fotos.length ? fotos.map((d) => `
           <div class="rq-doc"><span>${esc(d.kind)}</span><b>${esc(d.file_name || d.file_path.split('/').pop())}</b>
@@ -338,6 +365,25 @@ export async function openIncident(id) {
       </div>`,
     foot: botones.join(' '),
   });
+
+  // qué opciones recibiría el cliente, calculadas en vivo
+  sb.rpc('ts_incident_options', { p_incident_id: id }).then(({ data }) => {
+    const box = document.getElementById('incOpts');
+    if (!box) return;
+    const o = data || {};
+    const opts = Array.isArray(o.options) ? o.options : [];
+    const reemplazo = o.reemplazo === 'hoy' ? 'hay stock · entrega inmediata'
+      : o.reemplazo === 'espera' ? 'se repone con el proveedor'
+      : 'sin fuente de reemplazo';
+    box.innerHTML = `
+      <p class="small" style="margin:.1rem 0 .5rem">
+        Reemplazo: <b>${reemplazo}</b>
+        · En juego: <b>${money(o.base)}</b>
+        ${o.requires_approval ? ' · <span style="color:#b45309;font-weight:700">requiere tu aprobación</span>' : ' · se resuelve sin aprobación'}
+      </p>
+      ${opts.length ? opts.map((x) => `<div class="evline"><b>${esc(x.label)}</b>
+        <div>${esc(x.detalle || '')}</div></div>`).join('') : '<p class="small muted">Sin opciones para este caso.</p>'}`;
+  }).catch(() => {});
 
   // abrir documento con enlace firmado
   $('#incDocs').onclick = async (e) => {
