@@ -101,7 +101,7 @@ h3{font-size:1.05rem}
 }
 .hc-strip > div{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .hc-strip b{font-size:.82rem;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hc-strip small{font-size:.72rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-strip small{font-size:.72rem;color:var(--ink-2);line-height:1.15}
 .actions{display:flex;gap:.7rem;flex-wrap:wrap}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
@@ -420,3 +420,9 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .repl-cita{margin:.2rem 0 .55rem;font-size:.88rem;font-weight:700;color:#0a6b45}
 .repl-msg{margin:.45rem 0 0;min-height:1.1em;color:var(--muted)}
 .repl-msg.err{color:#b00020}
+
+/* En teléfono: dejar aire al final para que el botón de ayuda no tape contenido */
+@media (max-width:640px){
+  body{padding-bottom:4.5rem}
+  .hc-strip{align-items:flex-start}
+}
