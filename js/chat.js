@@ -72,7 +72,7 @@ function pintarLista() {
     const quien = ult && ult.author && ult.author !== S.perfil?.full_name ? ult.author.split(' ')[0] + ': ' : '';
     const texto = ult ? (ult.kind === 'foto' ? '📷 Foto' : quemar(quien + (ult.body || ''))) : 'Sin mensajes todavía';
     return `<div class="conv ${c.id === S.activa ? 'on' : ''}" data-conv="${c.id}">
-      <div class="ic">${ICONO[c.kind] || '💬'}</div>
+      <div class="ic">${ICONO[c.area] || ICONO[c.kind] || '💬'}</div>
       <div class="mid">
         <div class="t">${esc(c.title)}</div>
         <div class="s">${texto}</div>
