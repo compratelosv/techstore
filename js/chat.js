@@ -122,7 +122,7 @@ async function cargarMensajes() {
   const rutas = (data || []).filter((m) => m.attachment_path).map((m) => m.attachment_path);
   if (rutas.length) {
     const { data: firmadas } = await sb.storage.from('chat').createSignedUrls(rutas, 3600);
-    (firmadas || []).forEach((f) => { if (f.signedUrl) S.urls[f.path] = f.signedUrl; });
+    (firmadas || []).forEach((f) => { const u = f.signedUrl || f.signedURL; if (u) S.urls[f.path] = u; });
   }
 
   const caja = $('#msgs');
