@@ -329,3 +329,45 @@ para eso hace falta push (PWA + service worker) o WhatsApp (sigue bloqueado por 
 
 **Pendiente**: adjuntos desde la interfaz, directos entre personas (el tipo `directo`
 existe y la UI lo pinta, pero falta el botón para abrirlos), y notificaciones push.
+
+---
+
+## Chat: fotos adjuntas y chats directos — 2026-12-02
+
+**Fotos.** Bucket privado `chat` (8 MB por archivo, solo jpg/png/webp/heic). La carpeta
+es el id de la conversación: `chat/<conversation_id>/<uuid>.jpg`. Las políticas de
+`storage.objects` usan `ts_is_member(ts_chat_folder_conv(name))`, así que solo los
+participantes de ese hilo pueden subir o leer; el dueño puede borrar lo suyo.
+En pantalla se resuelven con `createSignedUrls` (1 h) porque el bucket no es público.
+Botón 📷 en la barra de escribir, con `capture="environment"` para que en el teléfono
+abra la cámara directamente.
+
+**Chats directos.** `ts_chat_open_direct(p_user)` con clave determinista
+`dm_key = least(id1,id2):greatest(id1,id2)` e índice único parcial: una sola conversación
+por pareja, sin importar quién la abra. Solo el personal abre directos; los clientes
+siguen hablando por su pedido. El botón ＋ lista los compañeros (`ts_chat_contactos`).
+
+**Verificado con claims reales (transacción revertida)**
+- misma pareja, dos llamadas → **un solo hilo**; abriéndolo en sentido inverso →
+  el mismo hilo; otra pareja → hilo aparte;
+- un cliente intentando abrir un directo → *Solo el personal abre chats directos*;
+- un miembro sube foto a su hilo ✔ / alguien ajeno → *new row violates row-level
+  security policy for table "objects"*.
+
+**Defecto real encontrado en mi propio SQL**: la primera versión de
+`ts_chat_open_direct` buscaba el hilo con `group by … having count(*) = 2`, pero al
+unir miembros por conversación el conteo daba 1, así que **creaba un hilo nuevo en cada
+llamada**. Se sustituyó por `dm_key` + índice único.
+
+**Interfaz verificada con datos simulados**: burbuja de foto con imagen cargada
+(320×220, burbuja 333 px), vista previa «📷 Foto» en la lista, diálogo ＋ con los
+compañeros y su rol, y al elegir uno se abre el hilo correcto. En móvil (390×844) no
+hay desborde horizontal y la foto se ve completa.
+
+**Ajustes de móvil tras mirar la captura**: el *placeholder* del campo de escribir se
+cortaba porque el texto era largo para 227 px; ahora dice «Escribí un mensaje…» y la
+ayuda de teclas pasó al `title`.
+
+**Pendiente**: notificaciones push (para que suene con la app cerrada) y borrar/editar
+mensajes desde la interfaz (la base ya lo permite: `deleted_at` y edición propia dentro
+de 15 minutos).
