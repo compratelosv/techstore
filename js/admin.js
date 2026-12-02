@@ -1537,7 +1537,8 @@ function startDeliveryScan(orderId) {
             setTimeout(() => { renderDeliveries(); openActa(orderId); }, 700);
           } else {
             toast('Paquete verificado: el pedido salió a ruta');
-            setTimeout(() => renderDeliveries(), 700);
+            // el paquete cambia de manos: firma el acta de recepción
+            setTimeout(() => { renderDeliveries(); pedirActaRecepcion(orderId); }, 700);
           }
         } else {
           scanFeedback(`✓ ${nombre} · ${data.scanned}/${data.required}`, 'hit');
@@ -1547,6 +1548,74 @@ function startDeliveryScan(orderId) {
       }
     },
   }).then(() => renderDeliveries());
+}
+
+/* ---------------- actas de custodia: cada paso de mano firmado ---------------- */
+async function actaCustodia({ orderId, phase, toArea = null, condition = 'conforme', signerName = null, signerDui = null, note = null }) {
+  const p = state.profile || {};
+  const { error } = await sb.from('ts_custody').insert({
+    order_id: orderId,
+    phase,
+    from_area: p.role === 'transportista' ? 'transporte' : 'bodega',
+    to_area: toArea,
+    from_user: p.id || null,
+    condition,
+    signer_name: signerName || p.full_name || null,
+    signer_dui: signerDui || null,
+    note: note || null,
+  });
+  if (error) { toast('No se pudo firmar el acta: ' + errMessage(error), 'err'); return false; }
+  return true;
+}
+
+/* recepción del paquete por el transportista: conforme o con reserva */
+function pedirActaRecepcion(orderId) {
+  const p = state.profile || {};
+  const order = (state.deliveries || []).find((o) => o.id === orderId) || {};
+  openDrawer({
+    title: 'Acta de traspaso',
+    subtitle: `${order.code || ''} · bodega → transporte`,
+    body: `
+      <p class="small muted" style="margin-top:0">Al firmar, el paquete queda bajo tu responsabilidad.
+      Si no podés revisarlo ahora, firmá <b>con reserva</b>: tenés 4 horas para reportar un daño que no se ve.</p>
+      <div class="field"><label>¿Cómo recibís?</label>
+        <label class="small" style="display:flex;gap:.45rem;align-items:center;margin:.3rem 0">
+          <input type="radio" name="custCond" value="conforme" checked> Conforme · lo revisé y está bien
+        </label>
+        <label class="small" style="display:flex;gap:.45rem;align-items:center">
+          <input type="radio" name="custCond" value="con_reserva"> Con reserva · todavía no lo revisé
+        </label>
+      </div>
+      <div class="field"><label>Quién recibe</label>
+        <input id="custNombre" value="${esc(p.full_name || '')}"></div>
+      <div class="field"><label>DUI (opcional)</label>
+        <input id="custDui" value="${esc(p.dui || '')}" placeholder="00000000-0"></div>
+      <div class="field"><label>Observación (opcional)</label>
+        <textarea id="custNote" rows="2" placeholder="Ej: caja golpeada en una esquina"></textarea></div>`,
+    foot: `<button class="btn ghost" data-close-drawer type="button">Cancelar</button>
+           <button class="btn primary" id="custFirmar" type="button">Firmar y continuar</button>`,
+  });
+
+  const btn = document.getElementById('custFirmar');
+  if (!btn) return;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    const condition = document.querySelector('input[name="custCond"]:checked')?.value || 'conforme';
+    const ok = await actaCustodia({
+      orderId,
+      phase: 'entrega_transportista',
+      toArea: 'transporte',
+      condition,
+      signerName: document.getElementById('custNombre')?.value.trim() || p.full_name || null,
+      signerDui: document.getElementById('custDui')?.value.trim() || null,
+      note: document.getElementById('custNote')?.value.trim() || null,
+    });
+    btn.disabled = false;
+    if (!ok) return;
+    toast(condition === 'con_reserva' ? 'Firmado con reserva · tenés 4 horas para reportar' : 'Firmado conforme');
+    try { closeDrawer(); } catch { closeDrawerUI(); }
+    if (typeof renderDeliveries === 'function') { try { await renderDeliveries(); } catch {} }
+  };
 }
 
 /* ---------------- acta de entrega ---------------- */
@@ -1725,6 +1794,16 @@ async function openActa(orderId) {
 
       toast('Entrega registrada con acta');
       if (avisoFirma) say(avisoFirma);
+      // paso de mano al cliente: queda firmado en la cadena de custodia
+      await actaCustodia({
+        orderId,
+        phase: 'entrega_cliente',
+        toArea: 'cliente',
+        condition: ok ? 'conforme' : 'con_reserva',
+        signerName: nombre || null,
+        signerDui: doc || null,
+        note: notes || null,
+      });
       // cerrar el drawer abierto y volver a la lista
       try { closeDrawer(); } catch { closeDrawerUI(); }
       if (state.profile?.role === 'transportista') {
