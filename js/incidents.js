@@ -134,9 +134,10 @@ export function renderIncidents() {
       <div class="inc-foot">
         <button class="btn sm ghost" data-inc-chat="${i.id}" type="button">💬 Conversación</button>
         <button class="btn sm ghost" data-open-inc="${i.id}" type="button">Ver ficha</button>
-        ${puede && INC.isAdmin ? `<button class="btn sm primary" data-inc-ok="${i.id}" type="button">Aprobar</button>
-                   <button class="btn sm ghost" data-inc-no="${i.id}" type="button">Anular</button>` : ''}
+        ${puede && !i.requires_approval ? `<button class="btn sm primary" data-inc-offer="${i.id}" type="button">Enviar al cliente</button>` : ''}
+        ${puede && i.requires_approval && INC.isAdmin ? `<button class="btn sm primary" data-inc-ok="${i.id}" type="button">Aprobar</button>` : ''}
         ${i.status === 'autorizado' ? `<button class="btn sm primary" data-inc-offer="${i.id}" type="button">Enviar al cliente</button>` : ''}
+        ${(puede || i.status === 'autorizado') && INC.isAdmin ? `<button class="btn sm ghost" data-inc-no="${i.id}" type="button">Anular</button>` : ''}
         ${i.status === 'decidido' ? `<button class="btn sm primary" data-inc-exec="${i.id}" type="button">Ejecutar</button>` : ''}
         ${i.compensation_mode === 'efectivo' && !i.cash_paid_at ? `<button class="btn sm" data-inc-cash="${i.id}" type="button" style="background:#fef3c7;border-color:#fbbf24">💵 Marcar efectivo entregado</button>` : ''}
       </div>
@@ -157,7 +158,7 @@ export function renderIncidents() {
     el.querySelector('[data-inc-no]')?.addEventListener('click', () => {
       const m = window.prompt('Motivo de la anulación:', 'no corresponde');
       if (m === null) return;
-      accion('ts_incident_approve', { p_id: id, p_ok: false, p_reason: m }, 'Anulado');
+      accion('ts_incident_anular', { p_id: id, p_reason: m }, 'Anulado');
     });
     el.querySelector('[data-inc-offer]')?.addEventListener('click', () => accion('ts_incident_offer', { p_id: id }, 'Opciones enviadas al cliente'));
     el.querySelector('[data-inc-exec]')?.addEventListener('click', () => accion('ts_incident_execute', { p_id: id }, 'Ejecutado'));
