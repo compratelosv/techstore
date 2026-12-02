@@ -5,7 +5,7 @@ import { initPos, scanOnce, scanStream, stopScan, scanFeedback } from './pos.js?
 import { Scanner } from './scanner.js?v=90ef2e67';
 import { initMarketing, loadMarketing, renderMarketing, renderEditorial, renderContent, renderMetrics } from './marketing.js?v=7ad6e894';
 import { initRequisitions, loadRequisitions, renderRequisitions } from './requisitions.js?v=08a54485';
-import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=8c18ff4b';
+import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=1323dddb';
 import { initSupport, loadCases, renderCases } from './support.js?v=d2569642';
 import { initFiscal, loadFiscal } from './fiscal.js?v=d9153e51';
 import { rtIniciar, rtDetener } from './realtime.js?v=1';

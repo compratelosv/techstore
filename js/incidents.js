@@ -55,6 +55,14 @@ export async function loadIncidents(force = false, scope = null) {
     getUser(),
   ]);
   INC.list = Array.isArray(rows.data) ? rows.data : [];
+  // el agrupado (varios productos en un reporte) vive en la tabla
+  if (INC.list.length) {
+    const { data: g } = await sb.from('ts_incidents')
+      .select('id, group_id')
+      .in('id', INC.list.map((x) => x.id));
+    const mapa = new Map((g || []).map((x) => [x.id, x.group_id]));
+    INC.list.forEach((x) => { x.group_id = mapa.get(x.id) || null; });
+  }
   INC.me = user?.id || null;
   INC.loaded = true;
   INC.scope = usar;
@@ -93,10 +101,20 @@ export function renderIncidents() {
     const eb = b.expires_at ? new Date(b.expires_at).getTime() : Infinity;
     return ea - eb;
   });
-  const porAprobar = inc.filter((i) => i.requires_approval && ['reportado', 'esperando_datos', 'necesita_datos'].includes(i.status));
-  const conCliente = inc.filter((i) => ['notificado', 'decidido'].includes(i.status));
-  const esperando = inc.filter((i) => i.status === 'esperando_stock');
-  const resueltos = inc.filter((i) => i.status === 'resuelto');
+  // varios productos del mismo reporte = una sola tarjeta
+  const grupos = new Map();
+  for (const i of inc) {
+    const g = i.group_id || i.id;
+    if (!grupos.has(g)) grupos.set(g, []);
+    grupos.get(g).push(i);
+  }
+  const todos = [...grupos.values()];
+  const pendiente = ['reportado', 'esperando_datos', 'necesita_datos'];
+
+  const porAprobar = todos.filter((g) => g.some((i) => i.requires_approval && pendiente.includes(i.status)));
+  const conCliente = todos.filter((g) => g.some((i) => ['notificado', 'decidido'].includes(i.status)));
+  const esperando = todos.filter((g) => g.some((i) => i.status === 'esperando_stock'));
+  const resueltos = todos.filter((g) => g.every((i) => i.status === 'resuelto'));
 
   const k = document.getElementById('incKpis');
   if (k) k.innerHTML = `
@@ -111,60 +129,83 @@ export function renderIncidents() {
   const box = document.getElementById('incList');
   if (!box) return;
 
-  box.innerHTML = inc.map((i) => {
-    const puede = ['reportado', 'esperando_datos', 'necesita_datos'].includes(i.status);
-    return `<div class="inc-item" data-id="${i.id}">
+  box.innerHTML = todos.map((grupo) => {
+    const i = grupo[0];
+    const varios = grupo.length > 1;
+    const idsDe = (arr) => arr.map((x) => x.id).join(',');
+    const aprob = grupo.filter((x) => x.requires_approval && pendiente.includes(x.status));
+    const enviar = grupo.filter((x) => ['reportado', 'autorizado'].includes(x.status) && !x.requires_approval);
+    const anular = INC.isAdmin ? grupo.filter((x) => !['resuelto', 'anulado'].includes(x.status)) : [];
+    const ejecutar = grupo.filter((x) => x.status === 'decidido');
+    const efectivo = grupo.filter((x) => x.compensation_mode === 'efectivo' && !x.cash_paid_at);
+    const enJuego = grupo.reduce((s, x) => s + Number(x.unit_price || 0) * (Number(x.qty) || 1), 0);
+    const vence = grupo.map((x) => x.expires_at).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0];
+
+    return `<div class="inc-item" data-id="${i.id}" data-ids="${idsDe(grupo)}">
       <div class="inc-head">
         <div style="min-width:0">
-          <div class="inc-title">${esc(i.product_name || 'Producto')}
+          <div class="inc-title">${esc(i.product_name || 'Producto')}${varios ? ` <span class="small" style="opacity:.7">y ${grupo.length - 1} más</span>` : ''}
             <span class="inc-sev ${esc(i.severity)}">${esc(SEV[i.severity] || i.severity)}</span>
-            ${i.requires_approval ? '<span class="inc-gate">Requiere mi aprobación</span>' : ''}
+            ${aprob.length ? '<span class="inc-gate">Requiere mi aprobación</span>' : ''}
           </div>
           <div class="small muted">${esc(i.order_code)} · ${esc(i.customer || '')}${i.phone ? ' · ' + esc(i.phone) : ''}</div>
-          <div class="small muted">${i.courier ? '🛵 ' + esc(i.courier) + ' · ' : ''}${i.units_damaged || 1} u. con daño · stock hoy: ${i.stock_hoy ?? '—'}${i.unit_price ? ' · en juego: ' + money(Number(i.unit_price) * (Number(i.qty) || 1)) : ''}</div>
+          <div class="small muted">${i.courier ? '🛵 ' + esc(i.courier) + ' · ' : ''}${i.units_damaged || 1} u. con daño · stock hoy: ${i.stock_hoy ?? '—'}${enJuego ? ' · en juego: ' + money(enJuego) : ''}</div>
           <div class="small" style="margin-top:.25rem">${esc(i.description || '')}</div>
+          ${varios ? `<div style="margin:.35rem 0;padding:.45rem .6rem;border-left:3px solid #fdba74;background:#fffbf5">
+            <div class="small" style="font-weight:700">${grupo.length} productos en este reporte</div>
+            ${grupo.map((x) => `<div class="small">${esc(x.product_name)} · ${esc(SEV[x.severity] || x.severity)}${Number(x.discount_amount) ? ' · ' + money(x.discount_amount) : ''}</div>`).join('')}
+          </div>` : ''}
           ${i.approval_reason ? `<div class="small" style="color:#b45309">⚠ ${esc(i.approval_reason)}</div>` : ''}
           ${i.customer_action ? `<div class="small" style="margin-top:.2rem">El cliente eligió: <b>${esc(ACTION_LABEL[i.customer_action] || i.customer_action)}</b>${i.compensation_mode ? ' · ' + esc(i.compensation_mode) : ''}${i.discount_amount ? ' · ' + money(i.discount_amount) : ''}</div>` : ''}
         </div>
         <div class="inc-right">
           <span class="inc-estado ${esc(i.status)}">${esc(INC_STATUS[i.status] || i.status)}</span>
-          ${i.expires_at ? `<span class="small muted">${reloj(i.expires_at)}</span>` : ''}
+          ${vence ? `<span class="small muted">${reloj(vence)}</span>` : ''}
         </div>
       </div>
       <div class="inc-foot">
         <button class="btn sm ghost" data-inc-chat="${i.id}" type="button">💬 Conversación</button>
         <button class="btn sm ghost" data-open-inc="${i.id}" type="button">Ver ficha</button>
-        ${puede && !i.requires_approval ? `<button class="btn sm primary" data-inc-offer="${i.id}" type="button">Enviar al cliente</button>` : ''}
-        ${puede && i.requires_approval && INC.isAdmin ? `<button class="btn sm primary" data-inc-ok="${i.id}" type="button">Aprobar</button>` : ''}
-        ${i.status === 'autorizado' ? `<button class="btn sm primary" data-inc-offer="${i.id}" type="button">Enviar al cliente</button>` : ''}
-        ${(puede || i.status === 'autorizado') && INC.isAdmin ? `<button class="btn sm ghost" data-inc-no="${i.id}" type="button">Anular</button>` : ''}
-        ${i.status === 'decidido' ? `<button class="btn sm primary" data-inc-exec="${i.id}" type="button">Ejecutar</button>` : ''}
-        ${i.compensation_mode === 'efectivo' && !i.cash_paid_at ? `<button class="btn sm" data-inc-cash="${i.id}" type="button" style="background:#fef3c7;border-color:#fbbf24">💵 Marcar efectivo entregado</button>` : ''}
+        ${enviar.length ? `<button class="btn sm primary" data-inc-offer="${idsDe(enviar)}" type="button">Enviar al cliente${enviar.length > 1 ? ' (' + enviar.length + ')' : ''}</button>` : ''}
+        ${aprob.length && INC.isAdmin ? `<button class="btn sm primary" data-inc-ok="${idsDe(aprob)}" type="button">Aprobar${aprob.length > 1 ? ' (' + aprob.length + ')' : ''}</button>` : ''}
+        ${anular.length ? `<button class="btn sm ghost" data-inc-no="${idsDe(anular)}" type="button">Anular</button>` : ''}
+        ${ejecutar.length ? `<button class="btn sm primary" data-inc-exec="${idsDe(ejecutar)}" type="button">Ejecutar${ejecutar.length > 1 ? ' (' + ejecutar.length + ')' : ''}</button>` : ''}
+        ${efectivo.length ? `<button class="btn sm" data-inc-cash="${idsDe(efectivo)}" type="button" style="background:#fef3c7;border-color:#fbbf24">💵 Marcar efectivo entregado</button>` : ''}
       </div>
     </div>`;
   }).join('');
 
   box.querySelectorAll('.inc-item').forEach((el) => {
-    const id = el.dataset.id;
-    const accion = async (fn, args, msg) => {
-      const { error } = await sb.rpc(fn, args);
-      if (error) return toast(errMessage(error), 'err');
+    const attrIds = (name) => (el.querySelector(`[data-inc-${name}]`)?.getAttribute(`data-inc-${name}`) || '')
+      .split(',').filter(Boolean);
+
+    const correr = async (fn, ids, build, msg) => {
+      if (!ids.length) return;
+      for (const id of ids) {
+        const { error } = await sb.rpc(fn, build ? build(id) : { p_id: id });
+        if (error) return toast(errMessage(error), 'err');
+      }
       if (msg) toast(msg, 'ok');
       INC.loaded = false;
       await loadIncidents(true);
       renderIncidents();
     };
-    el.querySelector('[data-inc-ok]')?.addEventListener('click', () => accion('ts_incident_approve', { p_id: id, p_ok: true }, 'Aprobado'));
+
+    el.querySelector('[data-inc-ok]')?.addEventListener('click', () =>
+      correr('ts_incident_approve', attrIds('ok'), (id) => ({ p_id: id, p_ok: true }), 'Aprobado'));
     el.querySelector('[data-inc-no]')?.addEventListener('click', () => {
       const m = window.prompt('Motivo de la anulación:', 'no corresponde');
       if (m === null) return;
-      accion('ts_incident_anular', { p_id: id, p_reason: m }, 'Anulado');
+      correr('ts_incident_anular', attrIds('no'), (id) => ({ p_id: id, p_reason: m }), 'Anulado');
     });
-    el.querySelector('[data-inc-offer]')?.addEventListener('click', () => accion('ts_incident_offer', { p_id: id }, 'Opciones enviadas al cliente'));
-    el.querySelector('[data-inc-exec]')?.addEventListener('click', () => accion('ts_incident_execute', { p_id: id }, 'Ejecutado'));
-    el.querySelector('[data-inc-cash]')?.addEventListener('click', () => accion('ts_mark_cash_paid', { p_id: id }, 'Efectivo marcado'));
-    el.querySelector('[data-inc-chat]')?.addEventListener('click', () => abrirChat(id));
-    el.querySelector('[data-open-inc]')?.addEventListener('click', () => openIncident(id));
+    el.querySelector('[data-inc-offer]')?.addEventListener('click', () =>
+      correr('ts_incident_offer', attrIds('offer'), null, 'Opciones enviadas al cliente'));
+    el.querySelector('[data-inc-exec]')?.addEventListener('click', () =>
+      correr('ts_incident_execute', attrIds('exec'), null, 'Ejecutado'));
+    el.querySelector('[data-inc-cash]')?.addEventListener('click', () =>
+      correr('ts_mark_cash_paid', attrIds('cash'), null, 'Efectivo marcado'));
+    el.querySelector('[data-inc-chat]')?.addEventListener('click', () => abrirChat(el.dataset.id));
+    el.querySelector('[data-open-inc]')?.addEventListener('click', () => openIncident(el.dataset.id));
   });
 }
 
@@ -307,6 +348,13 @@ export async function openIncident(id) {
   const offer = (offers.data || [])[0] || null;
   const clientUrl = offer ? `${location.origin}${location.pathname.replace(/admin\.html$/, '')}contingencia.html?t=${offer.token}` : null;
 
+  // si el reporte cubría varios productos, mostrarlos todos
+  const hermanos = inc.group_id
+    ? ((await sb.from('ts_incidents')
+        .select('id, product_name, severity, status, discount_amount, customer_action')
+        .eq('group_id', inc.group_id).order('created_at')).data || [])
+    : [];
+
   const botones = [];
   const esAdmin = INC.isAdmin;
   if (inc.status === 'reportado' && !inc.requires_approval) botones.push('<button class="btn primary" data-act="offer">Enviar al cliente</button>');
@@ -336,6 +384,16 @@ export async function openIncident(id) {
         ${inc.coupon_code ? `<p class="small" style="margin:.3rem 0 0">Cupón emitido: <b class="mono">${esc(inc.coupon_code)}</b></p>` : ''}
         ${Number(inc.refund_amount) > 0 ? `<p class="small" style="margin:.3rem 0 0">Reembolso: <b>${money(inc.refund_amount)}</b></p>` : ''}
       </div>
+
+      ${hermanos.length > 1 ? `<div class="panel">
+        <h3 style="margin-top:0">Productos del mismo reporte</h3>
+        ${hermanos.map((h) => `<div class="small" style="padding:.25rem 0;border-bottom:1px solid var(--border,#e5e5e5)">
+          ${h.id === inc.id ? '▸ ' : ''}<b>${esc(h.product_name)}</b>
+          <span class="inc-sev ${esc(h.severity)}">${esc(SEV[h.severity] || h.severity)}</span>
+          <span class="muted">· ${esc(INC_STATUS[h.status] || h.status)}</span>
+          ${h.id !== inc.id ? `<button class="btn sm ghost" data-hermano="${h.id}" type="button" style="margin-left:.4rem">Abrir</button>` : ''}
+        </div>`).join('')}
+      </div>` : ''}
 
       <div class="panel">
         <h3 style="margin-top:0">Lo que vería el cliente</h3>
@@ -404,6 +462,11 @@ export async function openIncident(id) {
     try { await navigator.clipboard.writeText(copyBtn.dataset.copy); toast('Enlace copiado'); }
     catch { document.getElementById('incLink')?.select(); toast('Copia el enlace seleccionado', 'err'); }
   };
+
+  // abrir otro producto del mismo reporte
+  document.querySelectorAll('[data-hermano]').forEach((b) => {
+    b.onclick = () => openIncident(b.dataset.hermano);
+  });
 
   $('#dFoot').onclick = async (e) => {
     const b = e.target.closest('[data-act]');
