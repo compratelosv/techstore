@@ -327,3 +327,73 @@ $$;
 
 grant execute on function ts_chat_open_direct(uuid) to authenticated;
 grant execute on function ts_chat_contactos() to authenticated;
+
+-- ============================================================================
+-- Parte 3 — avisos push (que suene aunque el chat esté cerrado)
+-- Las claves VAPID y el secreto del disparador viven en ts_secrets:
+--   vapid_public, vapid_private (base64url), push_secret, push_fn_url
+-- No se versionan valores reales.
+-- ============================================================================
+
+create extension if not exists pg_net;
+
+create table if not exists ts_push_subs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  ua text,
+  created_at timestamptz not null default now(),
+  last_ok timestamptz,
+  last_error text
+);
+
+alter table ts_push_subs enable row level security;
+
+create policy subs_own on ts_push_subs for select using (user_id = auth.uid());
+create policy subs_own_ins on ts_push_subs for insert with check (user_id = auth.uid());
+create policy subs_own_upd on ts_push_subs for update using (user_id = auth.uid());
+create policy subs_own_del on ts_push_subs for delete using (user_id = auth.uid());
+
+create or replace function ts_push_save(p_endpoint text, p_p256dh text, p_auth text, p_ua text default null)
+returns void language plpgsql security definer set search_path='public','pg_temp' as $f$
+begin
+  if auth.uid() is null then raise exception 'Hay que iniciar sesión' using errcode='42501'; end if;
+  insert into ts_push_subs (user_id, endpoint, p256dh, auth, ua)
+  values (auth.uid(), p_endpoint, p_p256dh, p_auth, p_ua)
+  on conflict (endpoint) do update
+     set p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua, user_id = excluded.user_id
+   where ts_push_subs.user_id = auth.uid();
+end $f$;
+
+create or replace function ts_push_borrar(p_endpoint text) returns void
+language sql security definer set search_path='public','pg_temp' as $$
+  delete from ts_push_subs where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+
+-- cada mensaje nuevo llama a la Edge Function push-send (nunca frena el envío)
+create or replace function ts_push_notify() returns trigger
+language plpgsql security definer set search_path='public','pg_temp' as $f$
+declare v_url text; v_secret text;
+begin
+  select value into v_url    from ts_secrets where key = 'push_fn_url';
+  select value into v_secret from ts_secrets where key = 'push_secret';
+  if v_url is null or v_secret is null then return new; end if;
+  begin
+    perform net.http_post(
+      url := v_url,
+      headers := jsonb_build_object('Content-Type','application/json','x-push-secret', v_secret),
+      body := jsonb_build_object('message_id', new.id, 'conversation_id', new.conversation_id),
+      timeout_milliseconds := 4000);
+  exception when others then null;
+  end;
+  return new;
+end $f$;
+
+drop trigger if exists trg_push_msg on ts_chat_messages;
+create trigger trg_push_msg after insert on ts_chat_messages
+  for each row execute function ts_push_notify();
+
+grant execute on function ts_push_save(text,text,text,text) to authenticated;
+grant execute on function ts_push_borrar(text) to authenticated;
