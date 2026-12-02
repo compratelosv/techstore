@@ -221,3 +221,11 @@ Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fa
   devuelve solo los casos abiertos de sus pedidos (la tabla no se abre al rol). La
   ficha pinta banda naranja con producto y gravedad, y **oculta el botón de escanear**
   mientras haya un caso sin resolver.
+- **Reporte con varios productos**: el transportista marca varios productos de la
+  ficha y envía **un solo reporte** (`ts_incident_create_group`, comparten `group_id`);
+  cada producto conserva su propio descuento. El reporte **ya no manda al cliente a
+  decidir**: cae en Gerencia y vuelve a la lista con el aviso. El formulario suma
+  *Tipo de daño* (golpe, rayón, mojado, no enciende, pieza faltante, presentación).
+- **Corregido**: la unicidad de `order_item_id` era total, así que una línea con
+  contingencia resuelta no podía volver a reportarse nunca. Ahora es índice parcial
+  (`status not in ('resuelto','anulado')`): hay historial, pero solo un caso vivo.

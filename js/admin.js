@@ -1435,6 +1435,7 @@ async function renderDeliveries() {
     .map((o) => {
       const st = o.scan_state || { required: 0, scanned: 0, order_tag: 0 };
       const casos = abiertas[o.id] || [];
+      const grupos = new Set(casos.map((c) => c.group_id || c.incident_id));
       const completo = Number(st.order_tag) > 0 || Number(st.scanned) >= Number(st.required);
       const maps = [o.ship_line1, o.ship_city, o.ship_department].filter(Boolean).join(', ');
       const tel = (o.customer_phone || '').replace(/[^\d+]/g, '');
@@ -1456,7 +1457,7 @@ async function renderDeliveries() {
           ${(o.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(' · ')}
         </div>
         ${casos.length ? `<div class="small" style="margin:.35rem 0;padding:.45rem .6rem;border-radius:.55rem;background:#fff7ed;border:1px solid #fdba74;color:#9a3412">
-          ⚠ <b>${casos.length} contingencia${casos.length > 1 ? 's' : ''} sin resolver</b> · entrega bloqueada
+          ⚠ <b>${grupos.size} contingencia${grupos.size > 1 ? 's' : ''} sin resolver</b> · entrega bloqueada${casos.length > 1 ? ` · ${casos.length} productos` : ''}
           <div style="margin-top:.2rem">${casos.map((c) => `${esc(c.product_name || 'Producto')} <span style="opacity:.75">(${esc(SEV_TXT[c.severity] || c.severity)})</span>`).join(' · ')}</div>
         </div>` : ''}
         ${activo ? `<div class="small" style="margin:.2rem 0;color:${completo ? 'var(--ok,#4ec9a5)' : 'var(--muted)'}">
@@ -1871,6 +1872,19 @@ function openCourierIncident(orderId) {
       </div>
 
       <div class="field">
+        <label>Tipo de daño</label>
+        <select id="incTipo">
+          <option>Golpe o caída</option>
+          <option>Rayón o raspón</option>
+          <option>Mojado / humedad</option>
+          <option>No enciende</option>
+          <option>Pieza faltante</option>
+          <option>Caja o presentación dañada</option>
+          <option>Otro</option>
+        </select>
+      </div>
+
+      <div class="field">
         <label>¿Qué pasó? *</label>
         <textarea id="incDesc" rows="3" placeholder="Ej: la caja venía golpeada y la pantalla tiene una raya"></textarea>
       </div>
@@ -1883,7 +1897,7 @@ function openCourierIncident(orderId) {
       <div class="msg" id="incMsg"></div>`,
     foot: `
       <button class="btn ghost" data-close-drawer type="button">Cancelar</button>
-      <button class="btn primary" id="incSave" type="button">Reportar y mostrar opciones</button>`,
+      <button class="btn primary" id="incSave" type="button">Enviar reporte a Gerencia</button>`,
   });
 
   const say = (t, kind = 'err') => {
@@ -1895,6 +1909,7 @@ function openCourierIncident(orderId) {
     const marcados = Array.from(document.querySelectorAll('.inc-item:checked'))
       .map((c) => ({ id: c.value, name: c.dataset.name }));
     const sev = document.getElementById('incSev').value;
+    const tipo = document.getElementById('incTipo').value;
     const desc = (document.getElementById('incDesc').value || '').trim();
     const foto = document.getElementById('incFoto').files[0] || null;
 
@@ -1915,20 +1930,21 @@ function openCourierIncident(orderId) {
         if (!up.error) fotoPath = p;
       }
 
-      const hechos = [];
-      for (const it of marcados) {
-        const { data: inc, error: e1 } = await sb.rpc('ts_incident_create', {
-          p_item: it.id, p_severity: sev, p_description: desc, p_photo_path: fotoPath,
-        });
-        if (e1) throw e1;
-        const { data: of, error: e2 } = await sb.rpc('ts_courier_incident_offer', { p_id: inc.id });
-        if (e2) throw e2;
-        hechos.push({ producto: it.name, folio: of.folio, token: of.token, options: of.options, desc: of.descuento_pct });
-      }
+      // un solo reporte para todos los productos marcados; Gerencia lo revisa
+      const { data: rep, error: e1 } = await sb.rpc('ts_incident_create_group', {
+        p_items: marcados.map((m) => m.id),
+        p_severity: sev,
+        p_description: `[${tipo}] ${desc}`,
+        p_photo_path: fotoPath,
+      });
+      if (e1) throw e1;
 
-      mostrarOpcionesCliente(hechos, order);
+      const n = rep?.productos || marcados.length;
+      try { closeDrawer(); } catch { closeDrawerUI(); }
+      toast(`Reporte enviado a Gerencia · ${n} producto${n > 1 ? 's' : ''}`);
+      renderDeliveries();
     } catch (err) {
-      btn.disabled = false; btn.textContent = 'Reportar y mostrar opciones';
+      btn.disabled = false; btn.textContent = 'Enviar reporte a Gerencia';
       say('No se pudo registrar: ' + errMessage(err));
     }
   };
