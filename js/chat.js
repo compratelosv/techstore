@@ -326,6 +326,7 @@ function bufB64(buf) {
 
 async function prepararAvisos() {
   const btn = $('#btnAviso');
+  if (!S.yo) { btn.hidden = true; return; }                 // sin sesión no tiene sentido
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !VAPID) {
     btn.hidden = true;
     return;
