@@ -311,4 +311,82 @@ $('#btnNuevo').onclick = async () => {
 };
 $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') $('#dlg').hidden = true; });
 
-arrancar();
+/* ---------------- avisos del navegador (push) ---------------- */
+const VAPID = (document.querySelector('meta[name="vapid"]') || {}).content || '';
+
+function b64aBytes(s) {
+  const p = '='.repeat((4 - (s.length % 4)) % 4);
+  const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+function bufB64(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function prepararAvisos() {
+  const btn = $('#btnAviso');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !VAPID) {
+    btn.hidden = true;
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    pintarAviso(sub ? 'on' : 'off');
+  } catch (e) {
+    btn.hidden = true;
+  }
+}
+
+function pintarAviso(estado) {
+  const btn = $('#btnAviso');
+  btn.hidden = false;
+  btn.classList.toggle('on', estado === 'on');
+  btn.textContent = estado === 'on' ? '🔔 Avisos activos'
+    : estado === 'bloq' ? '🔕 Avisos bloqueados'
+    : '🔔 Avisarme';
+}
+
+$('#btnAviso').onclick = async () => {
+  if (!('serviceWorker' in navigator)) return;
+  const btn = $('#btnAviso');
+  btn.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+
+    if (sub) {                                   // ya estaba: desactivar
+      const endpoint = sub.endpoint;
+      await sub.unsubscribe();
+      await sb.rpc('ts_push_borrar', { p_endpoint: endpoint });
+      pintarAviso('off');
+      toast('Avisos desactivados');
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { pintarAviso('bloq'); toast('El navegador bloqueó los avisos', 'err'); return; }
+
+    const nueva = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: b64aBytes(VAPID),
+    });
+    const { error } = await sb.rpc('ts_push_save', {
+      p_endpoint: nueva.endpoint,
+      p_p256dh: bufB64(nueva.getKey('p256dh')),
+      p_auth: bufB64(nueva.getKey('auth')),
+      p_ua: (navigator.userAgent || '').slice(0, 200),
+    });
+    if (error) { await nueva.unsubscribe(); return toast(error.message, 'err'); }
+    pintarAviso('on');
+    toast('Listo: te aviso aunque tengas el chat cerrado');
+  } catch (e) {
+    toast(e.message || 'No se pudieron activar los avisos', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+arrancar().then(() => prepararAvisos());

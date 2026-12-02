@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="vapid" content="BP6WW_1Im5MDPtUtwOqhL_B4Q8r9gfoh-YVwzASUVwPAypODTFRfhauTUZPuiFlMt4NAIUWw_YLoHPK1vev4o0Y">
 <title>Chat · TechStore SV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -22,9 +23,10 @@
   header.top .brand{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);font-weight:800}
   header.top h1{font-size:.98rem;margin:0;font-weight:800}
   header.top .sp{flex:1}
-  a.back{color:var(--tx2);text-decoration:none;font-size:.82rem;border:1px solid var(--line2);border-radius:9px;
-       padding:.35rem .6rem}
-  a.back:hover{border-color:var(--acc)}
+  .back{color:var(--tx2);text-decoration:none;font-size:.82rem;border:1px solid var(--line2);border-radius:9px;
+       padding:.35rem .6rem;background:none;font-family:inherit;cursor:pointer}
+  .back:hover{border-color:var(--acc)}
+  .back.on{border-color:#3ddc97;color:#8ff0c6}
   .wrap{flex:1;display:flex;min-height:0}
   /* ---- lista ---- */
   aside.col{width:322px;flex:0 0 322px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel2)}
@@ -99,6 +101,7 @@
   <span class="brand">TechStore</span>
   <h1 id="titulo">Chat</h1>
   <span class="sp"></span>
+  <button class="back" id="btnAviso" type="button" hidden>🔔 Avisarme</button>
   <a class="back" id="volver" href="admin.html">← Panel</a>
 </header>
 
@@ -140,6 +143,6 @@
 </div>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/chat.js?v=3f77a621"></script>
+<script type="module" src="js/chat.js?v=2323f6da"></script>
 </body>
 </html>
