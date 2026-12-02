@@ -93,8 +93,9 @@ async function load() {
     toast(errMessage(prods.error), 'err');
     return;
   }
-  categories = cats.data || [];
   products = prods.data || [];
+  // solo categorías con al menos un producto activo: evita filtros que no devuelven nada
+  categories = (cats.data || []).filter((c) => products.some((p) => p.category_id === c.id));
 
   filtersEl.innerHTML =
     `<button class="chip active" data-cat="all">Todos</button>` +
