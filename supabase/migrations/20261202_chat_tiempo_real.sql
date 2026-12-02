@@ -1,0 +1,253 @@
+-- ============================================================================
+-- Chat interno (áreas) y chat con clientes (por pedido), en tiempo real.
+-- Fecha: 2026-12-02
+-- Requiere: ts_profiles, ts_orders, ts_is_staff(), ts_is_admin()
+-- Notas: el cliente NO ve canales de área; el transportista solo el suyo.
+--        Los mensajes no se borran: se marca deleted_at (queda el rastro).
+-- ============================================================================
+
+create type ts_conv_kind as enum ('area', 'directo', 'pedido');
+
+create table ts_conversations (
+  id uuid primary key default gen_random_uuid(),
+  kind ts_conv_kind not null,
+  title text not null,
+  area text,                                    -- gerencia | bodega | transporte | ventas
+  order_id uuid references ts_orders(id) on delete cascade,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  last_message_at timestamptz not null default now(),
+  archived_at timestamptz
+);
+
+create table ts_conversation_members (
+  conversation_id uuid not null references ts_conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  member_role text not null default 'miembro',
+  last_read_at timestamptz not null default '1970-01-01 00:00:00+00',
+  joined_at timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+
+create table ts_chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references ts_conversations(id) on delete cascade,
+  author_id uuid references auth.users(id),
+  body text,
+  kind text not null default 'texto',           -- texto | foto | sistema
+  attachment_path text,
+  reply_to uuid references ts_chat_messages(id),
+  created_at timestamptz not null default now(),
+  edited_at timestamptz,
+  deleted_at timestamptz,
+  constraint ts_chat_con_contenido check (
+    deleted_at is not null or coalesce(btrim(body), '') <> '' or attachment_path is not null
+  )
+);
+
+create index ts_chat_conv_idx on ts_chat_messages (conversation_id, created_at desc);
+create unique index ts_conv_area_uidx on ts_conversations (area) where kind = 'area';
+create unique index ts_conv_pedido_uidx on ts_conversations (order_id) where kind = 'pedido';
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+create or replace function ts_is_member(p_conv uuid) returns boolean
+language sql stable security definer set search_path = 'public', 'pg_temp' as $$
+  select exists (select 1 from ts_conversation_members m
+                  where m.conversation_id = p_conv and m.user_id = auth.uid());
+$$;
+
+create or replace function ts_chat_area_for_role(p_role text) returns text
+language sql immutable as $$
+  select case p_role
+    when 'admin' then 'gerencia'
+    when 'operador' then 'bodega'
+    when 'transportista' then 'transporte'
+    when 'cajero' then 'ventas'
+    when 'vendedor' then 'ventas'
+    else null end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- RLS
+-- ---------------------------------------------------------------------------
+alter table ts_conversations enable row level security;
+alter table ts_conversation_members enable row level security;
+alter table ts_chat_messages enable row level security;
+
+create policy ts_conv_read on ts_conversations for select
+  using (ts_is_member(id) or ts_is_admin());
+create policy ts_conv_write on ts_conversations for update
+  using (ts_is_member(id) and ts_is_staff());
+create policy ts_conv_new on ts_conversations for insert
+  with check (ts_is_staff());
+
+create policy ts_mem_read on ts_conversation_members for select
+  using (ts_is_member(conversation_id) or ts_is_admin());
+
+create policy ts_msg_read on ts_chat_messages for select
+  using (ts_is_member(conversation_id));
+create policy ts_msg_new on ts_chat_messages for insert
+  with check (ts_is_member(conversation_id) and author_id = auth.uid());
+create policy ts_msg_edit on ts_chat_messages for update
+  using (author_id = auth.uid() and created_at > now() - interval '15 minutes');
+
+-- ---------------------------------------------------------------------------
+-- RPCs
+-- ---------------------------------------------------------------------------
+create or replace function ts_chat_list() returns jsonb
+language sql stable security definer set search_path = 'public', 'pg_temp' as $$
+  select coalesce(jsonb_agg(x order by x->>'last_message_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', c.id, 'kind', c.kind, 'title', c.title, 'area', c.area, 'order_id', c.order_id,
+      'last_message_at', c.last_message_at,
+      'unread', (select count(*) from ts_chat_messages m
+                  where m.conversation_id = c.id and m.deleted_at is null
+                    and m.created_at > mem.last_read_at
+                    and m.author_id is distinct from auth.uid()),
+      'last', (select jsonb_build_object('body', m.body, 'kind', m.kind, 'at', m.created_at,
+                                         'author', (select p.full_name from ts_profiles p where p.id = m.author_id))
+                 from ts_chat_messages m
+                where m.conversation_id = c.id and m.deleted_at is null
+                order by m.created_at desc limit 1)
+    ) as x
+    from ts_conversations c
+    join ts_conversation_members mem on mem.conversation_id = c.id and mem.user_id = auth.uid()
+    where c.archived_at is null
+  ) s;
+$$;
+
+-- crea los canales de área que falten y mete al usuario en el que le toca.
+-- si es cliente, abre una conversación por cada pedido suyo reciente.
+create or replace function ts_chat_bootstrap() returns jsonb
+language plpgsql security definer set search_path = 'public', 'pg_temp' as $f$
+declare v_role text; v_area text; v_id uuid; r record;
+begin
+  if auth.uid() is null then raise exception 'Hay que iniciar sesión' using errcode = '42501'; end if;
+
+  insert into ts_conversations (kind, title, area)
+  select 'area', initcap(a), a from unnest(array['gerencia','bodega','transporte','ventas']) a
+  on conflict do nothing;
+
+  select role into v_role from ts_profiles where id = auth.uid();
+  v_area := ts_chat_area_for_role(v_role);
+
+  for v_id in select id from ts_conversations
+               where kind = 'area' and (area = v_area or v_role = 'admin')
+  loop
+    insert into ts_conversation_members (conversation_id, user_id) values (v_id, auth.uid())
+    on conflict do nothing;
+  end loop;
+
+  if v_role = 'cliente' then
+    for r in select id, code, courier_id from ts_orders
+              where user_id = auth.uid() and status not in ('cancelado','reembolsado')
+              order by code desc limit 5
+    loop
+      insert into ts_conversations (kind, title, order_id, created_by)
+      values ('pedido', 'Pedido ' || r.code, r.id, auth.uid()) on conflict do nothing;
+      select id into v_id from ts_conversations where kind = 'pedido' and order_id = r.id;
+      insert into ts_conversation_members (conversation_id, user_id) values (v_id, auth.uid())
+      on conflict do nothing;
+      if r.courier_id is not null then
+        insert into ts_conversation_members (conversation_id, user_id) values (v_id, r.courier_id)
+        on conflict do nothing;
+      end if;
+    end loop;
+  end if;
+
+  return ts_chat_list();
+end $f$;
+
+create or replace function ts_chat_send(p_conv uuid, p_body text default null, p_kind text default 'texto',
+                                        p_path text default null, p_reply uuid default null)
+returns jsonb language plpgsql security definer set search_path = 'public', 'pg_temp' as $f$
+declare v_m ts_chat_messages;
+begin
+  if auth.uid() is null then raise exception 'Hay que iniciar sesión' using errcode = '42501'; end if;
+  if not ts_is_member(p_conv) then raise exception 'No participás de esa conversación' using errcode = '42501'; end if;
+  if coalesce(btrim(p_body), '') = '' and p_path is null then raise exception 'El mensaje está vacío'; end if;
+  if length(coalesce(p_body, '')) > 4000 then raise exception 'Mensaje demasiado largo (máx 4000)'; end if;
+
+  insert into ts_chat_messages (conversation_id, author_id, body, kind, attachment_path, reply_to)
+  values (p_conv, auth.uid(), nullif(btrim(p_body), ''), coalesce(p_kind, 'texto'), p_path, p_reply)
+  returning * into v_m;
+
+  update ts_conversations set last_message_at = v_m.created_at where id = p_conv;
+  update ts_conversation_members set last_read_at = v_m.created_at
+   where conversation_id = p_conv and user_id = auth.uid();
+
+  return jsonb_build_object('id', v_m.id, 'conversation_id', p_conv, 'body', v_m.body,
+    'kind', v_m.kind, 'attachment_path', v_m.attachment_path, 'reply_to', v_m.reply_to,
+    'created_at', v_m.created_at, 'author_id', v_m.author_id,
+    'author', (select full_name from ts_profiles where id = auth.uid()));
+end $f$;
+
+create or replace function ts_chat_messages(p_conv uuid, p_before timestamptz default null, p_limit int default 60)
+returns jsonb language plpgsql security definer set search_path = 'public', 'pg_temp' as $f$
+begin
+  if not ts_is_member(p_conv) then raise exception 'No participás de esa conversación' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(t order by t->>'created_at')
+    from (
+      select jsonb_build_object('id', m.id, 'body', m.body, 'kind', m.kind,
+               'attachment_path', m.attachment_path, 'reply_to', m.reply_to,
+               'created_at', m.created_at, 'author_id', m.author_id, 'deleted_at', m.deleted_at,
+               'author', p.full_name, 'rol', p.role) as t
+      from ts_chat_messages m
+      left join ts_profiles p on p.id = m.author_id
+      where m.conversation_id = p_conv
+        and (p_before is null or m.created_at < p_before)
+      order by m.created_at desc limit least(coalesce(p_limit, 60), 200)
+    ) s
+  ), '[]'::jsonb);
+end $f$;
+
+create or replace function ts_chat_read(p_conv uuid) returns void
+language sql security definer set search_path = 'public', 'pg_temp' as $$
+  update ts_conversation_members set last_read_at = now()
+   where conversation_id = p_conv and user_id = auth.uid();
+$$;
+
+create or replace function ts_chat_open_order(p_order uuid) returns uuid
+language plpgsql security definer set search_path = 'public', 'pg_temp' as $f$
+declare v_ord ts_orders; v_id uuid;
+begin
+  select * into v_ord from ts_orders where id = p_order;
+  if not found then raise exception 'Pedido no encontrado'; end if;
+  if not (ts_is_staff() or v_ord.user_id = auth.uid() or v_ord.courier_id = auth.uid()) then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+
+  select id into v_id from ts_conversations where kind = 'pedido' and order_id = p_order;
+  if v_id is null then
+    insert into ts_conversations (kind, title, order_id, created_by)
+    values ('pedido', 'Pedido ' || v_ord.code, p_order, auth.uid()) returning id into v_id;
+  end if;
+
+  if v_ord.user_id is not null then
+    insert into ts_conversation_members (conversation_id, user_id) values (v_id, v_ord.user_id)
+    on conflict do nothing;
+  end if;
+  if v_ord.courier_id is not null then
+    insert into ts_conversation_members (conversation_id, user_id) values (v_id, v_ord.courier_id)
+    on conflict do nothing;
+  end if;
+  insert into ts_conversation_members (conversation_id, user_id) values (v_id, auth.uid())
+  on conflict do nothing;
+
+  return v_id;
+end $f$;
+
+-- ---------------------------------------------------------------------------
+-- Permisos y tiempo real
+-- ---------------------------------------------------------------------------
+grant execute on function ts_chat_list(), ts_chat_bootstrap(), ts_chat_read(uuid) to authenticated;
+grant execute on function ts_chat_send(uuid, text, text, text, uuid) to authenticated;
+grant execute on function ts_chat_messages(uuid, timestamptz, int) to authenticated;
+grant execute on function ts_chat_open_order(uuid) to authenticated;
+
+alter publication supabase_realtime add table ts_chat_messages;
+alter publication supabase_realtime add table ts_conversations;
+alter publication supabase_realtime add table ts_conversation_members;

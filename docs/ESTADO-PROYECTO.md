@@ -274,3 +274,58 @@ Todavía **no hay pantalla**: es la base sobre la que se monta el reporte por fa
    Verificado después: el cliente abrió el enlace (rol `anon`), vio las 2 opciones con la
    etiqueta editada y decidió `descuento` → caso `resuelto`, `discount_pct 15.00`,
    `discount_amount 13.35`.
+---
+
+## Chat interno y con clientes (en tiempo real) — 2026-12-02
+
+**Qué es.** Una sola bandeja (`chat.html`) para todo: canales de área, conversaciones
+de pedido con el cliente y (previsto) directos entre personas. Sirve tanto al personal
+como al cliente; lo que ve cada uno lo decide RLS, no el frontend.
+
+**Tablas**
+- `ts_conversations` — `kind` (`area` / `directo` / `pedido`), `title`, `area`,
+  `order_id`, `last_message_at`, `archived_at`.
+- `ts_conversation_members` — quién participa y `last_read_at` (de ahí salen los no leídos).
+- `ts_chat_messages` — autor, `body`, `kind` (`texto`/`foto`/`sistema`), adjunto,
+  `reply_to`, `edited_at`, `deleted_at`.
+
+**Índices únicos parciales**: un solo canal por área (`kind='area'`) y una sola
+conversación por pedido (`kind='pedido'`).
+
+**Canales automáticos** (`ts_chat_bootstrap`): `gerencia` (admin; ve todos),
+`bodega` (operador), `transporte` (transportista), `ventas` (cajero, vendedor).
+Si entra un `cliente`, se le abre una conversación por cada pedido suyo no cancelado
+(últimos 5) y se suma el transportista asignado.
+
+**RPCs**: `ts_chat_bootstrap()`, `ts_chat_list()`, `ts_chat_messages(conv, before, limit)`,
+`ts_chat_send(conv, body, kind, path, reply)`, `ts_chat_read(conv)`,
+`ts_chat_open_order(order)`.
+
+**Tiempo real**: `ts_chat_messages`, `ts_conversations` y `ts_conversation_members`
+publicadas en `supabase_realtime`. El cliente se suscribe con filtro
+`conversation_id=eq.<id>`, así solo baja lo de la conversación abierta; la presencia
+(`track()`) da el «N en línea». Si el canal falla, el hilo se refresca cada 10 s y la
+lista cada 25 s.
+
+**Permisos verificados** (simulación con claims reales, dentro de una transacción):
+- bodega ve 1 canal; gerencia ve los 4;
+- ventas intentando escribir en bodega → *No participás de esa conversación*;
+- cliente ve solo `Pedido TEC-001075`, y gerencia lo ve con sus mensajes;
+- no leídos: 1 antes de abrir, 0 después de abrir.
+
+**Interfaz probada** con capa de datos simulada: 4 conversaciones con icono por área
+(📦 🧾 🛵 🏛️), badges 2 y 1, burbujas propias a la derecha y ajenas a la izquierda,
+separador de fecha, envío que limpia el campo y actualiza la lista, y en móvil
+(390×844) la lista y el hilo se alternan con «←».
+
+**Dos defectos de CSS encontrados al mirar la captura**
+1. El aviso «Elegí una conversación» seguía ocupando media pantalla: mis clases
+   `display:flex/grid` anulaban el atributo `hidden`. Corregido con `[hidden]{display:none!important}`.
+2. Las burbujas se estiraban a todo el ancho (el contenedor flex tenía `align-items:stretch`).
+   Corregido con `align-items:flex-start`; anchos medidos después: 202/312/191 px en 858.
+
+**Límite conocido**: tiempo real = app abierta. Con el teléfono bloqueado no suena nada;
+para eso hace falta push (PWA + service worker) o WhatsApp (sigue bloqueado por Meta).
+
+**Pendiente**: adjuntos desde la interfaz, directos entre personas (el tipo `directo`
+existe y la UI lo pinta, pero falta el botón para abrirlos), y notificaciones push.
