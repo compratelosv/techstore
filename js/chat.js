@@ -119,7 +119,8 @@ async function cargarMensajes() {
 
   // resolver enlaces firmados de las fotos (el bucket es privado)
   S.urls = {};
-  const rutas = (data || []).filter((m) => m.attachment_path).map((m) => m.attachment_path);
+  const rutas = (data || []).filter((m) => m.attachment_path && !/^(https?|data|blob):/i.test(m.attachment_path))
+                             .map((m) => m.attachment_path);
   if (rutas.length) {
     const { data: firmadas } = await sb.storage.from('chat').createSignedUrls(rutas, 3600);
     (firmadas || []).forEach((f) => { const u = f.signedUrl || f.signedURL; if (u) S.urls[f.path] = u; });
@@ -142,7 +143,8 @@ function burbuja(m) {
   const borrado = m.deleted_at ? '<i style="opacity:.6">mensaje borrado</i>' : '';
 
   if (m.attachment_path) {
-    const url = (S.urls || {})[m.attachment_path];
+    const ruta = m.attachment_path;
+    const url = /^(https?|data|blob):/i.test(ruta) ? ruta : (S.urls || {})[ruta];
     const img = url
       ? `<a href="${esc(url)}" target="_blank" rel="noopener">
            <img src="${esc(url)}" alt="foto" loading="lazy" style="max-width:min(320px,100%);max-height:340px;object-fit:cover">
