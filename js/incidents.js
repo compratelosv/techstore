@@ -309,7 +309,8 @@ export async function openIncident(id) {
 
   const botones = [];
   const esAdmin = INC.isAdmin;
-  if (inc.status === 'reportado' && esAdmin) botones.push('<button class="btn primary" data-act="authorize">Autorizar</button>');
+  if (inc.status === 'reportado' && !inc.requires_approval) botones.push('<button class="btn primary" data-act="offer">Enviar al cliente</button>');
+  if (inc.status === 'reportado' && inc.requires_approval && esAdmin) botones.push('<button class="btn primary" data-act="authorize">Revisar y autorizar</button>');
   if (inc.status === 'autorizado' && esAdmin) botones.push('<button class="btn primary" data-act="offer">Enviar aviso al cliente</button>');
   if (inc.status === 'decidido' && esAdmin) botones.push('<button class="btn primary" data-act="resolve">Aplicar decisión</button>');
   if (!['resuelto', 'anulado'].includes(inc.status) && esAdmin) botones.push('<button class="btn ghost" data-act="void">Anular</button>');
