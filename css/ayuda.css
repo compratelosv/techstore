@@ -84,3 +84,9 @@
   .ay-hilo{scroll-behavior:auto}
   .ay-escribiendo span{animation:none}
 }
+
+/* En teléfono: el lanzador más chico para no tapar botones y el panel a pantalla completa */
+@media (max-width:640px){
+  .ay-lanzador{padding:.55rem .85rem;font-size:.85rem;right:.75rem;bottom:.75rem}
+  .ay-panel{right:0;bottom:0;width:100vw;height:min(85vh,620px);border-radius:var(--radius) var(--radius) 0 0}
+}

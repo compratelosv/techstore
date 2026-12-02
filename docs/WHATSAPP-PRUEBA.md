@@ -107,6 +107,23 @@ El panel ahora traduce los errores de Meta:
 
 ---
 
+## Si el envío falla con "Account not registered" (133010)
+
+El número de prueba existe pero no está **registrado** para la API. Se resuelve una sola vez
+con una llamada al endpoint de registro y un PIN de 6 dígitos:
+
+```
+POST https://graph.facebook.com/v25.0/<PHONE_NUMBER_ID>/register
+{ "messaging_product": "whatsapp", "pin": "<6 dígitos>" }
+```
+
+Respuesta esperada: `{"success": true}`. El número pasa a **CONNECTED** y ya envía.
+
+**PIN usado en TechStore (número de prueba): `246810`** — anotarlo: hace falta para cambiar
+el PIN o borrar el número.
+
+---
+
 ## Cuando ya funcione
 
 Lo siguiente es el token permanente y, si querés, registrar tu chip para que los mensajes
