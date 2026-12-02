@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat · TechStore SV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b1020; --panel:#121a30; --panel2:#0c1428; --line:#253150; --line2:#2b3a5c;
+    --tx:#e8ecf6; --tx2:#c8d2e8; --mut:#8ea0c8; --acc:#5b7cfa; --ok:#1f6f57; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+  header.top{display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;border-bottom:1px solid var(--line);
+       background:linear-gradient(180deg,#101a34,#0c1428);flex:0 0 auto}
+  header.top .brand{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);font-weight:800}
+  header.top h1{font-size:.98rem;margin:0;font-weight:800}
+  header.top .sp{flex:1}
+  a.back{color:var(--tx2);text-decoration:none;font-size:.82rem;border:1px solid var(--line2);border-radius:9px;
+       padding:.35rem .6rem}
+  a.back:hover{border-color:var(--acc)}
+  .wrap{flex:1;display:flex;min-height:0}
+  /* ---- lista ---- */
+  aside.col{width:322px;flex:0 0 322px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel2)}
+  .filtro{padding:.55rem .6rem;border-bottom:1px solid var(--line)}
+  .filtro input{width:100%;background:#0a1224;border:1px solid var(--line2);color:var(--tx);border-radius:10px;
+       padding:.5rem .6rem;font-family:inherit;font-size:.86rem}
+  .convs{overflow:auto;flex:1;min-height:0}
+  .conv{display:flex;gap:.6rem;padding:.6rem .7rem;border-bottom:1px solid #1b2440;cursor:pointer;border-left:3px solid transparent}
+  .conv:hover{background:#101b33}
+  .conv.on{background:#152241;border-left-color:var(--acc)}
+  .conv .ic{width:1.7rem;height:1.7rem;flex:0 0 1.7rem;display:grid;place-items:center;border-radius:9px;background:#182238;font-size:.9rem}
+  .conv .mid{min-width:0;flex:1}
+  .conv .t{font-size:.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv .s{font-size:.74rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.1rem}
+  .conv .rt{display:flex;flex-direction:column;align-items:flex-end;gap:.25rem;flex:0 0 auto}
+  .conv .h{font-size:.66rem;color:var(--mut)}
+  .b{min-width:1.25rem;height:1.25rem;padding:0 .33rem;border-radius:99px;background:var(--acc);color:#fff;
+     font-size:.7rem;font-weight:800;display:grid;place-items:center}
+  .vacio{padding:1.4rem;color:var(--mut);font-size:.84rem;line-height:1.5}
+  /* ---- hilo ---- */
+  section.hilo{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+  .hilo-head{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .hilo-head h2{font-size:.92rem;margin:0;font-weight:800}
+  .hilo-head .sub{font-size:.74rem;color:var(--mut)}
+  .hilo-head .live{font-size:.72rem;color:#7ee2b8;display:flex;align-items:center;gap:.3rem}
+  .hilo-head .live i{width:.45rem;height:.45rem;border-radius:99px;background:#3ddc97;box-shadow:0 0 0 3px #3ddc9733}
+  #btnAtras{display:none;background:none;border:1px solid var(--line2);color:var(--tx2);border-radius:9px;
+       padding:.3rem .55rem;font-size:.9rem;font-family:inherit;cursor:pointer}
+  .msgs{flex:1;overflow:auto;padding:.9rem .8rem;display:flex;flex-direction:column;gap:.5rem;min-height:0}
+  .m{max-width:min(78%,640px);padding:.5rem .7rem;border-radius:13px;background:#16213c;border:1px solid #24304f;font-size:.88rem;line-height:1.45;position:relative}
+  .m .quien{font-size:.68rem;font-weight:800;color:#9db0d8;margin-bottom:.15rem;text-transform:capitalize}
+  .m .hora{font-size:.64rem;color:#7d8db3;margin-top:.2rem;text-align:right}
+  .m.mio{align-self:flex-end;background:#1d2b52;border-color:#33477f}
+  .m.sis{align-self:center;background:transparent;border:1px dashed var(--line2);color:var(--mut);font-size:.76rem}
+  .m.foto{padding:.35rem}
+  .m img{max-width:100%;border-radius:9px;display:block}
+  .fecha{align-self:center;font-size:.68rem;color:var(--mut);background:#111a2f;border:1px solid var(--line);
+       padding:.1rem .55rem;border-radius:99px;margin:.4rem 0}
+  .send{display:flex;gap:.45rem;padding:.6rem .7rem;border-top:1px solid var(--line);background:#0e1730;flex:0 0 auto;align-items:flex-end}
+  .send textarea{flex:1;resize:none;min-height:2.4rem;max-height:9rem;background:#0a1224;border:1px solid var(--line2);
+       color:var(--tx);border-radius:12px;padding:.6rem .7rem;font-family:inherit;font-size:.9rem;line-height:1.4}
+  .send textarea:focus{outline:none;border-color:var(--acc)}
+  .send button{background:var(--acc);border:0;color:#fff;border-radius:12px;padding:.7rem 1rem;font-weight:800;
+       font-family:inherit;cursor:pointer;font-size:.86rem}
+  .send button:disabled{opacity:.5;cursor:default}
+  .aviso{flex:1;display:grid;place-items:center;color:var(--mut);font-size:.9rem;padding:2rem;text-align:center;line-height:1.6}
+  .aviso a{color:var(--acc)}
+  @media (max-width:760px){
+    aside.col{width:100%;flex:1 1 auto}
+    section.hilo{position:fixed;inset:0;z-index:20;display:none}
+    body.abierta section.hilo{display:flex}
+    body.abierta aside.col{display:none}
+    #btnAtras{display:inline-block}
+    .m{max-width:86%}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">TechStore</span>
+  <h1 id="titulo">Chat</h1>
+  <span class="sp"></span>
+  <a class="back" id="volver" href="admin.html">← Panel</a>
+</header>
+
+<div class="wrap">
+  <aside class="col">
+    <div class="filtro"><input id="buscar" placeholder="Buscar conversación…" autocomplete="off"></div>
+    <div class="convs" id="convs"><div class="vacio">Cargando…</div></div>
+  </aside>
+
+  <section class="hilo" id="hilo">
+    <div class="aviso" id="sinHilo">Elegí una conversación de la izquierda.</div>
+    <div class="hilo-head" id="hiloHead" hidden>
+      <button id="btnAtras" type="button">←</button>
+      <div style="min-width:0">
+        <h2 id="hiloTitulo"></h2>
+        <div class="sub" id="hiloSub"></div>
+      </div>
+      <span class="sp" style="flex:1"></span>
+      <span class="live" id="hiloLive" hidden><i></i><span id="liveN">1 en línea</span></span>
+    </div>
+    <div class="msgs" id="msgs" hidden></div>
+    <form class="send" id="form" hidden>
+      <textarea id="texto" rows="1" placeholder="Escribí un mensaje… (Enter envía, Shift+Enter salto de línea)"></textarea>
+      <button id="enviar" type="submit">Enviar</button>
+    </form>
+  </section>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script type="module" src="js/chat.js?v=1"></script>
+</body>
+</html>

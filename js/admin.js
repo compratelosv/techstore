@@ -299,6 +299,8 @@ $('#logoutBtn').addEventListener('click', async () => {
 
 /* ---------------- navegación ---------------- */
 $('#sideNav').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (go) { location.href = go.dataset.go; return; }
   const btn = e.target.closest('[data-view]');
   if (!btn) return;
   setView(btn.dataset.view);
