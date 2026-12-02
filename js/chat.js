@@ -116,6 +116,15 @@ async function abrir(id) {
 async function cargarMensajes() {
   const { data, error } = await sb.rpc('ts_chat_messages', { p_conv: S.activa, p_limit: 80 });
   if (error) { toast(error.message, 'err'); return; }
+
+  // resolver enlaces firmados de las fotos (el bucket es privado)
+  S.urls = {};
+  const rutas = (data || []).filter((m) => m.attachment_path).map((m) => m.attachment_path);
+  if (rutas.length) {
+    const { data: firmadas } = await sb.storage.from('chat').createSignedUrls(rutas, 3600);
+    (firmadas || []).forEach((f) => { if (f.signedUrl) S.urls[f.path] = f.signedUrl; });
+  }
+
   const caja = $('#msgs');
   let ultimo = null;
   caja.innerHTML = (data || []).map((m) => {
@@ -131,15 +140,26 @@ function burbuja(m) {
   const mio = m.author_id === S.yo.id;
   if (m.kind === 'sistema') return `<div class="m sis">${esc(m.body || '')}</div>`;
   const borrado = m.deleted_at ? '<i style="opacity:.6">mensaje borrado</i>' : '';
-  const cuerpo = m.attachment_path
-    ? `<div class="m foto">${m.body ? `<div style="padding:.15rem .2rem .3rem">${esc(m.body)}</div>` : ''}
-       <a href="${esc(m.attachment_path)}" target="_blank" rel="noopener"><img src="${esc(m.attachment_path)}" alt="adjunto" loading="lazy"></a></div>`
-    : `<div class="m ${mio ? 'mio' : ''}">
-        ${mio ? '' : `<div class="quien">${esc((m.author || 'Alguien').split(' ')[0])}</div>`}
-        <div>${esc(m.body || '')}${borrado}</div>
-        <div class="hora">${hora(m.created_at)}</div>
-      </div>`;
-  return cuerpo;
+
+  if (m.attachment_path) {
+    const url = (S.urls || {})[m.attachment_path];
+    const img = url
+      ? `<a href="${esc(url)}" target="_blank" rel="noopener">
+           <img src="${esc(url)}" alt="foto" loading="lazy" style="max-width:min(320px,100%);max-height:340px;object-fit:cover">
+         </a>`
+      : '<div style="font-size:.78rem;color:#8ea0c8;padding:.3rem">📷 Foto (no se pudo cargar)</div>';
+    return `<div class="m foto" style="${mio ? 'align-self:flex-end' : ''}">
+      ${m.body ? `<div style="padding:.2rem .35rem .35rem;font-size:.86rem">${esc(m.body)}</div>` : ''}
+      ${img}
+      <div class="hora">${mio ? '' : esc((m.author || 'Alguien').split(' ')[0]) + ' · '}${hora(m.created_at)}</div>
+    </div>`;
+  }
+
+  return `<div class="m ${mio ? 'mio' : ''}">
+      ${mio ? '' : `<div class="quien">${esc((m.author || 'Alguien').split(' ')[0])}</div>`}
+      <div>${esc(m.body || '')}${borrado}</div>
+      <div class="hora">${hora(m.created_at)}</div>
+    </div>`;
 }
 
 async function marcarLeido(id) {
@@ -232,5 +252,61 @@ $('#btnAtras').onclick = () => document.body.classList.remove('abierta');
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { recargarLista(); if (S.activa) llegadaNueva(); }
 });
+
+/* ---------------- adjuntar foto ---------------- */
+$('#btnFoto').onclick = () => $('#foto').click();
+
+$('#foto').onchange = async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f || !S.activa) return;
+  if (!/^image\//.test(f.type || '')) return toast('Tiene que ser una imagen', 'err');
+  if (f.size > 8 * 1024 * 1024) return toast('La foto pesa más de 8 MB', 'err');
+
+  const ext = ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5)) || 'jpg';
+  const nombre = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const ruta = `${S.activa}/${nombre}.${ext}`;
+  const btn = $('#btnFoto');
+  btn.disabled = true; btn.textContent = '…';
+
+  const { error } = await sb.storage.from('chat').upload(ruta, f, { upsert: false, contentType: f.type || 'image/jpeg' });
+  if (error) { btn.disabled = false; btn.textContent = '📷'; return toast(error.message, 'err'); }
+
+  const nota = $('#texto').value.trim();
+  const { error: e2 } = await sb.rpc('ts_chat_send', { p_conv: S.activa, p_body: nota || null, p_kind: 'foto', p_path: ruta });
+  btn.disabled = false; btn.textContent = '📷';
+  if (e2) return toast(e2.message, 'err');
+
+  $('#texto').value = '';
+  await cargarMensajes();
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  await recargarLista();
+};
+
+/* ---------------- chats directos ---------------- */
+$('#btnNuevo').onclick = async () => {
+  const dlg = $('#dlg');
+  dlg.hidden = false;
+  const caja = $('#contactos');
+  caja.innerHTML = '<div class="vacio">Cargando…</div>';
+  const { data, error } = await sb.rpc('ts_chat_contactos');
+  if (error) { caja.innerHTML = `<div class="vacio">${esc(error.message)}</div>`; return; }
+  if (!data || !data.length) { caja.innerHTML = '<div class="vacio">No hay compañeros para escribir.</div>'; return; }
+
+  caja.innerHTML = data.map((c) => `<button type="button" data-user="${c.id}">
+      <span>${esc(c.nombre || 'Sin nombre')}</span>
+      <span class="r">${esc(c.rol || '')}</span></button>`).join('');
+
+  caja.querySelectorAll('[data-user]').forEach((b) => {
+    b.onclick = async () => {
+      const { data: conv, error: e } = await sb.rpc('ts_chat_open_direct', { p_user: b.dataset.user });
+      if (e) return toast(e.message, 'err');
+      dlg.hidden = true;
+      await recargarLista();
+      abrir(conv);
+    };
+  });
+};
+$('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') $('#dlg').hidden = true; });
 
 arrancar();

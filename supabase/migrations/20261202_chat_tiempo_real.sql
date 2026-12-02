@@ -251,3 +251,79 @@ grant execute on function ts_chat_open_order(uuid) to authenticated;
 alter publication supabase_realtime add table ts_chat_messages;
 alter publication supabase_realtime add table ts_conversations;
 alter publication supabase_realtime add table ts_conversation_members;
+
+-- ============================================================================
+-- Parte 2 — adjuntos (fotos) y chats directos entre personas
+-- ============================================================================
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('chat', 'chat', false, 8388608,
+        array['image/jpeg','image/png','image/webp','image/heic','image/heif'])
+on conflict (id) do update
+  set public = false, file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- la carpeta es el id de la conversación; solo sus miembros entran
+create or replace function ts_chat_folder_conv(p_name text) returns uuid
+language sql immutable as $$
+  select case when (storage.foldername(p_name))[1] ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}'
+              then ((storage.foldername(p_name))[1])::uuid else null end;
+$$;
+
+drop policy if exists chat_obj_read on storage.objects;
+drop policy if exists chat_obj_write on storage.objects;
+drop policy if exists chat_obj_del on storage.objects;
+
+create policy chat_obj_read on storage.objects for select
+  using (bucket_id = 'chat' and ts_is_member(ts_chat_folder_conv(name)));
+create policy chat_obj_write on storage.objects for insert
+  with check (bucket_id = 'chat' and ts_is_member(ts_chat_folder_conv(name)));
+create policy chat_obj_del on storage.objects for delete
+  using (bucket_id = 'chat' and owner = auth.uid());
+
+-- una sola conversación directa por pareja (clave determinista)
+alter table ts_conversations add column if not exists dm_key text;
+create unique index if not exists ts_conv_dm_uidx on ts_conversations (dm_key) where kind = 'directo';
+
+create or replace function ts_chat_open_direct(p_user uuid) returns uuid
+language plpgsql security definer set search_path = 'public','pg_temp' as $f$
+declare v_id uuid; v_me uuid := auth.uid(); v_titulo text; v_key text;
+begin
+  if v_me is null then raise exception 'Hay que iniciar sesión' using errcode='42501'; end if;
+  if p_user = v_me then raise exception 'No podés escribirte a vos mismo'; end if;
+  if not ts_is_staff() then raise exception 'Solo el personal abre chats directos' using errcode='42501'; end if;
+  if not exists (select 1 from ts_profiles where id = p_user) then raise exception 'Esa persona no existe'; end if;
+
+  v_key := least(v_me::text, p_user::text) || ':' || greatest(v_me::text, p_user::text);
+
+  select id into v_id from ts_conversations where kind = 'directo' and dm_key = v_key;
+
+  if v_id is null then
+    select string_agg(full_name, ' · ' order by full_name) into v_titulo
+      from ts_profiles where id in (v_me, p_user);
+    insert into ts_conversations (kind, title, created_by, dm_key)
+    values ('directo', coalesce(v_titulo, 'Directo'), v_me, v_key)
+    on conflict do nothing
+    returning id into v_id;
+    if v_id is null then
+      select id into v_id from ts_conversations where kind = 'directo' and dm_key = v_key;
+    end if;
+  end if;
+
+  insert into ts_conversation_members (conversation_id, user_id)
+  values (v_id, v_me), (v_id, p_user) on conflict do nothing;
+
+  return v_id;
+end $f$;
+
+create or replace function ts_chat_contactos() returns jsonb
+language sql stable security definer set search_path = 'public','pg_temp' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nombre', full_name, 'rol', role)
+         order by full_name), '[]'::jsonb)
+  from ts_profiles
+  where id <> auth.uid()
+    and role in ('admin','operador','cajero','vendedor','transportista');
+$$;
+
+grant execute on function ts_chat_open_direct(uuid) to authenticated;
+grant execute on function ts_chat_contactos() to authenticated;

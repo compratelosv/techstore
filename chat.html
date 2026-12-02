@@ -28,9 +28,21 @@
   .wrap{flex:1;display:flex;min-height:0}
   /* ---- lista ---- */
   aside.col{width:322px;flex:0 0 322px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel2)}
-  .filtro{padding:.55rem .6rem;border-bottom:1px solid var(--line)}
-  .filtro input{width:100%;background:#0a1224;border:1px solid var(--line2);color:var(--tx);border-radius:10px;
+  .filtro{padding:.55rem .6rem;border-bottom:1px solid var(--line);display:flex;gap:.4rem}
+  .filtro input{flex:1;background:#0a1224;border:1px solid var(--line2);color:var(--tx);border-radius:10px;
        padding:.5rem .6rem;font-family:inherit;font-size:.86rem}
+  #btnNuevo{background:#182238;border:1px solid var(--line2);color:var(--tx2);border-radius:10px;width:2.35rem;
+       font-size:1rem;cursor:pointer;font-family:inherit}
+  #btnNuevo:hover{border-color:var(--acc)}
+  #dlg{position:fixed;inset:0;background:#05080fcc;display:grid;place-items:center;z-index:50;padding:1rem}
+  #dlg .caja{background:var(--panel);border:1px solid var(--line2);border-radius:14px;width:min(420px,100%);
+       max-height:76vh;display:flex;flex-direction:column;overflow:hidden}
+  #dlg h3{margin:0;padding:.7rem .9rem;font-size:.92rem;border-bottom:1px solid var(--line)}
+  #contactos{overflow:auto}
+  #contactos button{display:flex;width:100%;gap:.6rem;align-items:center;background:none;border:0;border-bottom:1px solid #1b2440;
+       color:var(--tx);padding:.6rem .9rem;font-family:inherit;font-size:.86rem;text-align:left;cursor:pointer}
+  #contactos button:hover{background:#101b33}
+  #contactos .r{margin-left:auto;font-size:.7rem;color:var(--mut);text-transform:capitalize}
   .convs{overflow:auto;flex:1;min-height:0}
   .conv{display:flex;gap:.6rem;padding:.6rem .7rem;border-bottom:1px solid #1b2440;cursor:pointer;border-left:3px solid transparent}
   .conv:hover{background:#101b33}
@@ -92,7 +104,10 @@
 
 <div class="wrap">
   <aside class="col">
-    <div class="filtro"><input id="buscar" placeholder="Buscar conversación…" autocomplete="off"></div>
+    <div class="filtro">
+      <input id="buscar" placeholder="Buscar conversación…" autocomplete="off">
+      <button id="btnNuevo" type="button" title="Escribirle a alguien">＋</button>
+    </div>
     <div class="convs" id="convs"><div class="vacio">Cargando…</div></div>
   </aside>
 
@@ -109,13 +124,22 @@
     </div>
     <div class="msgs" id="msgs" hidden></div>
     <form class="send" id="form" hidden>
+      <button type="button" id="btnFoto" title="Adjuntar foto">📷</button>
+      <input type="file" id="foto" accept="image/*" capture="environment" hidden>
       <textarea id="texto" rows="1" placeholder="Escribí un mensaje… (Enter envía, Shift+Enter salto de línea)"></textarea>
       <button id="enviar" type="submit">Enviar</button>
     </form>
   </section>
 </div>
 
+<div id="dlg" hidden>
+  <div class="caja">
+    <h3>Escribirle a…</h3>
+    <div id="contactos"><div class="vacio">Cargando…</div></div>
+  </div>
+</div>
+
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/chat.js?v=26459bc4"></script>
+<script type="module" src="js/chat.js?v=58727816"></script>
 </body>
 </html>
