@@ -1,0 +1,65 @@
+/* pos.css — pantalla de punto de venta (móvil primero, sin menú) */
+
+body.pos-page{
+  min-height:100dvh;
+  margin:0;
+  padding:0 0 4.5rem;
+  background:var(--bg);
+}
+
+/* barra superior fija: estado de caja siempre visible */
+.pos-bar{
+  position:sticky;top:0;z-index:60;
+  display:flex;align-items:center;justify-content:space-between;gap:.6rem;
+  flex-wrap:wrap;
+  padding:.5rem .7rem;
+  background:color-mix(in srgb,var(--bg) 88%,#000);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(8px);
+}
+.pos-bar-brand{display:flex;align-items:center;gap:.5rem;min-width:0}
+.pos-bar-brand .mono{
+  font-weight:800;letter-spacing:.06em;font-size:.78rem;
+  background:var(--accent);color:#0a0a0a;
+  padding:.15rem .4rem;border-radius:6px;
+}
+.pos-bar-brand #posUser{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.pos-bar-caja{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+
+.caja-chip{
+  font-size:.74rem;font-weight:700;
+  padding:.25rem .5rem;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg-2);color:var(--muted);
+  white-space:nowrap;
+}
+.caja-chip.abierta{border-color:#2f7d4f;color:#7fe3a6;background:#12241a}
+.caja-chip.cerrada{border-color:#8a4b2a;color:#ffb08a;background:#241512}
+
+.pos-main{padding:.7rem;max-width:1100px;margin:0 auto}
+
+/* el ticket en móvil va primero: es lo que mira el cajero */
+@media (max-width:820px){
+  .pos-grid{grid-template-columns:1fr}
+  .pos-products{max-height:38vh}
+  .pos-main{padding:.5rem}
+}
+
+/* modal de caja */
+.pos-modal{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.62);
+  display:flex;align-items:center;justify-content:center;
+  padding:1rem;
+}
+.pos-modal[hidden]{display:none}
+.pos-modal-box{
+  width:100%;max-width:380px;margin:0;
+  max-height:86dvh;overflow:auto;
+}
+.pos-modal-box .field{margin-bottom:.6rem}
+
+/* el botón de cobrar, grande y alcanzable con el pulgar */
+.pos-main .btn.primary{min-height:46px}
+
+/* aviso de guardado / error, legible en el sol del mostrador */
+.pos-main .small.muted{line-height:1.35}

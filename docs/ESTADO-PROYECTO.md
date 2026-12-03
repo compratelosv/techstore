@@ -544,3 +544,29 @@ que el patrón funciona (dropear una clave primaria con claves foráneas colgand
 
 Pendiente: **155 funciones** sin archivo propio (RPC del panel, del punto de venta y de las
 alertas) y probar la reconstrucción completa sobre una base vacía.
+
+## Panel de punto de venta independiente (2026-12-03)
+
+Se separó el punto de venta del panel monolítico. El POS vivía dentro de `admin.html` (sección
+`view-pos`) con su lógica en `admin.js`, mientras en `js/pos.js` había una segunda
+implementación (módulo, 970 líneas) que **ninguna página cargaba**.
+
+Ahora existe **`pos.html`**: pantalla completa, sin menú, pensada para el teléfono del mostrador.
+
+- `pos.html` — maqueta del POS (extraída de `admin.html`) + barra superior con **estado de caja
+  siempre visible** + visor de escaneo + modal de caja.
+- `js/pos-page.js` — arranque: exige sesión, comprueba rol de mostrador
+  (`admin`, `cajero`, `vendedor`, `operador`), monta `initPos()` de `js/pos.js` con las
+  dependencias de `core.js` y maneja la caja (`ts_cash_open`, `ts_cash_close`,
+  `ts_cash_movement`, `ts_cash_current`).
+- `css/pos.css` — móvil primero: una columna bajo 820 px, barra fija, botones de 46 px.
+
+El POS no cobra sin caja abierta (`ts_place_order` necesita sesión de caja para arquear el
+efectivo), por eso abrir y cerrar caja están en la barra y no en un menú.
+
+Verificado en navegador con Supabase simulado (390×844): 50 ids que `pos.js` requiere,
+todos presentes; producto agregado al ticket con cantidad y subtotal; abrir caja con fondo
+$20.00; cierre con conteo $40.50 → "cuadra exacto".
+
+Pendiente de este frente: quitar la sección `view-pos` y `renderPos` de `admin.js` (código
+duplicado que ya no se usa) y construir los demás paneles (bodega, logística, casos).
