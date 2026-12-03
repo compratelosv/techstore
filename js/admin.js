@@ -1079,6 +1079,10 @@ async function openOrder(id) {
     subtitle: `<span class="badge ${order.status}">${STATUS_LABEL[order.status]}</span>
       <span class="small muted" style="margin-left:.5rem">${fmtDate(order.created_at)} · ${order.channel === 'pos' ? 'Punto de venta' : 'Tienda en línea'}</span>`,
     body: `
+      <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
+        <a class="btn sm ghost" href="acta.html?order=${order.id}" target="_blank" rel="noopener">📄 Acta de entrega</a>
+        <a class="btn sm ghost" href="chat.html?order=${order.id}">💬 Escribir al cliente</a>
+      </div>
       <div class="panel" style="margin-bottom:.8rem">
         <h3>Cliente</h3>
         <div class="small">${esc(order.customer_name)}</div>

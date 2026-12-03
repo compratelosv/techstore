@@ -741,6 +741,7 @@ function tarjetaPedido(o, esHistorial) {
       <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
         ${esHistorial ? '' : `<button class="btn sm ghost" data-track="${o.id}" type="button" style="margin-top:.5rem">Seguir mi pedido</button>`}
         <a class="btn sm ghost" href="chat.html?order=${o.id}" style="margin-top:.5rem">💬 Escribir a la tienda</a>
+        ${o.status === 'entregado' ? `<a class="btn sm ghost" href="acta.html?order=${o.id}" style="margin-top:.5rem">📄 Acta de entrega</a>` : ''}
         ${ticketActivo}
         ${recompra}
         ${cambio}

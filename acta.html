@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acta de entrega · TechStore SV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --tx:#101828; --tx2:#475467; --mut:#7c8698; --line:#e4e7ec; --line2:#d0d5dd;
+    --acc:#1f2f6b; --ok:#0f7a4d; --warn:#b54708;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f4f7;color:var(--tx);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+  .barra{position:sticky;top:0;z-index:5;display:flex;gap:.5rem;align-items:center;
+    padding:.6rem .9rem;background:#101828;color:#e9eef8;border-bottom:1px solid #000}
+  .barra .marca{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:#93a0b8;font-weight:800}
+  .barra .sp{flex:1}
+  .barra a,.barra button{color:#e9eef8;background:none;border:1px solid #3a4661;border-radius:8px;
+    padding:.35rem .65rem;font-family:inherit;font-size:.82rem;cursor:pointer;text-decoration:none}
+  .barra button{background:var(--acc);border-color:var(--acc);font-weight:700}
+  .barra a:hover,.barra button:hover{border-color:#7d8bab}
+
+  .hoja{max-width:820px;margin:1.1rem auto 3rem;background:#fff;padding:34px 40px 44px;
+    box-shadow:0 10px 30px rgba(16,24,40,.08);border-radius:6px}
+
+  .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;
+    border-bottom:2px solid var(--tx);padding-bottom:.7rem;margin-bottom:1rem}
+  .cab h1{font-size:1.15rem;margin:0 0 .15rem;letter-spacing:-.01em}
+  .cab .sub{font-size:.78rem;color:var(--mut)}
+  .cab .der{text-align:right;font-size:.78rem;color:var(--tx2)}
+  .cab .der b{display:block;font-size:1.05rem;color:var(--tx);font-family:ui-monospace,monospace}
+
+  h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--mut);
+     margin:1.15rem 0 .45rem;font-weight:800}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1.2rem}
+  .dato{font-size:.86rem}
+  .dato span{color:var(--mut);font-size:.75rem;display:block;text-transform:uppercase;letter-spacing:.06em}
+  .mono{font-family:ui-monospace,SFMono-Regular,monospace}
+
+  table{width:100%;border-collapse:collapse;font-size:.84rem}
+  th,td{text-align:left;padding:.42rem .5rem;border-bottom:1px solid var(--line)}
+  th{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:800}
+  td.n,th.n{text-align:right}
+  tfoot td{border-bottom:none;padding-top:.5rem}
+  tfoot .tot{font-size:1rem;font-weight:800}
+  .sub{color:var(--mut)}
+
+  ul.cadena{list-style:none;margin:0;padding:0}
+  ul.cadena li{position:relative;padding:.35rem 0 .35rem 1.1rem;font-size:.84rem;border-left:2px solid var(--line2);margin-left:.3rem}
+  ul.cadena li::before{content:"";position:absolute;left:-5px;top:.75rem;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  ul.cadena .quien{font-weight:700}
+  ul.cadena .meta{color:var(--mut);font-size:.76rem}
+
+  .firmas{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem}
+  .firma{flex:1 1 240px}
+  .firma img{width:100%;max-height:150px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .firma .pie{border-top:1px solid var(--tx);margin-top:.25rem;padding-top:.25rem;font-size:.76rem;color:var(--tx2);text-align:center}
+
+  .nota{background:#f8f9fc;border:1px solid var(--line);border-radius:8px;padding:.6rem .75rem;font-size:.8rem;color:var(--tx2)}
+  .pie-legal{margin-top:1.4rem;border-top:1px solid var(--line);padding-top:.6rem;font-size:.72rem;color:var(--mut)}
+  .sello{display:inline-block;border:1px solid var(--ok);color:var(--ok);border-radius:999px;
+    padding:.12rem .5rem;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+  .cargando{padding:2rem;text-align:center;color:var(--mut)}
+
+  @media (max-width:640px){
+    .hoja{padding:20px 18px 30px;margin:0;border-radius:0}
+    .grid{grid-template-columns:1fr}
+    .cab{flex-direction:column}
+    .cab .der{text-align:left}
+  }
+
+  @media print{
+    @page{size:A4;margin:13mm}
+    body{background:#fff;font-size:11.5px}
+    .barra{display:none}
+    .hoja{box-shadow:none;border-radius:0;margin:0;padding:0;max-width:none}
+    h2{margin:.8rem 0 .3rem}
+    .firma img{max-height:110px}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <span class="marca">TechStore SV</span>
+  <span class="sp"></span>
+  <button id="btnPdf" type="button">🖨️ Guardar PDF</button>
+  <a id="volver" href="admin.html">← Volver</a>
+</header>
+
+<main class="hoja" id="hoja">
+  <div class="cargando" id="cargando">Cargando el acta…</div>
+</main>
+
+<script type="module">
+import { sb, esc, toast, fmtDate, money, getUser, getProfile } from './js/core.js?v=b480b79c';
+
+const $ = (s) => document.querySelector(s);
+const orderId = new URLSearchParams(location.search).get('order');
+
+const FASE = {
+  recepcion_transportista: 'Bodega entrega al transportista',
+  entrega_transportista: 'Transportista entrega al cliente',
+  carga: 'Carga del paquete al vehículo',
+  entrega: 'Entrega al cliente',
+  devolucion: 'Devolución a bodega',
+  retiro: 'Retiro en tienda',
+};
+
+const COND = {
+  conforme: 'Conforme',
+  con_reserva: 'Con reserva',
+  dañado: 'Con daño',
+  danado: 'Con daño',
+  faltante: 'Con faltante',
+};
+
+const horita = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleString('es-SV', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+function fila(etiqueta, valor) {
+  return `<div class="dato"><span>${etiqueta}</span>${valor || '—'}</div>`;
+}
+
+async function enlace(bucket, ruta) {
+  if (!ruta) return null;
+  const { data } = await sb.storage.from(bucket).createSignedUrl(ruta, 3600);
+  return data ? data.signedUrl : null;
+}
+
+async function pintar() {
+  if (!orderId) {
+    $('#hoja').innerHTML = '<div class="cargando">Falta el pedido. Volvé al panel y abrí el acta desde ahí.</div>';
+    return;
+  }
+
+  const yo = await getUser();
+  if (!yo) { location.href = 'login.html?next=' + encodeURIComponent('acta.html?order=' + orderId); return; }
+  const perfil = await getProfile();
+  const esCliente = perfil?.role === 'cliente';
+  $('#volver').href = esCliente ? 'cuenta.html' : 'admin.html';
+  $('#volver').textContent = esCliente ? '← Mi cuenta' : '← Panel';
+
+  const { data: o, error } = await sb.from('ts_orders')
+    .select('id,code,status,fulfillment,payment_method,delivery_method,subtotal,shipping_cost,discount,total,cod_amount,customer_name,customer_email,customer_phone,ship_line1,ship_line2,ship_city,ship_department,ship_notes,created_at,delivered_at,paid_at,promo_code')
+    .eq('id', orderId).maybeSingle();
+
+  if (error) { $('#hoja').innerHTML = `<div class="cargando">${esc(error.message)}</div>`; return; }
+  if (!o) { $('#hoja').innerHTML = '<div class="cargando">No encontré ese pedido, o no tenés permiso para verlo.</div>'; return; }
+
+  const [{ data: items }, { data: cadena }, { data: proof }] = await Promise.all([
+    sb.from('ts_order_items').select('name,sku,qty,unit_price,line_total').eq('order_id', orderId).order('name'),
+    sb.from('ts_custody').select('phase,from_area,to_area,condition,signer_name,signer_dui,note,signed_at,photos').eq('order_id', orderId).order('signed_at'),
+    sb.from('ts_delivery_proofs').select('received_by,doc_number,conformidad,notes,photo_path,signature_path,created_at').eq('order_id', orderId).maybeSingle(),
+  ]);
+
+  const dir = o.fulfillment === 'retiro'
+    ? 'Retiro en tienda'
+    : [o.ship_line1, o.ship_line2, o.ship_city, o.ship_department].filter(Boolean).join(', ');
+
+  const pagos = {
+    wompi: 'Tarjeta / Wompi', contra_entrega: 'Contra entrega', efectivo: 'Efectivo',
+    transferencia: 'Transferencia', pos: 'Punto de venta',
+  };
+
+  const foto = proof ? await enlace('ts_entregas', proof.photo_path) : null;
+  const firma = proof ? await enlace('ts_entregas', proof.signature_path) : null;
+
+  const entregado = ['entregado'].includes(o.status);
+
+  $('#hoja').innerHTML = `
+    <div class="cab">
+      <div>
+        <h1>Acta de entrega</h1>
+        <div class="sub">TechStore SV · documento de prueba de entrega y cadena de custodia</div>
+      </div>
+      <div class="der">
+        <b>${esc(o.code || '')}</b>
+        ${fmtDate(o.created_at)}
+        ${entregado ? '<div style="margin-top:.3rem"><span class="sello">Entregado</span></div>' : ''}
+      </div>
+    </div>
+
+    <h2>Cliente</h2>
+    <div class="grid">
+      ${fila('Nombre', esc(o.customer_name))}
+      ${fila('DUI', proof?.doc_number ? `<span class="mono">${esc(proof.doc_number)}</span>` : '<span class="sub">no registrado</span>')}
+      ${fila('Teléfono', esc(o.customer_phone))}
+      ${fila('Correo', esc(o.customer_email))}
+      ${fila('Entrega', esc(dir))}
+      ${fila('Forma de pago', esc(pagos[o.payment_method] || o.payment_method || ''))}
+    </div>
+    ${o.ship_notes ? `<div class="nota" style="margin-top:.6rem"><b>Nota del pedido:</b> ${esc(o.ship_notes)}</div>` : ''}
+
+    <h2>Productos</h2>
+    <table>
+      <thead><tr><th>Producto</th><th>SKU</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Total</th></tr></thead>
+      <tbody>
+        ${(items || []).map((i) => `<tr>
+          <td>${esc(i.name)}</td>
+          <td class="mono sub">${esc(i.sku || '—')}</td>
+          <td class="n">${i.qty}</td>
+          <td class="n">${money(i.unit_price)}</td>
+          <td class="n">${money(i.line_total)}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="sub">Sin ítems registrados</td></tr>'}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4" class="n sub">Subtotal</td><td class="n">${money(o.subtotal)}</td></tr>
+        ${Number(o.discount) > 0 ? `<tr><td colspan="4" class="n sub">Descuento${o.promo_code ? ' (' + esc(o.promo_code) + ')' : ''}</td><td class="n">−${money(o.discount)}</td></tr>` : ''}
+        <tr><td colspan="4" class="n sub">Envío</td><td class="n">${Number(o.shipping_cost) ? money(o.shipping_cost) : '—'}</td></tr>
+        <tr><td colspan="4" class="n tot">Total</td><td class="n tot">${money(o.total)}</td></tr>
+        ${o.payment_method === 'contra_entrega' ? `<tr><td colspan="4" class="n sub">Cobrado al entregar</td><td class="n">${money(o.cod_amount || o.total)}</td></tr>` : ''}
+      </tfoot>
+    </table>
+
+    <h2>Cadena de custodia</h2>
+    ${(cadena && cadena.length)
+      ? `<ul class="cadena">${cadena.map((c) => `
+          <li>
+            <div class="quien">${esc(FASE[c.phase] || String(c.phase).replace(/_/g, ' '))}</div>
+            <div class="meta">
+              ${horita(c.signed_at)} · ${esc(c.from_area || '')}${c.to_area ? ' → ' + esc(c.to_area) : ''}
+              · ${esc(COND[c.condition] || c.condition || '')}
+              ${c.signer_name ? ' · firma: ' + esc(c.signer_name) : ''}
+              ${c.signer_dui ? ' · DUI ' + esc(c.signer_dui) : ''}
+            </div>
+            ${c.note ? `<div class="meta">“${esc(c.note)}”</div>` : ''}
+          </li>`).join('')}</ul>`
+      : '<div class="sub">Este pedido todavía no tiene actas firmadas.</div>'}
+
+    <h2>Prueba de entrega</h2>
+    ${proof
+      ? `<div class="grid">
+          ${fila('Recibió', esc(proof.received_by))}
+          ${fila('Documento', proof.doc_number ? `<span class="mono">${esc(proof.doc_number)}</span>` : '—')}
+          ${fila('Conformidad', proof.conformidad ? 'Conforme' : 'Con observaciones')}
+          ${fila('Firmado', horita(proof.created_at))}
+        </div>
+        ${proof.notes ? `<div class="nota" style="margin-top:.6rem"><b>Observaciones:</b> ${esc(proof.notes)}</div>` : ''}
+        <div class="firmas">
+          ${firma ? `<div class="firma"><img src="${firma}" alt="Firma del cliente"><div class="pie">Firma de quien recibió</div></div>` : ''}
+          ${foto ? `<div class="firma"><img src="${foto}" alt="Foto de la entrega"><div class="pie">Foto del paquete entregado</div></div>` : ''}
+        </div>`
+      : '<div class="sub">Todavía no hay firma registrada para este pedido.</div>'}
+
+    <div class="pie-legal">
+      Documento generado por TechStore SV el ${horita(new Date().toISOString())}.
+      Pedido ${esc(o.code || '')} · ${esc(o.fulfillment === 'retiro' ? 'Retiro en tienda' : 'Entrega a domicilio')}.
+      Las firmas y fotos forman parte de la prueba de entrega; la cadena de custodia registra cada
+      cambio de manos con su responsable.
+    </div>
+  `;
+  $('#cargando')?.remove();
+}
+
+$('#btnPdf').onclick = () => window.print();
+
+pintar().catch((e) => {
+  $('#hoja').innerHTML = `<div class="cargando">${esc(e.message || 'No se pudo cargar el acta')}</div>`;
+});
+</script>
+</body>
+</html>
