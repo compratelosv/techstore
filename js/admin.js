@@ -4347,8 +4347,22 @@ const SOCIAL_NETS = [
   { key: 'tiktok', label: 'TikTok', secret: 'tiktok_secret' },
   {
     key: 'whatsapp', label: 'WhatsApp Business', secret: 'whatsapp_token',
-    extraSecret: 'whatsapp_phone_id', extraLabel: 'Phone Number ID (Meta)',
+    // Todo lo que pide Meta para que la conexión funcione de verdad.
+    extra: [
+      ['whatsapp_phone_id', 'Phone Number ID (Meta)'],
+      ['whatsapp_verify_token', 'Token del webhook (lo inventás vos)'],
+      ['whatsapp_app_secret', 'App Secret (firma de Meta · opcional)'],
+    ],
   },
+];
+
+const WA_WEBHOOK = 'https://hnpjkaiylibjnrqgfiku.supabase.co/functions/v1/wa-webhook';
+// Deben existir en Meta con este nombre exacto y este número de variables.
+const WA_PLANTILLAS = [
+  ['pedido_confirmado', 3, 'nombre, código, total'],
+  ['pedido_listo', 2, 'nombre, código'],
+  ['recordatorio_entrega', 3, 'nombre, código, franja'],
+  ['documento_pedido', 3, 'nombre, código, enlace'],
 ];
 
 async function renderSocial() {
@@ -4385,18 +4399,28 @@ async function renderSocial() {
       <div class="small muted" style="margin-top:.3rem">
         ${api.enabled ? 'API activada' : 'API sin activar'} · ${hasSecret ? 'credencial guardada, no legible desde el navegador' : 'sin credencial'}
       </div>
-      ${net.extraSecret
-        ? `<div class="field" style="margin-top:.4rem"><label>${net.extraLabel} ${conf[net.extraSecret]?.configured ? '· guardado ✓' : ''}</label>
-             <input type="password" data-secret="${net.extraSecret}" placeholder="${conf[net.extraSecret]?.configured ? '•••••••• (dejar vacío para conservar)' : 'pegar valor'}"></div>`
-        : ''}
+      ${(net.extra || []).map(([clave, etiqueta]) =>
+        `<div class="field" style="margin-top:.4rem"><label>${etiqueta} ${conf[clave]?.configured ? '· guardado ✓' : ''}</label>
+           <input type="password" data-secret="${clave}" placeholder="${conf[clave]?.configured ? '•••••••• (dejar vacío para conservar)' : 'pegar valor'}"></div>`
+      ).join('')}
       ${net.key === 'whatsapp'
-        ? `<div class="row" style="gap:.5rem;align-items:flex-end;margin-top:.4rem">
+        ? `<div class="small muted" style="margin-top:.55rem;line-height:1.5">
+             <b>Dirección del webhook</b> (va en Meta → WhatsApp → Configuración):
+             <code style="word-break:break-all">${WA_WEBHOOK}</code>
+             <button class="btn sm" type="button" data-copy="${WA_WEBHOOK}" style="margin-left:.3rem">Copiar</button>
+           </div>
+           <div class="small muted" style="margin-top:.45rem;line-height:1.6">
+             <b>Plantillas</b> que hay que crear en Meta (mismo nombre, mismo orden de variables):<br>
+             ${WA_PLANTILLAS.map(([n, v, d]) => `<code>${n}</code> · ${v} variable(s): ${d}`).join('<br>')}
+           </div>
+           <div class="row" style="gap:.5rem;align-items:flex-end;margin-top:.55rem">
              <div class="field" style="flex:1;margin:0"><label>Probar envío a</label>
                <input data-wa-test placeholder="7777 7777"></div>
              <button class="btn sm" data-wa-send type="button">Enviar prueba</button>
            </div>
            <div class="small muted" style="margin-top:.35rem">
              El número de prueba de Meta solo entrega a los números que agregues y verifiques en su consola.
+             Después de conectar, la bandeja está en <a href="wa.html">WhatsApp → bandeja</a>.
            </div>`
         : ''}
     </div>`;
@@ -4427,7 +4451,8 @@ $('#socialSave').addEventListener('click', async (e) => {
 
   let guardados = 0;
   for (const net of SOCIAL_NETS) {
-    for (const clave of [net.secret, net.extraSecret].filter(Boolean)) {
+    const claves = [net.secret, ...(net.extra || []).map(([k]) => k)].filter(Boolean);
+    for (const clave of claves) {
       const inp = document.querySelector(`[data-secret="${clave}"]`);
       if (inp?.value.trim()) {
         const { error: se } = await sb.rpc('ts_save_secret', { p_key: clave, p_value: inp.value.trim() });
@@ -4438,6 +4463,19 @@ $('#socialSave').addEventListener('click', async (e) => {
   btn.disabled = false;
   toast(guardados ? `Redes guardadas · ${guardados} credencial(es) asegurada(s)` : 'Redes guardadas');
   renderSocial();
+});
+
+// Copiar la dirección del webhook (o cualquier valor marcado con data-copy en la tarjeta).
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('#socialGrid [data-copy]');
+  if (!b) return;
+  const texto = b.dataset.copy || '';
+  try {
+    await navigator.clipboard.writeText(texto);
+    toast('Copiado');
+  } catch {
+    toast('No se pudo copiar: seleccionalo a mano', 'err');
+  }
 });
 
 // Probar la conexión de WhatsApp: no necesita pedido, solo un número.
