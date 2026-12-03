@@ -22,7 +22,6 @@ create sequence public.ts_purchase_seq start with 1 increment by 1 minvalue 1 ma
 create sequence public.ts_quote_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_req_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_rfq_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
-create sequence public.ts_schema_dump_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_shipment_events_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_ticket_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create table public.shop_admins (

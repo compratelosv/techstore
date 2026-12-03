@@ -17,7 +17,8 @@ select 'secuencias', 'create sequence public.' || sequencename
    || ' start with ' || start_value || ' increment by ' || increment_by
    || ' minvalue ' || min_value || ' maxvalue ' || max_value
    || case when cycle then ' cycle' else ' no cycle' end || ';'
-from pg_sequences where schemaname = 'public' order by sequencename;
+from pg_sequences where schemaname = 'public'
+  and sequencename not like 'ts_schema_dump%' order by sequencename;
 
 -- 2) Tablas
 insert into ts_schema_dump (tabla, linea)
