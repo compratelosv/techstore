@@ -404,3 +404,26 @@ Datos de la prueba borrados después (`conversaciones=0, mensajes=0, suscripcion
 pantalla de inicio (iOS 16.4+); en Android/Chrome funcionan directo. Las claves VAPID
 están en `ts_secrets` (nunca en el repo) y son de este proyecto: si se regeneran, hay que
 volver a activar los avisos en cada teléfono.
+
+---
+
+## Respaldo del esquema (2026-12-02)
+
+Al revisar el estado apareció un hueco: la base tiene **93 tablas y solo 17 estaban
+escritas en un archivo de migración**. Las otras 76 se crearon directo en Supabase, así
+que no había forma de reconstruirlas desde el repo.
+
+- `tools/backup_esquema.py` lee el DDL que arma Postgres (tabla interna `ts_schema_dump`)
+  por PostgREST con la service role, en páginas, y escribe `db/ESQUEMA-COMPLETO.sql`.
+- El archivo lleva **20 secuencias, 93 tablas, 353 restricciones, 89 índices, 93 tablas con
+  RLS, 148 políticas, 17 disparadores, 226 funciones y 313 permisos** (2486 líneas,
+  476 KB). El orden permite aplicarlo de corrido.
+- Bug del propio respaldo, corregido: la primera versión no incluía las **secuencias**,
+  así que los `default nextval(...)` habrían fallado al reconstruir.
+- Revisado antes de publicarlo: no contiene claves ni tokens (solo nombres de columnas y
+  de parámetros).
+- `db/COBERTURA-MIGRACIONES.md` lista qué tablas tienen migración y cuáles no.
+
+**Pendiente aquí**: probar la reconstrucción real en un proyecto vacío (hoy está
+verificado contra los catálogos de Postgres: 93/93 tablas, 148/148 políticas,
+226/226 funciones, 17/17 disparadores). Y escribir migraciones legibles para las 76.
