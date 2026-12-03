@@ -427,3 +427,41 @@ que no había forma de reconstruirlas desde el repo.
 **Pendiente aquí**: probar la reconstrucción real en un proyecto vacío (hoy está
 verificado contra los catálogos de Postgres: 93/93 tablas, 148/148 políticas,
 226/226 funciones, 17/17 disparadores). Y escribir migraciones legibles para las 76.
+
+---
+
+## Acta de entrega imprimible (2026-12-03)
+
+`acta.html?order=<id>` muestra el acta completa del pedido y se guarda como PDF con el
+botón **🖨️ Guardar PDF** (diálogo de impresión del teléfono o la computadora).
+
+Lleva: cliente (nombre, DUI, teléfono, correo), entrega, forma de pago, productos con
+cantidades y precios, totales, la **cadena de custodia** paso por paso con quién firmó,
+y las **firmas y fotos** de la prueba de entrega con enlaces firmados de una hora.
+
+- Entradas: botón **📄 Acta de entrega** en la ficha del pedido del panel y en "Mis
+  pedidos" de la cuenta, solo cuando el pedido está entregado.
+- Verificado con datos simulados: 3 productos, subtotales y total correctos, 2 pasos de
+  custodia, sello "Entregado", y en vista de impresión la barra desaparece y queda una
+  sola columna.
+
+### Hueco de permisos encontrado y cerrado
+
+El bucket `ts_entregas` tenía las políticas mirando **solo el bucket**: cualquier usuario
+con sesión podía leer cualquier firma o foto si conocía la ruta, y cualquiera podía subir
+archivos. Ahora `ts_puede_ver_entrega()` y `ts_puede_subir_entrega()` (SECURITY DEFINER,
+porque el RLS de `ts_orders` esconde los pedidos ya entregados) limitan el acceso a
+personal, al cliente dueño y al transportista de ese pedido.
+
+Comprobado sobre los 11 archivos reales del bucket:
+
+| Quién | Archivos que ve |
+|---|---|
+| Admin / personal | 11 ✔ |
+| Transportista asignado | 11 ✔ |
+| Cliente A (5 pedidos) | 9 ✔ |
+| Cliente B (2 pedidos) | 2 ✔ |
+| Usuario con sesión ajeno | 0 ✔ |
+
+Y un cliente intentando subir a un pedido ajeno recibe **42501 (rechazado)**.
+Migración: `supabase/migrations/20261203_acta_entrega.sql`.
