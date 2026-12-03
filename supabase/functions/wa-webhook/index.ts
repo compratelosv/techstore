@@ -25,6 +25,38 @@ async function tokenEsperado(): Promise<string | null> {
   return data?.value ?? null;
 }
 
+// App Secret de Meta: sirve para comprobar que el aviso viene de Meta y no de cualquiera
+// que conozca la URL. Si no está guardado, el webhook sigue funcionando pero avisa en el
+// registro que no puede verificar la firma.
+async function appSecret(): Promise<string | null> {
+  const env = Deno.env.get("WHATSAPP_APP_SECRET");
+  if (env) return env;
+  const { data } = await sb.from("ts_secrets").select("value").eq("key", "whatsapp_app_secret").maybeSingle();
+  return data?.value ?? null;
+}
+
+// Firma esperada: X-Hub-Signature-256 = "sha256=" + HMAC-SHA256(app_secret, cuerpo crudo).
+async function firmaValida(crudo: ArrayBuffer, cabecera: string | null): Promise<boolean> {
+  const secreto = await appSecret();
+  if (!secreto) {
+    console.warn("webhook sin App Secret guardado: no se puede verificar la firma");
+    return true;
+  }
+  if (!cabecera) return false;
+  const recibida = cabecera.replace(/^sha256=/i, "").trim().toLowerCase();
+  const clave = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secreto),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const firma = new Uint8Array(await crypto.subtle.sign("HMAC", clave, crudo));
+  const hex = Array.from(firma).map((b) => b.toString(16).padStart(2, "0")).join("");
+  // comparación en tiempo constante: no filtra cuántos caracteres coinciden
+  if (hex.length !== recibida.length) return false;
+  let dif = 0;
+  for (let i = 0; i < hex.length; i++) dif |= hex.charCodeAt(i) ^ recibida.charCodeAt(i);
+  return dif === 0;
+}
+
 // Los estados de Meta no son los nuestros: se traducen al vocabulario del buzón.
 const ESTADOS: Record<string, string> = {
   sent: "enviado",
@@ -54,9 +86,16 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
 
   // --- Eventos ---
+  // Se lee el cuerpo crudo primero: la firma se calcula sobre esos bytes exactos.
+  const crudo = await req.arrayBuffer();
+  if (!(await firmaValida(crudo, req.headers.get("x-hub-signature-256")))) {
+    console.warn("firma del webhook inválida: se descarta el aviso");
+    return new Response("firma inválida", { status: 401 });
+  }
+
   let cuerpo: any;
   try {
-    cuerpo = await req.json();
+    cuerpo = JSON.parse(new TextDecoder().decode(crudo));
   } catch {
     return ok(); // cuerpo ilegible: se acepta y se ignora
   }

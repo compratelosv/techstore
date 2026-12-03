@@ -4417,7 +4417,9 @@ async function renderSocial() {
              <div class="field" style="flex:1;margin:0"><label>Probar envío a</label>
                <input data-wa-test placeholder="7777 7777"></div>
              <button class="btn sm" data-wa-send type="button">Enviar prueba</button>
+             <button class="btn sm" data-wa-check type="button">Probar conexión</button>
            </div>
+           <div class="small" data-wa-estado style="margin-top:.4rem"></div>
            <div class="small muted" style="margin-top:.35rem">
              El número de prueba de Meta solo entrega a los números que agregues y verifiques en su consola.
              Después de conectar, la bandeja está en <a href="wa.html">WhatsApp → bandeja</a>.
@@ -4476,6 +4478,39 @@ document.addEventListener('click', async (e) => {
   } catch {
     toast('No se pudo copiar: seleccionalo a mano', 'err');
   }
+});
+
+// Estado de la conexión: consulta el número en Meta sin mandar ningún mensaje.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-wa-check]');
+  if (!b) return;
+  const caja = document.querySelector('[data-wa-estado]');
+  if (!caja) return;
+  b.disabled = true;
+  caja.textContent = 'Consultando a Meta…';
+  const { data, error } = await sb.functions.invoke('wa-send', { body: { estado: true } });
+  b.disabled = false;
+  if (error || !data) {
+    caja.innerHTML = '⚠️ No se pudo consultar la conexión.';
+    return;
+  }
+  if (data.conectado) {
+    caja.innerHTML = `✅ Conectado: <b>${esc(data.numero || '')}</b>`
+      + `${data.nombre ? ` · ${esc(data.nombre)}` : ''}`
+      + ` · calidad ${esc(data.calidad || '—')}`;
+    return;
+  }
+  if (data.motivo === 'faltan_credenciales') {
+    caja.innerHTML = `⚠️ Falta ${esc((data.falta || []).join(' y ') || 'una credencial')}.`;
+    return;
+  }
+  if (data.motivo === 'token_vencido') {
+    caja.innerHTML = '❌ El token venció. Generá uno nuevo con un usuario del sistema'
+      + ' (permiso whatsapp_business_messaging) y pegalo en Token de acceso.'
+      + `<div class="small muted" style="margin-top:.2rem">${esc(data.detalle || '')}</div>`;
+    return;
+  }
+  caja.innerHTML = `❌ Meta respondió: ${esc(data.detalle || 'error desconocido')}`;
 });
 
 // Probar la conexión de WhatsApp: no necesita pedido, solo un número.

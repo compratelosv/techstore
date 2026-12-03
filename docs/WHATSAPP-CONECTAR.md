@@ -1,0 +1,112 @@
+# Conectar WhatsApp (paso a paso)
+
+Todo lo que hay que hacer en Meta está acá. **El panel ya tiene los campos**: no hay que
+editar archivos ni tocar la base.
+
+Panel: `admin.html` → **Configuración** → *Redes sociales y APIs* → tarjeta **WhatsApp Business**.
+
+---
+
+## Antes de empezar: estado real (2 de diciembre, 20:00)
+
+Consultado contra Meta con las credenciales guardadas:
+
+- ✅ **Phone Number ID ya está guardado**: `1406862759186011`.
+- ❌ **El token venció** el 1 de diciembre a las 18:00 (hora del Pacífico). Meta responde
+  error **190**: *Session has expired*.
+- ⚠️ Faltan el **token del webhook** y el **App Secret** (nunca se cargaron).
+
+O sea: para que WhatsApp funcione hoy falta **un solo dato tuyo: el token nuevo**. El resto
+se completa acá.
+
+## Antes de empezar: la cuenta correcta
+
+Hay dos cuentas de WhatsApp Business en Meta. La de la tienda es:
+
+| | Usar |
+|---|---|
+| **Compratelosv** · ID `1190718066744425` | ✅ esta |
+| adonai portillo · ID `659512140301204` | ❌ no es de la tienda |
+
+Entrar a <https://developers.facebook.com/apps> con la cuenta dueña de **Compratelosv**.
+
+---
+
+## Paso 1 · Sacar los tres datos
+
+En la app de Meta → **WhatsApp → Configuración de la API**:
+
+1. **Phone Number ID** — el número largo que aparece arriba del número de teléfono
+   (no es el teléfono: es un ID de 15–16 dígitos). Se copia tal cual.
+2. **Token de acceso** — el temporal dura 24 h y sirve para probar. Para que dure, hay que
+   crear un **usuario del sistema** con permiso `whatsapp_business_messaging` y generar el
+   token ahí (no caduca).
+3. **Número de prueba** — Meta regala un número de prueba. En *Destinatarios* hay que
+   agregar y verificar el celular de uno (llega un código por WhatsApp).
+
+> El número propio `+503 6689 9129` no se puede registrar todavía: Meta devolvió el error
+> **#344101** (demasiados intentos de código) y bloquea hasta las **21:44 del 2 de diciembre**.
+> Se puede avanzar todo con el número de prueba y mudarlo después.
+
+## Paso 2 · Pegarlos en el panel
+
+En la tarjeta **WhatsApp Business**, guardar y darle a **Guardar**:
+
+- Token de acceso → campo *Client Secret*
+- Phone Number ID → campo *Phone Number ID (Meta)*
+- Token del webhook → **lo inventás vos** (por ejemplo `techstore-2026`); el mismo texto va
+  en Meta y acá. No es una contraseña que te dé Meta.
+- App Secret → opcional, es para validar que los avisos vienen de Meta.
+
+Los secretos quedan guardados en la base, no se vuelven a mostrar y no son legibles desde
+el navegador.
+
+## Paso 3 · Conectar el webhook (para recibir mensajes)
+
+En Meta → **WhatsApp → Configuración → Webhook → Editar**:
+
+- **URL de devolución de llamada**: la que muestra el panel (botón *Copiar*)
+  ```
+  https://hnpjkaiylibjnrqgfiku.supabase.co/functions/v1/wa-webhook
+  ```
+- **Token de verificación**: el mismo que escribiste en el panel.
+- Después de verificar, **suscribir el campo `messages`**.
+
+Si Meta dice "no se pudo verificar", es que el token del panel y el de Meta no son iguales
+(o todavía no se guardó en el panel).
+
+## Paso 4 · Primera prueba real (sin plantillas)
+
+1. Desde tu celular, escribí al número de prueba: `hola`.
+2. Abrí `wa.html` (menú 💬 WhatsApp del panel): el mensaje tiene que aparecer.
+3. Contestá desde la bandeja. Meta deja responder **libremente hasta 24 h** después de que
+   el cliente escribió; por eso esta prueba funciona sin plantillas.
+
+## Paso 5 · Plantillas (para escribir fuera de esas 24 h)
+
+En Meta → **WhatsApp → Plantillas de mensajes → Crear**. Categoría *Utilidad*, idioma
+**Español (SV)**. Los nombres deben ser exactos:
+
+| Nombre | Variables | Cuerpo |
+|---|---|---|
+| `pedido_confirmado` | 3 | `Hola {{1}}, recibimos tu pedido {{2}} por {{3}}. Te avisamos por acá cuando esté listo.` |
+| `pedido_listo` | 2 | `Hola {{1}}, tu pedido {{2}} ya está listo.` |
+| `recordatorio_entrega` | 3 | `Hola {{1}}, hoy es tu entrega del pedido {{2}}. Si no podés llegar, respondé REAGENDAR y te damos otra fecha.` |
+| `documento_pedido` | 3 | `Hola {{1}}, acá está el documento de tu pedido {{2}}: {{3}}` |
+
+Meta revisa cada plantilla (de minutos a un día). Cuando estén aprobadas, en la ficha del
+pedido del panel aparecen los botones para enviarlas desde la bandeja.
+
+---
+
+## Qué está probado y qué no
+
+- ✅ Bandeja (`wa.html`): lista, conversación, no leídos, marcas ✓/✓✓, envío y plantillas.
+  Probada con datos simulados en computadora y en pantalla de teléfono.
+- ✅ Panel: guarda los cuatro valores, muestra la URL del webhook y las plantillas que faltan.
+- ✅ Webhook publicado y respondiendo: sin token configurado devuelve 403.
+- ⚠️ **Sin credenciales de Meta todavía**: los envíos quedan registrados como
+  `sin_configurar` en vez de salir. Falta pegarlas.
+- ⚠️ El webhook **no valida la firma** de Meta (falta usar el App Secret). Cualquiera que
+  sepa la URL puede inyectar mensajes falsos en la bandeja. No afecta el dinero; queda
+  pendiente cerrarlo antes de usar el número real con clientes.

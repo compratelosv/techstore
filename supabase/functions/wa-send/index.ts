@@ -150,6 +150,45 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+
+    // --- Estado de la conexión: no manda mensajes, solo consulta el número ---
+    // Sirve para distinguir "token vencido" de "Phone Number ID equivocado" sin
+    // gastar un mensaje ni molestar a nadie.
+    if (body.estado === true) {
+      let t = Deno.env.get("WHATSAPP_TOKEN") ?? "";
+      let p = Deno.env.get("WHATSAPP_PHONE_ID") ?? "";
+      if (!t || !p) {
+        const { data: sec } = await sb.from("ts_secrets")
+          .select("key,value").in("key", ["whatsapp_token", "whatsapp_phone_id"]);
+        const mapa = Object.fromEntries((sec ?? []).map((r: any) => [r.key, r.value]));
+        t = t || mapa.whatsapp_token || "";
+        p = p || mapa.whatsapp_phone_id || "";
+      }
+      if (!t || !p) {
+        return json({ conectado: false, motivo: "faltan_credenciales", falta: [!t && "token", !p && "phone_id"].filter(Boolean) });
+      }
+      const r = await fetch(`${GRAPH}/${p}?fields=display_phone_number,verified_name,quality_rating`, {
+        headers: { Authorization: `Bearer ${t}` },
+      });
+      const d = await r.json();
+      if (d?.error) {
+        const caduco = d.error.code === 190;
+        return json({
+          conectado: false,
+          motivo: caduco ? "token_vencido" : "error_meta",
+          detalle: d.error.message ?? "",
+          codigo: d.error.code ?? null,
+        });
+      }
+      return json({
+        conectado: true,
+        numero: d.display_phone_number ?? null,
+        nombre: d.verified_name ?? null,
+        calidad: d.quality_rating ?? null,
+        phone_id: p,
+      });
+    }
+
     const orderId: string = body.order_id;
     const clave: string = body.template;
     const modo: string = body.mode === "template" ? "template" : "text";
