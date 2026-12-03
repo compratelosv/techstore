@@ -512,3 +512,35 @@ Consultado contra la API de Meta con las credenciales guardadas:
 Falta un solo dato para que funcione: un **token permanente**, generado con un usuario del
 sistema en Meta (permiso `whatsapp_business_messaging`). Guía completa en
 `docs/WHATSAPP-CONECTAR.md`.
+
+---
+
+## Migraciones de las tablas (2026-12-03)
+
+Antes: 93 tablas en la base, 17 con archivo, 76 solo en Supabase — y de las 13 tablas
+centrales (catálogo, pedidos, pagos, envíos) no existía ni el `create table`, solo cambios
+sueltos (`alter table ... add column`).
+
+Ahora: **93 de 93 tablas tienen `create table`**, con sus restricciones, índices, RLS,
+políticas y disparadores.
+
+| | En la base | En el repositorio |
+|---|---|---|
+| Tablas | 93 | 93 |
+| Claves foráneas | 129 | 129 |
+| Políticas | 148 | 148 |
+| Disparadores | 17 | 17 |
+| Secuencias | 20 | 20 |
+| Funciones | 227 | 72 |
+
+Archivos: `supabase/migrations/20261203_18` a `20261203_31` (14 archivos, ~135 KB). Se
+generan con `python tools/generar_migraciones.py` a partir de `db/ESQUEMA-COMPLETO.sql`; no
+se escribieron a mano, así que dicen exactamente lo que dice la base.
+
+Son idempotentes y no borran nada: `create table if not exists`, `create index if not
+exists` y bloques `do $$ ... if not exists (pg_constraint)`. Se comprobó contra la base real
+que el patrón funciona (dropear una clave primaria con claves foráneas colgando falla con
+`2BP01`, por eso el bloque condicional en vez de `drop`).
+
+Pendiente: **155 funciones** sin archivo propio (RPC del panel, del punto de venta y de las
+alertas) y probar la reconstrucción completa sobre una base vacía.
