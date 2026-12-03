@@ -465,3 +465,50 @@ Comprobado sobre los 11 archivos reales del bucket:
 
 Y un cliente intentando subir a un pedido ajeno recibe **42501 (rechazado)**.
 Migración: `supabase/migrations/20261203_acta_entrega.sql`.
+
+---
+
+## WhatsApp: bandeja y diagnóstico de la conexión (2026-12-03)
+
+### Lo que se sumó
+
+- **Bandeja** (`wa.html`, en el menú del panel como 💬 WhatsApp): conversaciones agrupadas
+  por número, mensajes entrantes y salientes en orden, contador de no leídos, marcas
+  ✓/✓✓/⚠ según el estado que devuelve Meta, buscador y caja para responder.
+  Si la conversación está enlazada a un pedido, aparecen los botones de plantilla
+  (pedido confirmado, listo, recordatorio, documento) y el enlace al acta.
+- **Función `wa-send`**: nueva plantilla `libre` para responder a mano sin pedido
+  (valida texto vacío y límite de 1000 caracteres) y nuevo modo `estado` que consulta el
+  número en Meta **sin enviar nada**.
+- **Panel → Configuración → Redes y APIs**: la tarjeta de WhatsApp ahora guarda los cuatro
+  valores (token, Phone Number ID, token del webhook, App Secret), muestra la URL del
+  webhook con botón de copiar, lista las plantillas que faltan crear en Meta y tiene
+  **Probar conexión**.
+- **Webhook**: ahora valida la firma `X-Hub-Signature-256` con el App Secret (comparación en
+  tiempo constante). Si el App Secret no está guardado sigue aceptando, pero avisa en el
+  registro: se cierra solo cuando se carga el dato.
+
+### Comprobado de verdad
+
+| Prueba | Resultado |
+|---|---|
+| Webhook, verificación de Meta (`GET` con token correcto) | devuelve el reto ✔ |
+| Webhook, `GET` con token equivocado | 403 ✔ |
+| Webhook, `POST` sin firma | 401 ✔ |
+| Webhook, `POST` con firma incorrecta | 401 ✔ |
+| Webhook, `POST` con firma correcta | 200 ✔ |
+| Bandeja con datos simulados (escritorio y teléfono) | lista, hilo, marcas, envío y plantillas ✔ |
+| Tarjeta del panel | 4 valores, URL, plantillas, botón copiar y probar ✔ |
+
+### El bloqueo real
+
+Consultado contra la API de Meta con las credenciales guardadas:
+
+- **Phone Number ID** ya cargado: `1406862759186011`.
+- **El token está vencido** desde el 1 de diciembre, 18:00 (Pacífico). Meta responde
+  **190 / Session has expired**. Era un token temporal de 24 h.
+- Nunca se cargaron el **token del webhook** ni el **App Secret**.
+
+Falta un solo dato para que funcione: un **token permanente**, generado con un usuario del
+sistema en Meta (permiso `whatsapp_business_messaging`). Guía completa en
+`docs/WHATSAPP-CONECTAR.md`.
