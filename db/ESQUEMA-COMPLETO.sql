@@ -22,6 +22,7 @@ create sequence public.ts_purchase_seq start with 1 increment by 1 minvalue 1 ma
 create sequence public.ts_quote_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_req_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_rfq_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
+create sequence public.ts_schema_dump_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_shipment_events_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create sequence public.ts_ticket_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 no cycle;
 create table public.shop_admins (
@@ -7455,6 +7456,32 @@ begin
   return new;
 end $function$
 ;
+CREATE OR REPLACE FUNCTION public.ts_puede_subir_entrega(p_ruta text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select ts_is_staff()
+      or exists (
+           select 1 from ts_orders o
+            where o.id::text = split_part(p_ruta, '/', 1)
+              and o.courier_id = auth.uid());
+$function$
+;
+CREATE OR REPLACE FUNCTION public.ts_puede_ver_entrega(p_ruta text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  select ts_is_staff()
+      or exists (
+           select 1 from ts_orders o
+            where o.id::text = split_part(p_ruta, '/', 1)
+              and (o.user_id = auth.uid() or o.courier_id = auth.uid()));
+$function$
+;
 CREATE OR REPLACE FUNCTION public.ts_purchase_cancel(p_purchase_id uuid)
  RETURNS ts_purchases
  LANGUAGE plpgsql
@@ -9471,8 +9498,8 @@ grant execute on function public.ts_incident_compensation(p_severity ts_incident
 grant execute on function public.ts_incident_coupon(p_inc ts_incidents, p_pct numeric, p_tipo text) to authenticated;
 grant execute on function public.ts_incident_create(p_item uuid, p_severity text, p_description text, p_photo_path text) to authenticated;
 grant execute on function public.ts_incident_create_group(p_items uuid[], p_severity text, p_description text, p_photo_path text) to authenticated;
-grant execute on function public.ts_incident_decide(p_token uuid, p_action text) to authenticated;
 grant execute on function public.ts_incident_decide(p_id uuid, p_action text, p_pago text) to authenticated;
+grant execute on function public.ts_incident_decide(p_token uuid, p_action text) to authenticated;
 grant execute on function public.ts_incident_execute(p_id uuid, p_reserve boolean) to authenticated;
 grant execute on function public.ts_incident_expire() to authenticated;
 grant execute on function public.ts_incident_liquidation_pct(p_severity ts_incident_severity) to authenticated;
@@ -9532,6 +9559,8 @@ grant execute on function public.ts_promo_eval(p_code text, p_items jsonb, p_uid
 grant execute on function public.ts_promo_options(p_items jsonb, p_uid uuid) to authenticated;
 grant execute on function public.ts_promo_recount() to authenticated;
 grant execute on function public.ts_promo_welcome_30d() to authenticated;
+grant execute on function public.ts_puede_subir_entrega(p_ruta text) to authenticated;
+grant execute on function public.ts_puede_ver_entrega(p_ruta text) to authenticated;
 grant execute on function public.ts_purchase_cancel(p_purchase_id uuid) to authenticated;
 grant execute on function public.ts_purchase_create(p_supplier_id uuid, p_items jsonb, p_notes text) to authenticated;
 grant execute on function public.ts_purchase_receive(p_purchase_id uuid) to authenticated;
