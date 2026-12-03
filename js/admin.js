@@ -4510,6 +4510,17 @@ document.addEventListener('click', async (e) => {
       + `<div class="small muted" style="margin-top:.2rem">${esc(data.detalle || '')}</div>`;
     return;
   }
+  if (data.motivo === 'numero_sin_registrar') {
+    caja.innerHTML = '⚠️ El número todavía no terminó el alta en Meta. Falta verificarlo'
+      + ' (código por SMS o llamada) y ponerle el PIN de 6 dígitos.'
+      + `<div class="small muted" style="margin-top:.2rem">${esc(data.detalle || '')}</div>`;
+    return;
+  }
+  if (data.motivo === 'numero_no_en_lista') {
+    caja.innerHTML = '⚠️ Ese número no está en la lista de destinatarios de prueba de la app.'
+      + ' Agregalo en WhatsApp → API Setup → "To" mientras la app esté en modo prueba.';
+    return;
+  }
   caja.innerHTML = `❌ Meta respondió: ${esc(data.detalle || 'error desconocido')}`;
 });
 

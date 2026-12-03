@@ -172,13 +172,12 @@ Deno.serve(async (req) => {
       });
       const d = await r.json();
       if (d?.error) {
-        const caduco = d.error.code === 190;
-        return json({
-          conectado: false,
-          motivo: caduco ? "token_vencido" : "error_meta",
-          detalle: d.error.message ?? "",
-          codigo: d.error.code ?? null,
-        });
+        const codigo = d.error.code ?? null;
+        const motivo = codigo === 190 ? "token_vencido"
+          : codigo === 133010 ? "numero_sin_registrar"   // el número no terminó el alta
+          : codigo === 131030 ? "numero_no_en_lista"     // falta agregarlo a destinatarios de prueba
+          : "error_meta";
+        return json({ conectado: false, motivo, detalle: d.error.message ?? "", codigo });
       }
       return json({
         conectado: true,

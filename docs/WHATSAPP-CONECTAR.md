@@ -44,9 +44,21 @@ En la app de Meta → **WhatsApp → Configuración de la API**:
 3. **Número de prueba** — Meta regala un número de prueba. En *Destinatarios* hay que
    agregar y verificar el celular de uno (llega un código por WhatsApp).
 
-> El número propio `+503 6689 9129` no se puede registrar todavía: Meta devolvió el error
-> **#344101** (demasiados intentos de código) y bloquea hasta las **21:44 del 2 de diciembre**.
-> Se puede avanzar todo con el número de prueba y mudarlo después.
+> ### El número propio `+503 6689 9129`
+>
+> No se puede registrar todavía: Meta devolvió el error **#344101** (demasiados intentos de
+> código) y bloquea los envíos de código hasta las **21:44 del 2 de diciembre**. Ese 21:44
+> pudo venir en UTC, así que a esa hora ya no hay certeza: **un solo intento** lo dice.
+> Reintentar varias veces seguidas vuelve a extender el bloqueo.
+>
+> Cuando pase, el alta son tres cosas seguidas en Meta → **WhatsApp → Números de teléfono**:
+> 1. **Agregar el número** a la cuenta `Compratelosv` (`1190718066744425`), no a *adonai portillo*.
+> 2. **Verificar** con el código que llega por SMS o llamada.
+> 3. **PIN de 6 dígitos** para el doble paso (anotarlo: se pide en cada alta y para
+>    desregistrar el número).
+>
+> Registrar el número **no** arregla los envíos: el que manda es el token, y el actual venció.
+> El orden que funciona es: número verificado → token permanente → *Probar conexión*.
 
 ## Paso 2 · Pegarlos en el panel
 
@@ -104,9 +116,11 @@ pedido del panel aparecen los botones para enviarlas desde la bandeja.
 - ✅ Bandeja (`wa.html`): lista, conversación, no leídos, marcas ✓/✓✓, envío y plantillas.
   Probada con datos simulados en computadora y en pantalla de teléfono.
 - ✅ Panel: guarda los cuatro valores, muestra la URL del webhook y las plantillas que faltan.
-- ✅ Webhook publicado y respondiendo: sin token configurado devuelve 403.
-- ⚠️ **Sin credenciales de Meta todavía**: los envíos quedan registrados como
-  `sin_configurar` en vez de salir. Falta pegarlas.
-- ⚠️ El webhook **no valida la firma** de Meta (falta usar el App Secret). Cualquiera que
-  sepa la URL puede inyectar mensajes falsos en la bandeja. No afecta el dinero; queda
-  pendiente cerrarlo antes de usar el número real con clientes.
+- ✅ Webhook publicado y respondiendo: verificación con token correcto devuelve el reto,
+  token equivocado 403, aviso sin firma 401, firma falsa 401, firma buena 200.
+  **Ya valida la firma** `X-Hub-Signature-256` cuando el App Secret está guardado; si no lo
+  está, acepta y lo anota en el registro (así no se rompe la puesta en marcha).
+- ✅ Botón **Probar conexión** en el panel: consulta el número en Meta sin enviar mensajes y
+  distingue token vencido, número sin registrar y número fuera de la lista de prueba.
+- ⚠️ **Sin token válido todavía**: los envíos quedan registrados como `sin_configurar` o
+  `error` en vez de salir.
