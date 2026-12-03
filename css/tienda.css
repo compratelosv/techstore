@@ -427,3 +427,9 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
   body{padding-bottom:4.5rem}
   .hc-strip{align-items:flex-start}
 }
+
+/* cabecera de personal: en pantalla angosta el rol estorba, el nombre basta */
+@media (max-width:640px){
+  .nav-who .nav-rol{display:none}
+  .nav-who{max-width:none}
+}

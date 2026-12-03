@@ -1,5 +1,5 @@
 /* product.js — ficha de producto */
-import { sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=b480b79c';
+import { esPersonal, sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=b480b79c';
 import { addItem, cartCount } from './cart.js?v=213c08d9';
 
 const view = document.getElementById('productView');
@@ -93,7 +93,8 @@ async function load() {
     };
   });
 
-  document.getElementById('addBtn').onclick = () => {
+  document.getElementById('addBtn').onclick = async () => {
+    if (await esPersonal()) { toast('Tu cuenta es de personal: no compra en la tienda'); return; }
     try {
       addItem(p, clamp());
       toast(`${p.name} agregado al carrito`);

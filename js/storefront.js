@@ -1,5 +1,5 @@
 /* storefront.js — home + catálogo */
-import { sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=b480b79c';
+import { esPersonal, sb, money, esc, toast, mountHeader, errMessage } from './core.js?v=b480b79c';
 import { addItem, cartCount } from './cart.js?v=213c08d9';
 
 let products = [];
@@ -119,11 +119,12 @@ document.getElementById('searchInput').addEventListener('input', (e) => {
   render();
 });
 
-grid.addEventListener('click', (e) => {
+grid.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-add]');
   if (!btn) return;
   const product = products.find((p) => p.id === btn.dataset.add);
   if (!product) return;
+  if (await esPersonal()) { toast('Tu cuenta es de personal: no compra en la tienda'); return; }
   try {
     addItem(product, 1);
     toast(`${product.name} agregado al carrito`);

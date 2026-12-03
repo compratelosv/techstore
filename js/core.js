@@ -190,6 +190,41 @@ export async function getProfile() {
   return data;
 }
 
+/**
+ * Rol del usuario con sesión: 'cliente', 'admin', 'cajero', 'vendedor',
+ * 'operador', 'transportista', 'contador'… o null si no hay sesión.
+ * Se cachea: la cabecera, el carrito y la cuenta lo preguntan seguido.
+ */
+let _rol = null;
+let _rolPedido = null;
+export async function getRol() {
+  if (_rolPedido) return _rolPedido;
+  _rolPedido = (async () => {
+    try {
+      const user = await getUser();
+      if (!user) return null;
+      const { data } = await sb.from('ts_profiles').select('role').eq('id', user.id).maybeSingle();
+      _rol = data?.role || null;
+      return _rol;
+    } catch {
+      return null;
+    }
+  })();
+  return _rolPedido;
+}
+
+/** true si la cuenta es de personal (no compra en la tienda). */
+export async function esPersonal() {
+  const rol = await getRol();
+  return !!rol && rol !== 'cliente';
+}
+
+export const ROL_LABEL = {
+  admin: 'Administrador', cajero: 'Cajero', vendedor: 'Vendedor',
+  operador: 'Operador', transportista: 'Transportista', contador: 'Contador',
+  cliente: 'Cliente',
+};
+
 export async function requireLogin(redirect = location.pathname) {
   const user = await getUser();
   if (!user) {
@@ -212,14 +247,37 @@ export async function mountHeader({ active = '' } = {}) {
 
   // nombre corto del cliente logueado, para saludarlo en la barra
   let nombre = null;
+  let rol = null;
   if (user) {
     try {
-      const { data } = await sb.from('ts_profiles').select('full_name, email').eq('id', user.id).maybeSingle();
+      const { data } = await sb.from('ts_profiles').select('full_name, email, role').eq('id', user.id).maybeSingle();
       const base = (data?.full_name || user.user_metadata?.full_name || user.email || '').trim();
       nombre = base.split(/[\s@]+/)[0] || null;
+      rol = data?.role || null;
     } catch {
       nombre = (user.email || '').split('@')[0] || null;
     }
+  }
+  // el personal NO es comprador: sin carrito, sin "mi cuenta", sin tienda de compras
+  const personal = !!rol && rol !== 'cliente';
+
+  if (personal) {
+    el.innerHTML = `
+      <div class="header-inner">
+        <a class="brand" href="admin.html">
+          <span class="brand-mark">TS</span>
+          <span>${esc(business || window.TS_CONFIG.STORE_NAME)}</span>
+        </a>
+        <nav class="main-nav">
+          <a href="admin.html">Panel</a>
+          <a href="pos.html">POS</a>
+          <a href="index.html">Ver tienda</a>
+        </nav>
+        <span class="nav-who" title="${esc((nombre || 'Personal') + ' · ' + (ROL_LABEL[rol] || rol) + ' · ' + (user.email || ''))}">⚙️ ${esc(nombre || 'Personal')}<span class="nav-rol"> · ${esc(ROL_LABEL[rol] || rol)}</span></span>
+        <button class="nav-out" id="navLogout" type="button">Salir</button>
+      </div>`;
+    conectarSalida(el);
+    return;
   }
 
   el.innerHTML = `
@@ -240,15 +298,18 @@ export async function mountHeader({ active = '' } = {}) {
       </a>
     </div>`;
 
+  conectarSalida(el);
+}
+
+function conectarSalida(el) {
   const out = el.querySelector('#navLogout');
-  if (out) {
-    out.addEventListener('click', async () => {
-      out.disabled = true;
-      out.textContent = 'Saliendo…';
-      try { await sb.auth.signOut(); } catch {}
-      location.href = 'index.html';
-    });
-  }
+  if (!out) return;
+  out.addEventListener('click', async () => {
+    out.disabled = true;
+    out.textContent = 'Saliendo…';
+    try { await sb.auth.signOut(); } catch {}
+    location.href = 'index.html';
+  });
 }
 
 async function loadBusinessName() {

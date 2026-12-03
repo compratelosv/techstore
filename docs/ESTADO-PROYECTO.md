@@ -570,3 +570,40 @@ $20.00; cierre con conteo $40.50 → "cuadra exacto".
 
 Pendiente de este frente: quitar la sección `view-pos` y `renderPos` de `admin.js` (código
 duplicado que ya no se usa) y construir los demás paneles (bodega, logística, casos).
+
+## El personal ya no tiene perfil de comprador (2026-12-03)
+
+Problema reportado: al entrar con la cuenta de cajera, además de su panel aparecía el menú de
+compra como si fuera clienta (carrito, "Mi cuenta", pedidos).
+
+Causa: `cuenta.html` trataba a **cualquier** usuario con sesión como comprador. El rol existía en
+`ts_profiles` (`cliente`, `admin`, `cajero`, `vendedor`, `operador`, `transportista`, `contador`)
+pero nadie lo consultaba al pintar la tienda.
+
+Regla que se aplica ahora: **personal ≠ comprador**.
+
+- `js/core.js` — `getRol()` y `esPersonal()` (rol cacheado, una sola consulta por página).
+  `mountHeader()` tiene dos cabeceras: la de cliente (Tienda · Catálogo · Mi cuenta · Carrito) y
+  la de personal (Panel · POS · Ver tienda · nombre + Salir), sin carrito.
+- `js/account.js` — `render()` pregunta el rol antes de pintar. Si es personal, `pintarPersonal()`
+  muestra "Cuenta de personal" y lleva al panel; nunca se muestra el cascarón de comprador.
+- `js/storefront.js` y `js/product.js` — agregar al carrito queda bloqueado con el aviso
+  "Tu cuenta es de personal: no compra en la tienda".
+- `js/cart-page.js` — el carrito muestra "Esta cuenta no compra".
+- `js/checkout.js` — el pago expulsa al panel.
+- `css/tienda.css` — en pantallas ≤640 px la cabecera de personal oculta el rol (el nombre manda).
+
+Comprobado con la sesión real de `cajera@techstore.test` (rol `cajero`) contra el sitio local:
+cabecera `TS | TechStore SV | Panel | POS | Ver tienda | ⚙️ Karla · Cajero | Salir`, **sin**
+`.cart-link`; clic en "Agregar" → aviso y carrito vacío; `cuenta.html` con `#accountView` en
+`display:none` desde el primer frame y destino final `admin.html`; `carrito.html` con
+"Esta cuenta no compra"; `checkout.html` termina en `admin.html#pos`; `pos.html` carga con
+26 productos y su nombre.
+
+Regresión de cliente comprobada: poniendo el rol en `cliente` un momento (y restaurándolo a
+`cajero` en la misma sesión), `cuenta.html` muestra Mis pedidos, Historial, Mis datos,
+facturación y WhatsApp, y la cabecera vuelve a tener carrito. Sin sesión, la cabecera de
+visitante sigue igual.
+
+Pendiente de este frente: lo mismo para el carrito abierto (el stock en vivo de `cart.js` no
+consulta rol), y decidir si un operador puede, además, ser cliente con una segunda cuenta.

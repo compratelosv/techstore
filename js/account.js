@@ -1,6 +1,6 @@
 /* account.js — registro, ingreso, perfil y pedidos del cliente */
 import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL,
-  citaDia, citaHora, citaRango } from './core.js?v=b480b79c';
+  citaDia, citaHora, citaRango, ROL_LABEL } from './core.js?v=b480b79c';
 
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');
@@ -984,10 +984,20 @@ async function render() {
     return;
   }
   authView.hidden = true;
-  accountView.hidden = false;
 
   const profile = await getProfile();
   document.getElementById('whoami').textContent = user.email;
+
+  // ── Cuenta de personal ────────────────────────────────────────────────
+  // Los usuarios del sistema (admin, cajero, vendedor, bodega, transportista,
+  // contador) NO tienen perfil de comprador: no ven pedidos, cupones, carrito
+  // ni "mi cuenta". Se les manda a su panel.
+  if (profile?.role && profile.role !== 'cliente') {
+    return pintarPersonal(profile, user);
+  }
+
+  // es cliente: recién ahora se muestra el cascarón de comprador
+  accountView.hidden = false;
 
   // vista de solo lectura
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '—'; };
@@ -1036,6 +1046,47 @@ async function render() {
   await renderOrders(user);
   escucharPedidos(user);
   pintarInvitacion();
+}
+
+/**
+ * Vista de cuenta para el personal. No es un perfil de comprador: no hay
+ * pedidos, cupones, direcciones ni carrito. Solo identidad, rol y accesos.
+ */
+function pintarPersonal(profile, user) {
+  authView.hidden = true;
+  accountView.hidden = false;
+
+  const next = new URLSearchParams(location.search).get('next') || '';
+  const destino = next && !/cuenta\.html/.test(next) ? next : 'admin.html';
+  const rol = profile?.role || '';
+  const nombre = profile?.full_name || user?.email || '';
+
+  accountView.innerHTML = `
+    <div class="panel" style="max-width:560px">
+      <h2 style="margin-top:0">Cuenta de personal</h2>
+      <p class="small muted" style="margin-top:-.3rem">
+        <b>${esc(nombre)}</b> · ${esc(ROL_LABEL[rol] || rol)}
+        ${user?.email ? `<br>${esc(user.email)}` : ''}
+      </p>
+      <p class="small">
+        Esta cuenta opera el sistema, no compra en la tienda. Por eso no tiene perfil de
+        comprador: sin carrito, sin pedidos propios y sin cupones de cliente.
+      </p>
+      <p class="small muted" id="pasoPanel">Te llevo a tu panel…</p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
+        <a class="btn primary" href="${esc(destino)}">Ir al panel</a>
+        <a class="btn sm ghost" href="pos.html">Punto de venta</a>
+        <button class="btn sm ghost" id="staffOut" type="button">Cerrar sesión</button>
+      </div>
+    </div>`;
+
+  document.getElementById('staffOut')?.addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    try { await sb.auth.signOut(); } catch {}
+    location.href = 'cuenta.html';
+  });
+
+  setTimeout(() => { location.href = destino; }, 900);
 }
 
 async function renderCoupons() {

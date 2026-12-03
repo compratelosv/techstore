@@ -1,5 +1,5 @@
 /* cart-page.js — carrito con stock en vivo */
-import { sb, money, esc, toast, mountHeader, setCartCount, errMessage } from './core.js?v=b480b79c';
+import { sb, money, esc, toast, mountHeader, setCartCount, errMessage, esPersonal } from './core.js?v=b480b79c';
 import { getCart, setQty, removeItem, clearCart, cartTotal, cartCount } from './cart.js?v=213c08d9';
 
 const linesEl = document.getElementById('cartLines');
@@ -93,6 +93,20 @@ document.addEventListener('cart:change', () => {
 
 (async () => {
   mountHeader({ active: 'cart' });
+  // el personal no tiene carrito: su cuenta no compra
+  if (await esPersonal()) {
+    clearCart();
+    setCartCount(0);
+    linesEl.innerHTML = `
+      <div class="panel" style="max-width:560px">
+        <h2 style="margin-top:0">Esta cuenta no compra</h2>
+        <p class="small muted">Es una cuenta de personal. Si querés comprar, entrá con una cuenta de cliente.</p>
+        <p><a class="btn primary" href="admin.html">Ir al panel</a></p>
+      </div>`;
+    if (emptyEl) emptyEl.hidden = true;
+    if (summaryEl) summaryEl.hidden = true;
+    return;
+  }
   await refreshStock();
   render();
 })().catch((err) => toast(errMessage(err), 'err'));
