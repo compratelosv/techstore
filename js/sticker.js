@@ -1,5 +1,5 @@
 /* sticker.js — etiqueta imprimible del pedido (QR + SKUs) */
-import { sb, esc, toast, errMessage, getUser, fmtDate } from './core.js?v=b480b79c';
+import { sb, esc, toast, errMessage, getUser, fmtDate } from './core.js?v=765845e7';
 
 const host = document.getElementById('labelHost');
 const id = new URLSearchParams(location.search).get('id');

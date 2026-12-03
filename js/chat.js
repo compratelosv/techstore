@@ -1,6 +1,6 @@
 /* chat.js — mensajería en tiempo real (áreas, pedidos y directos)
    Realtime: Supabase postgres_changes filtrado por conversation_id. */
-import { sb, esc, toast, getUser, getProfile } from './core.js?v=b480b79c';
+import { sb, esc, toast, getUser, getProfile } from './core.js?v=765845e7';
 
 const $ = (s) => document.querySelector(s);
 const ICONO = { gerencia: '🏛️', bodega: '📦', transporte: '🛵', ventas: '🛒', pedido: '🧾', directo: '👤' };

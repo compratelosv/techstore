@@ -1,5 +1,5 @@
 /* marketing.js — módulo Marketing: redes, calendario editorial, contenido y métricas */
-import { sb, money, esc, toast, errMessage, getUser, openDrawerUI, closeDrawerUI } from './core.js?v=b480b79c';
+import { sb, money, esc, toast, errMessage, getUser, openDrawerUI, closeDrawerUI } from './core.js?v=765845e7';
 
 /* ---------------- constantes ---------------- */
 export const NETS = {

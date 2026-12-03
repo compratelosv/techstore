@@ -1,5 +1,5 @@
 /* quote-print.js — cotización imprimible (para enviar al cliente) */
-import { sb, money, esc, toast, errMessage, getUser, fmtDate, loadCurrency } from './core.js?v=b480b79c';
+import { sb, money, esc, toast, errMessage, getUser, fmtDate, loadCurrency } from './core.js?v=765845e7';
 
 const host = document.getElementById('docHost');
 const id = new URLSearchParams(location.search).get('id');

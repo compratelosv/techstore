@@ -1,5 +1,5 @@
 /* Documento imprimible: ticket de compra y factura (CCF) */
-import { sb, money, esc, errMessage, fmtDate, getUser } from './core.js?v=b480b79c';
+import { sb, money, esc, errMessage, fmtDate, getUser } from './core.js?v=765845e7';
 
 const params = new URLSearchParams(location.search);
 const orderId = params.get('order');

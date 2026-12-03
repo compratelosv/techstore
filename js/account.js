@@ -1,6 +1,6 @@
 /* account.js — registro, ingreso, perfil y pedidos del cliente */
 import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL,
-  citaDia, citaHora, citaRango, ROL_LABEL } from './core.js?v=b480b79c';
+  citaDia, citaHora, citaRango, ROL_LABEL } from './core.js?v=765845e7';
 
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');

@@ -1,5 +1,5 @@
 /* requisitions.js — requisiciones de compra y servicios con aprobación del CEO */
-import { sb, money, esc, toast, errMessage, getUser, openDrawerUI, closeDrawerUI } from './core.js?v=b480b79c';
+import { sb, money, esc, toast, errMessage, getUser, openDrawerUI, closeDrawerUI } from './core.js?v=765845e7';
 
 export const RQ_STATUS = {
   borrador: 'Borrador',

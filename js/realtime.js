@@ -1,6 +1,6 @@
 /* ---------- tiempo real: el panel se entera solo de las novedades ---------- */
 
-import { sb } from './core.js?v=b480b79c';
+import { sb } from './core.js?v=765845e7';
 
 const rtEstado = {
   canal: null,

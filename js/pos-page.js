@@ -10,7 +10,7 @@
  * una sesión de caja para arquear el efectivo. Por eso la caja vive en la barra
  * superior, siempre visible, y no dentro de un menú.
  */
-import { sb, money, esc, toast, errMessage, getUser, getProfile, requireLogin, loadCurrency } from './core.js?v=b480b79c';
+import { sb, money, esc, toast, errMessage, getUser, getProfile, requireLogin, loadCurrency } from './core.js?v=765845e7';
 import { initPos } from './pos.js?v=c562ce47';
 
 const ROLES_POS = ['admin', 'cajero', 'vendedor', 'operador'];

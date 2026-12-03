@@ -1,6 +1,6 @@
 /* admin.js — shell del panel: pedidos, preparación e inventario */
 import { sb, money, esc, toast, fmtDate, errMessage, STATUS_LABEL, getUser, loadCurrency, loadTheme, applyTheme, getCurrency, openDrawerUI, closeDrawerUI, initDrawerDismiss,
-  citaDia, citaRango } from './core.js?v=b480b79c';
+  citaDia, citaRango } from './core.js?v=765845e7';
 import { initPos, scanOnce, scanStream, stopScan, scanFeedback } from './pos.js?v=c562ce47';
 import { Scanner } from './scanner.js?v=90ef2e67';
 import { initMarketing, loadMarketing, renderMarketing, renderEditorial, renderContent, renderMetrics } from './marketing.js?v=7ad6e894';

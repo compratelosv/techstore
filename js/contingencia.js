@@ -1,5 +1,5 @@
 /* contingencia.js — el cliente elige cómo resolvemos el daño */
-import { sb, esc, money } from './core.js?v=b480b79c';
+import { sb, esc, money } from './core.js?v=765845e7';
 
 const app = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('t');

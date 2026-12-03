@@ -1,4 +1,4 @@
-import { sb, esc, toast, mountHeader, getUser, errMessage } from './core.js?v=b480b79c';
+import { sb, esc, toast, mountHeader, getUser, errMessage } from './core.js?v=765845e7';
 
 const P = new URLSearchParams(location.search);
 const ID = P.get('id');
