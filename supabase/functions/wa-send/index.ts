@@ -84,6 +84,13 @@ const PLANTILLAS: Record<string, {
     texto: () => "Prueba de TechStore SV: la conexión con WhatsApp está funcionando. ✅",
     vars: () => [],
   },
+  // Respuesta escrita a mano desde la bandeja. El texto llega en body.texto y se
+  // valida abajo; no hay plantilla de Meta asociada.
+  libre: {
+    meta: "",
+    texto: () => "",
+    vars: () => [],
+  },
 };
 
 function soloDigitos(t: string): string {
@@ -147,7 +154,10 @@ Deno.serve(async (req) => {
     const clave: string = body.template;
     const modo: string = body.mode === "template" ? "template" : "text";
 
-    if (!orderId && clave !== "prueba") return json({ error: "falta order_id" }, 400);
+    // 'libre' = respuesta escrita desde la bandeja: puede ir sin pedido, pero el texto
+    // lo pone la persona, así que se valida aquí (Meta solo lo acepta dentro de las 24 h
+    // siguientes al último mensaje del cliente, o al número de prueba).
+    if (!orderId && clave !== "prueba" && clave !== "libre") return json({ error: "falta order_id" }, 400);
     const plantilla = PLANTILLAS[clave];
     if (!plantilla) {
       return json({ error: `plantilla desconocida: ${clave}`, disponibles: Object.keys(PLANTILLAS) }, 400);
@@ -159,7 +169,7 @@ Deno.serve(async (req) => {
     let prof: any = null;
     let telefonoCliente = "";
 
-    if (clave === "prueba") {
+    if (clave === "prueba" || clave === "libre") {
       // Prueba de conexión: no toca ningún pedido.
       ctx = {
         nombre: "", codigo: "", total: "", dia: "", franja: "", punto: "",
@@ -206,7 +216,18 @@ Deno.serve(async (req) => {
       telefonoCliente = prof?.phone || order.customer_phone || "";
     }
 
-    const texto = plantilla.texto(ctx);
+    let texto = plantilla.texto(ctx);
+    if (clave === "libre") {
+      texto = String(body.texto ?? "").trim();
+      if (!texto) return json({ error: "falta el texto del mensaje" }, 400);
+      if (texto.length > 1000) return json({ error: "el mensaje pasa de 1000 caracteres" }, 400);
+      // Si la bandeja sabe a qué pedido pertenece la conversación, queda enlazado en el
+      // registro (solo si el pedido existe: no se guardan ids inventados).
+      if (orderId) {
+        const { data: o2 } = await sb.from("ts_orders").select("id,user_id").eq("id", orderId).maybeSingle();
+        if (o2) order = o2;
+      }
+    }
     const destino = telefonoE164(body.to || telefonoCliente);
     if (!destino) {
       return json({ error: "no hay un WhatsApp válido de destino", preview: texto }, 400);

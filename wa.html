@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp · TechStore SV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b1020; --panel:#121a30; --panel2:#0c1428; --line:#253150; --line2:#2b3a5c;
+    --tx:#e8ecf6; --tx2:#c8d2e8; --mut:#8ea0c8; --acc:#5b7cfa; --ok:#3ddc97; --warn:#fbbf24; --err:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+
+  header.top{display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;border-bottom:1px solid var(--line);
+       background:linear-gradient(180deg,#101a34,#0c1428);flex:0 0 auto}
+  header.top .brand{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);font-weight:800}
+  header.top h1{font-size:.98rem;margin:0;font-weight:800}
+  header.top .sp{flex:1}
+  .back{color:var(--tx2);text-decoration:none;font-size:.82rem;border:1px solid var(--line2);border-radius:9px;
+       padding:.35rem .6rem;background:none;font-family:inherit;cursor:pointer}
+  .back:hover{border-color:var(--acc)}
+
+  .aviso{margin:.35rem .6rem 0;padding:.45rem .6rem;border-radius:10px;font-size:.78rem;
+    background:#2a1d05;border:1px solid #6b4d10;color:#ffd88a}
+  .aviso a{color:#ffd88a}
+
+  .wrap{flex:1;display:flex;min-height:0}
+
+  aside.col{width:330px;flex:0 0 330px;border-right:1px solid var(--line);display:flex;flex-direction:column;
+       min-height:0;background:var(--panel2)}
+  .filtro{padding:.55rem .6rem;border-bottom:1px solid var(--line)}
+  .filtro input{width:100%;background:#0a1224;border:1px solid var(--line2);color:var(--tx);border-radius:10px;
+       padding:.5rem .6rem;font-family:inherit;font-size:.86rem}
+  .lista{flex:1;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch}
+  .conv{display:flex;gap:.6rem;padding:.6rem .7rem;border-bottom:1px solid #1b2440;cursor:pointer;align-items:flex-start}
+  .conv:hover,.conv.on{background:#16203a}
+  .av{width:2rem;height:2rem;flex:0 0 2rem;border-radius:50%;background:#1d2a4a;border:1px solid var(--line2);
+      display:grid;place-items:center;font-weight:800;font-size:.8rem;color:var(--tx2)}
+  .conv .mid{flex:1;min-width:0}
+  .conv .nom{font-weight:700;font-size:.86rem;display:flex;align-items:center;gap:.35rem}
+  .conv .sub{font-size:.76rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv .der{text-align:right;font-size:.68rem;color:var(--mut);flex:0 0 auto}
+  .badge{background:var(--acc);color:#fff;border-radius:999px;font-size:.64rem;font-weight:800;
+      min-width:1.1rem;height:1.1rem;display:inline-flex;align-items:center;justify-content:center;padding:0 .3rem}
+  .etq{font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line2);
+      border-radius:999px;padding:.05rem .35rem;color:var(--mut)}
+
+  .hilo{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+  .hilo .cab{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .hilo .cab .n{font-weight:800;font-size:.9rem}
+  .hilo .cab .t{font-size:.74rem;color:var(--mut)}
+  .msgs{flex:1;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;-webkit-overflow-scrolling:touch}
+
+  .m{max-width:78%;padding:.45rem .6rem;border-radius:12px;font-size:.85rem;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+  .m.in{background:#16203a;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+  .m.out{background:#1d3a7a;align-self:flex-end;border-bottom-right-radius:4px}
+  .m .meta{display:block;font-size:.64rem;color:#9fb0d4;margin-top:.2rem;text-align:right}
+  .m .est{font-weight:800}
+  .m .est.error{color:#ffb4b4}
+
+  .plantillas{display:flex;gap:.35rem;flex-wrap:wrap;padding:.4rem .7rem;border-top:1px solid var(--line);background:var(--panel2)}
+  .plantillas button{background:#182238;border:1px solid var(--line2);color:var(--tx2);border-radius:8px;
+      padding:.3rem .5rem;font-size:.72rem;font-family:inherit;cursor:pointer;font-weight:600}
+  .plantillas button:hover{border-color:var(--acc);color:var(--tx)}
+
+  .enviar{display:flex;gap:.4rem;padding:.5rem .7rem .7rem;border-top:1px solid var(--line);background:var(--panel2)}
+  .enviar textarea{flex:1;resize:none;background:#0a1224;border:1px solid var(--line2);color:var(--tx);
+      border-radius:10px;padding:.5rem .6rem;font-family:inherit;font-size:.86rem;min-height:2.6rem;line-height:1.35}
+  .enviar button{background:var(--acc);border:0;color:#fff;border-radius:10px;padding:0 .9rem;font-weight:800;
+      font-family:inherit;font-size:.84rem;cursor:pointer}
+  .enviar button:disabled{opacity:.5;cursor:default}
+
+  .vacio{flex:1;display:grid;place-items:center;color:var(--mut);font-size:.86rem;padding:1.5rem;text-align:center}
+  .cargando{padding:1.2rem;text-align:center;color:var(--mut);font-size:.84rem}
+
+  @media (max-width:760px){
+    aside.col{width:100%;flex:1 1 auto;border-right:0}
+    .hilo{display:none}
+    body.abierta aside.col{display:none}
+    body.abierta .hilo{display:flex}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <div class="brand">TechStore</div>
+    <h1>WhatsApp</h1>
+  </div>
+  <span class="sp"></span>
+  <button class="back" id="btnAtras" hidden>←</button>
+  <a class="back" href="admin.html">← Panel</a>
+</header>
+
+<div class="aviso" id="aviso" hidden></div>
+
+<div class="wrap">
+  <aside class="col">
+    <div class="filtro"><input id="buscar" type="search" placeholder="Buscar nombre o número…" autocomplete="off"></div>
+    <div class="lista" id="lista"><div class="cargando">Cargando…</div></div>
+  </aside>
+
+  <section class="hilo" id="hilo">
+    <div class="vacio" id="vacio">Elegí una conversación de la izquierda.</div>
+    <div class="cab" id="cab" hidden>
+      <div>
+        <div class="n" id="cabNom"></div>
+        <div class="t" id="cabTel"></div>
+      </div>
+      <span class="sp" style="flex:1"></span>
+      <span class="etq" id="cabPedido" hidden></span>
+    </div>
+    <div class="msgs" id="msgs" hidden></div>
+    <div class="plantillas" id="plantillas" hidden></div>
+    <div class="enviar" id="enviar" hidden>
+      <textarea id="texto" placeholder="Escribí una respuesta…" rows="1"></textarea>
+      <button id="btnEnviar" type="button">Enviar</button>
+    </div>
+  </section>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script type="module">
+import { sb, esc, toast, getUser, getProfile, fmtDate } from './js/core.js?v=b480b79c';
+
+const $ = (s) => document.querySelector(s);
+const PLANTILLAS = [
+  ['pedido_confirmado', 'Pedido confirmado'],
+  ['pedido_listo', 'Pedido listo'],
+  ['recordatorio_entrega', 'Recordar entrega'],
+  ['documento', 'Enviar documento'],
+];
+const ESTADO = {
+  enviado: '✓', entregado: '✓✓', leido: '✓✓', error: '⚠', sin_configurar: '•',
+};
+const ROLES_OK = ['admin', 'operador', 'cajero', 'vendedor', 'community_manager'];
+
+let convs = [];
+let actual = null;
+
+const hora = (iso) => {
+  const d = new Date(iso);
+  const hoy = new Date();
+  const mismoDia = d.toDateString() === hoy.toDateString();
+  return mismoDia
+    ? d.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('es-SV', { day: '2-digit', month: 'short' });
+};
+
+const inicial = (t) => (String(t || '?').trim()[0] || '?').toUpperCase();
+
+// Los teléfonos vienen como 50377881122; se muestran legibles.
+function telBonito(t) {
+  const d = String(t || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('503')) return `+503 ${d.slice(3, 7)} ${d.slice(7)}`;
+  return t || '';
+}
+
+async function cargar() {
+  const [{ data: ent, error: e1 }, { data: sal, error: e2 }] = await Promise.all([
+    sb.from('ts_wa_inbox')
+      .select('id,phone,name,body,kind,order_id,read_at,created_at')
+      .order('created_at', { ascending: false }).limit(400),
+    sb.from('ts_outbound_messages')
+      .select('id,phone,template,body,status,error,order_id,created_at,sent_at')
+      .eq('channel', 'whatsapp')
+      .order('created_at', { ascending: false }).limit(400),
+  ]);
+  if (e1 || e2) {
+    $('#lista').innerHTML = `<div class="cargando">No se pudo leer la bandeja:<br>${esc((e1 || e2).message)}</div>`;
+    return;
+  }
+
+  const porTel = new Map();
+  const toma = (tel) => {
+    const k = String(tel || '');
+    if (!porTel.has(k)) porTel.set(k, { tel: k, nombre: '', msgs: [], sinLeer: 0, orderId: null });
+    return porTel.get(k);
+  };
+
+  for (const m of ent || []) {
+    const c = toma(m.phone);
+    if (!c.nombre && m.name) c.nombre = m.name;
+    if (m.order_id && !c.orderId) c.orderId = m.order_id;
+    if (!m.read_at) c.sinLeer += 1;
+    c.msgs.push({ ...m, dir: 'in', at: m.created_at });
+  }
+  for (const m of sal || []) {
+    const c = toma(m.phone);
+    if (m.order_id && !c.orderId) c.orderId = m.order_id;
+    c.msgs.push({ ...m, dir: 'out', at: m.created_at });
+  }
+
+  convs = [...porTel.values()].map((c) => {
+    c.msgs.sort((a, b) => new Date(a.at) - new Date(b.at));
+    c.ultimo = c.msgs[c.msgs.length - 1];
+    return c;
+  }).sort((a, b) => new Date(b.ultimo?.at || 0) - new Date(a.ultimo?.at || 0));
+
+  pintarLista();
+  if (actual) {
+    const viva = convs.find((c) => c.tel === actual.tel);
+    if (viva) { actual = viva; pintarHilo(); }
+  }
+  avisarConfig();
+}
+
+function avisarConfig() {
+  const fallo = convs.some((c) => c.msgs.some((m) => m.dir === 'out' && m.status === 'sin_configurar'));
+  if (fallo) {
+    $('#aviso').hidden = false;
+    $('#aviso').innerHTML = 'Faltan las credenciales de Meta: los mensajes quedan guardados como pendientes. '
+      + 'Se cargan en <a href="admin.html">Panel → Configuración → Redes y APIs</a>.';
+  }
+}
+
+function pintarLista() {
+  const q = $('#buscar').value.trim().toLowerCase();
+  const lista = convs.filter((c) => !q
+    || (c.nombre || '').toLowerCase().includes(q)
+    || String(c.tel).includes(q.replace(/\D/g, '')));
+
+  if (!lista.length) {
+    $('#lista').innerHTML = `<div class="cargando">${convs.length
+      ? 'Ninguna conversación coincide con la búsqueda.'
+      : 'Todavía no hay mensajes. Cuando un cliente escriba al WhatsApp de la tienda, aparece acá.'}</div>`;
+    return;
+  }
+
+  $('#lista').innerHTML = lista.map((c) => {
+    const u = c.ultimo || {};
+    const pedazo = String(u.body || '').replace(/\s+/g, ' ').slice(0, 60);
+    const prefijo = u.dir === 'out' ? 'Vos: ' : '';
+    return `<div class="conv" data-tel="${esc(c.tel)}">
+      <div class="av">${inicial(c.nombre || c.tel)}</div>
+      <div class="mid">
+        <div class="nom">${esc(c.nombre || telBonito(c.tel))}
+          ${c.orderId ? '<span class="etq">pedido</span>' : ''}</div>
+        <div class="sub">${esc(prefijo + pedazo)}</div>
+      </div>
+      <div class="der">${u.at ? esc(hora(u.at)) : ''}
+        ${c.sinLeer ? `<div style="margin-top:.25rem"><span class="badge">${c.sinLeer}</span></div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.conv').forEach((el) => {
+    el.addEventListener('click', () => abrir(el.dataset.tel));
+  });
+}
+
+async function abrir(tel) {
+  actual = convs.find((c) => c.tel === tel) || null;
+  if (!actual) return;
+  document.body.classList.add('abierta');
+  $('#btnAtras').hidden = false;
+  pintarHilo();
+  // marcar como leído lo que llegó sin leer
+  if (actual.sinLeer) {
+    const ids = actual.msgs.filter((m) => m.dir === 'in' && !m.read_at).map((m) => m.id);
+    if (ids.length) {
+      const { error } = await sb.from('ts_wa_inbox').update({ read_at: new Date().toISOString() }).in('id', ids);
+      if (!error) {
+        actual.sinLeer = 0;
+        actual.msgs.forEach((m) => { if (m.dir === 'in') m.read_at = m.read_at || new Date().toISOString(); });
+        pintarLista();
+      }
+    }
+  }
+}
+
+function pintarHilo() {
+  if (!actual) return;
+  $('#vacio').hidden = true;
+  $('#cab').hidden = false;
+  $('#msgs').hidden = false;
+  $('#enviar').hidden = false;
+  $('#cabNom').textContent = actual.nombre || telBonito(actual.tel);
+  $('#cabTel').textContent = telBonito(actual.tel);
+  $('#cabPedido').hidden = !actual.orderId;
+  if (actual.orderId) {
+    $('#cabPedido').innerHTML = `<a href="acta.html?order=${actual.orderId}" style="color:inherit">ver pedido</a>`;
+  }
+
+  $('#msgs').innerHTML = actual.msgs.map((m) => {
+    const est = m.dir === 'out'
+      ? `<span class="est ${m.status === 'error' ? 'error' : ''}">${ESTADO[m.status] || ''}</span> `
+      : '';
+    const quien = m.dir === 'out' ? (m.template === 'libre' ? '' : `<span class="etq">${esc(m.template || '')}</span> `) : '';
+    return `<div class="m ${m.dir}">${esc(m.body || '')}
+      <span class="meta">${quien}${est}${esc(hora(m.at))}</span></div>`;
+  }).join('');
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+
+  // plantillas: solo tienen sentido si la conversación está enlazada a un pedido
+  const pl = $('#plantillas');
+  pl.hidden = !actual.orderId;
+  if (actual.orderId) {
+    pl.innerHTML = PLANTILLAS.map(([k, t]) => `<button data-pl="${k}" type="button">${t}</button>`).join('');
+    pl.querySelectorAll('[data-pl]').forEach((b) => {
+      b.addEventListener('click', () => enviarPlantilla(b.dataset.pl));
+    });
+  }
+}
+
+async function enviarPlantilla(clave) {
+  if (!actual?.orderId) return;
+  if (!confirm(`¿Enviar la plantilla "${clave}" al pedido enlazado?`)) return;
+  await enviar({ template: clave, order_id: actual.orderId, to: actual.tel });
+}
+
+async function enviar(payload) {
+  const btn = $('#btnEnviar');
+  btn.disabled = true;
+  try {
+    const { data, error } = await sb.functions.invoke('wa-send', { body: payload });
+    if (error) { toast(error.message || 'No se pudo enviar', 'err'); return; }
+    if (data?.ok) {
+      toast('Enviado');
+    } else if (data?.status === 'sin_configurar') {
+      toast('Falta el token o el Phone Number ID', 'err');
+    } else {
+      toast(data?.error || 'No se pudo enviar', 'err');
+    }
+  } finally {
+    btn.disabled = false;
+    await cargar();
+  }
+}
+
+$('#btnAtras').addEventListener('click', () => {
+  document.body.classList.remove('abierta');
+  $('#btnAtras').hidden = true;
+  actual = null;
+});
+
+$('#buscar').addEventListener('input', pintarLista);
+
+$('#texto').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#btnEnviar').click(); }
+});
+
+$('#btnEnviar').addEventListener('click', async () => {
+  const t = $('#texto').value.trim();
+  if (!t || !actual) return;
+  $('#texto').value = '';
+  await enviar({ template: 'libre', texto: t, to: actual.tel, order_id: actual.orderId || undefined });
+});
+
+(async () => {
+  const yo = await getUser();
+  if (!yo) { location.href = 'login.html?next=' + encodeURIComponent('wa.html'); return; }
+  const perfil = await getProfile();
+  if (!perfil || !ROLES_OK.includes(perfil.role)) {
+    document.body.innerHTML = '<div class="vacio">Esta bandeja es solo para el personal de la tienda.</div>';
+    return;
+  }
+  await cargar();
+  // refresco suave: mensajes nuevos sin recargar la página
+  setInterval(() => { if (!document.hidden) cargar(); }, 20000);
+})();
+</script>
+</body>
+</html>

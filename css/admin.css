@@ -608,3 +608,17 @@ th.sortable[data-dir]:not([data-dir=""])::after{content:attr(data-dir);margin-le
 .cita-linea{display:flex;gap:.45rem;align-items:baseline;font-size:.84rem;line-height:1.4;margin:.14rem 0;color:var(--txt)}
 .cita-ic{flex:0 0 auto;width:1.1em;text-align:center}
 .cita-sub{font-size:.74rem;color:var(--muted);margin:.3rem 0 0 1.55em;line-height:1.35}
+
+/* ---------- enlace de WhatsApp en el menú lateral ---------- */
+.side-nav a.nav-link{
+  text-align:left;background:none;border:0;color:var(--muted);font:inherit;font-weight:600;
+  padding:.55rem .75rem;border-radius:9px;cursor:pointer;display:flex;align-items:center;
+  gap:.6rem;font-size:.88rem;text-decoration:none
+}
+.side-nav a.nav-link:hover{color:var(--txt)}
+.side-nav a.nav-link .pin{
+  margin-left:auto;background:var(--accent);color:#fff;border-radius:999px;
+  font-size:.66rem;font-weight:800;min-width:1.15rem;height:1.15rem;
+  display:none;align-items:center;justify-content:center;padding:0 .3rem
+}
+.side-nav a.nav-link .pin.on{display:inline-flex}
