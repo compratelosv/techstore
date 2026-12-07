@@ -35,7 +35,7 @@ DESVIO = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TechStore SV</title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="canonical" href="https://compratelosv.github.io/">
+  <link rel="canonical" href="https://compratelosv.com/">
   <meta http-equiv="refresh" content="0; url=/">
   <style>
     body { margin: 0; min-height: 100vh; display: grid; place-items: center;
@@ -138,7 +138,7 @@ def main():
     else:
         print("   raiz: sin cambios, no se reconstruye")
 
-    print("\nlisto → https://compratelosv.github.io/")
+    print("\nlisto → https://compratelosv.com/")
 
 
 if __name__ == "__main__":

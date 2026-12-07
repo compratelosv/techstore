@@ -4,8 +4,8 @@ Sistema completo de comercio electrónico con **catálogo público**, **carrito 
 
 Catálogo de demostración: **24 productos de tecnología inventados**.
 
-- **Tienda:** https://compratelosv.github.io/techstore/
-- **Panel:** https://compratelosv.github.io/techstore/admin.html
+- **Tienda:** https://compratelosv.com/
+- **Panel:** https://compratelosv.com/admin.html
 - Repo: `compratelosv/techstore` · Supabase: `hnpjkaiylibjnrqgfiku`
 
 ## Cuentas de prueba
