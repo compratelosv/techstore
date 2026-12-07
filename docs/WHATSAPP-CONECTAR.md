@@ -46,10 +46,25 @@ En la app de Meta → **WhatsApp → Configuración de la API**:
 
 > ### El número propio `+503 6689 9129`
 >
-> No se puede registrar todavía: Meta devolvió el error **#344101** (demasiados intentos de
-> código) y bloquea los envíos de código hasta las **21:44 del 2 de diciembre**. Ese 21:44
-> pudo venir en UTC, así que a esa hora ya no hay certeza: **un solo intento** lo dice.
-> Reintentar varias veces seguidas vuelve a extender el bloqueo.
+> **Estado 7 de diciembre: el portafolio empresarial está BLOQUEADO.**
+> Meta devolvió **`#3441087`**: *"Tu porfolio empresarial está bloqueado, por lo que no puede
+> añadir números de teléfono a ninguna de sus cuentas de WhatsApp"* (sesión
+> `devx_onboarding_Aro1EVyOsoHa140rdfV3vkv`). No es el enfriamiento de código: es el
+> **portafolio** el que quedó restringido, y mientras siga así **ningún** número se puede agregar,
+> ni siquiera el de prueba.
+>
+> Camino de salida (el único que no agrava el bloqueo):
+> 1. **Business Support Home** (`business.facebook.com/business-support-home`) → leer el motivo
+>    y **solicitar revisión**. Ahí queda la apelación; no se arregla desde el panel de la tienda.
+> 2. **No crear portafolios nuevos** para saltarse el bloqueo: es justo lo que lo extiende, y un
+>    portafolio nuevo arranca con capacidad para 2 números y sin verificación.
+> 3. Activar **doble paso (2FA)** en la cuenta y en el portafolio, y completar la **verificación
+>    de empresa** en *Security Center*: sin eso, Meta limita cuántas cuentas de WhatsApp se crean.
+> 4. Cuando levanten la restricción: **un solo intento, por SMS** (nunca por llamada; la llamada
+>    de Meta no entra a las prepago salvadoreñas).
+>
+> Historial del bloqueo: `#344101` (21:44 del 2 de diciembre) → varios reintentos por llamada el
+> 7 de diciembre (reloj de 57 min) → escaló a `#3441087` a nivel de portafolio.
 >
 > Cuando pase, el alta son tres cosas seguidas en Meta → **WhatsApp → Números de teléfono**:
 > 1. **Agregar el número** a la cuenta `Compratelosv` (`1190718066744425`), no a *adonai portillo*.
