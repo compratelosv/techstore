@@ -7,6 +7,38 @@ Panel: `admin.html` → **Configuración** → *Redes sociales y APIs* → tarje
 
 ---
 
+## Estado del trámite (7 de diciembre, 13:06)
+
+- ✅ **Dominio `compratelosv.com` verificado en Meta.** La etiqueta
+  `<meta name="facebook-domain-verification" content="pa69vt799lcgjxvaep88vgoc67wgtd">`
+  está publicada en el `<head>` de `index.html` y **se queda ahí de forma permanente**: si se
+  borra, Meta vuelve a marcar el dominio como *sin verificar*. En Business Settings →
+  *Seguridad e idoneidad de la marca* → **Dominios** figura como **Verificado**.
+- ✅ **Verificación de empresa ENVIADA** (pantalla "Información enviada"; respuesta estimada
+  **2 días laborables**). Datos declarados: persona natural **PORTILLO GUTIERREZ, GUILLERMO
+  LEONEL**, NIT `0614-180189-109-2`, nombre comercial **Compratelosv**, dirección
+  `colonia jardines del volcan 2, pasaje 26 oriente casa 21, 01501 SANTA TECLA`, sitio
+  `https://compratelosv.com`, método de conexión **verificación de dominio**, documento
+  adjunto **documento fiscal (NIT)**.
+- Claves del caso, aprendidas en el proceso:
+  - El buscador de Meta **nunca** va a encontrar "Compratelosv" en registros: no es una
+    empresa constituida. El nombre legal de la empresa es **el nombre de la persona** tal
+    como aparece en el NIT; "Compratelosv" va solo en *nombre alternativo*.
+  - **No homologar números**: en este caso el NIT (`0614-…`, 14 dígitos) y el DUI
+    (`04042629-6`) son distintos. En el formulario va el número que muestra el papel subido.
+  - El método de **correo** apunta a `@compratelosv.com`, que todavía no tiene buzón; por
+    eso se usó el dominio en lugar de correo, SMS, llamada o WhatsApp.
+
+### Mientras está en revisión
+
+- **No** crear cuentas de WhatsApp Business nuevas ni reintentar el registro del número.
+- **No** cambiar datos del negocio (nombre, dirección) hasta que responda la revisión.
+- Revisar el correo de `compratelo.sv@gmail.com` por si piden un documento adicional
+  (típicamente comprobante de domicilio: estado de cuenta bancario o recibo de servicios).
+- Si rechazan, el correo trae el motivo; se corrige y se reenvía.
+
+---
+
 ## Antes de empezar: estado real (2 de diciembre, 20:00)
 
 Consultado contra Meta con las credenciales guardadas:
