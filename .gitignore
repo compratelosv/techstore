@@ -3,3 +3,10 @@ node_modules/
 Thumbs.db
 *.log
 supabase/.temp/
+
+# Documentos privados: NUNCA versionar (NIT, F-11, cuentas bancarias, constancias)
+docs/privado/
+docs/verificacion-meta/
+*F11*.pdf
+*F07*.pdf
+*constancia*NIT*.pdf
