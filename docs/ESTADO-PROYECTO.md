@@ -152,6 +152,16 @@ Los archivos temporales para `node` deben ir en ruta nativa (`C:/...`), no en `/
 6. Módulo de Finanzas (margen por producto) y conciliación de pagos.
 7. Plantilla de correo de confirmación en español.
 8. Dominio propio (hoy `compratelosv.github.io/techstore`).
+   **Dónde comprar (verificado 2026-11-27):** el `.sv` se registra **directo en SVNet**
+   (`svnet.sv`, tel. 2249-2300, info@svnet.org.sv) — forma B-1 + pago por Pagadito o depósito.
+   Precios SVNet: `.com.sv` $25/$45/$65/$100 (1/2/3/5 años); `.sv` $50/$90/$130/$200.
+   Los revendedores cobran 3-5x: Nominus $82.99 (.com.sv) y $112.99 (.sv), Regery $99.99,
+   101Domain $125.99, thexyz $257.95.
+   **Disponibilidad:** `compratelo.sv`, `compratelo.com.sv` y `compratelosv.com.sv` no resuelven
+   (probablemente libres; `.sv` no tiene whois público). **`compratelosv.com` está LIBRE**
+   (confirmado por RDAP de Verisign); **`compratelo.com` está OCUPADO** por un tercero (expira 2027-09-01).
+   Al registrar, actualizar en cascada: `SITE_URL` de la Edge Function de Wompi, Redirect URLs
+   de Supabase (hoy apuntan a `compratelosv.github.io`), y CNAME de GitHub Pages.
 9. Decidir identidad: "TechStore · tecnología" vs catálogo multirubro.
 10. `🐴` en el `<title>` de todas las páginas (lo inyecta `js/core.js`).
 
