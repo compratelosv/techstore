@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
       return json({ error: `plantilla desconocida: ${clave}`, disponibles: Object.keys(PLANTILLAS) }, 400);
     }
 
-    const site = Deno.env.get("SITE_URL") ?? "https://compratelosv.github.io";
+    const site = Deno.env.get("SITE_URL") ?? "https://compratelosv.com";
     let ctx: Ctx;
     let order: any = null;
     let prof: any = null;
