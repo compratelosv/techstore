@@ -72,7 +72,7 @@ function pintarLista() {
       <div class="cliente">${esc(o.customer_name || 'Cliente')}</div>
       <div class="dir">${esc(o.ship_line1 || '')}${o.ship_city ? ' · ' + esc(o.ship_city) : ''}</div>
       <div class="pills">${pillEstado}
-        ${cobrar > 0 ? `<span class="pill cobro">cobrar ${money(cobrar)}</span>` : '<span class="pill ok">pagado</span>'}
+        ${cobrar > 0 ? `<span class="pill cobro">cobrar ${money(cobrar)}</span>` : '<span class="pill ok">Pagado</span>'}
         ${bultos ? `<span class="pill">${escaneados}/${bultos} bultos</span>` : ''}
       </div>
     </button>`;
