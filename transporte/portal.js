@@ -42,7 +42,7 @@ const ESTADOS_OK = ['transportista', 'repartidor'];
 /* ---------------- lista ---------------- */
 async function cargar() {
   $('lista').innerHTML = '<div class="vacio">Cargando…</div>';
-  const { data, error } = await sb.rpc('ts_courier_orders', { p_scope: S.scope });
+  const { data, error } = await sb.rpc('ts_courier_route', { p_scope: S.scope });
   if (error) {
     $('lista').innerHTML = `<div class="vacio">${esc(error.message)}</div>`;
     return;
@@ -58,18 +58,21 @@ function pintarLista() {
     return;
   }
   $('lista').innerHTML = S.ordenes.map((o) => {
-    const cobrar = Number(o.total || 0);
+    const cobrar = Number(o.saldo || 0);
+    const etiqueta = STATUS_LABEL[o.status] || o.status;
     const pillEstado = o.status === 'en_ruta'
-      ? '<span class="pill ruta">en ruta</span>'
-      : o.status === 'entregado' ? '<span class="pill ok">entregado</span>' : '<span class="pill">listo</span>';
+      ? `<span class="pill ruta">${esc(etiqueta)}</span>`
+      : o.status === 'entregado' ? `<span class="pill ok">${esc(etiqueta)}</span>`
+      : `<span class="pill">${esc(etiqueta)}</span>`;
     const bultos = (o.packages || []).length;
     const escaneados = (o.packages || []).filter((p) => p.scanned).length;
     return `<button class="parada" data-id="${o.id}">
-      <div class="fila"><span class="code">${esc(o.code)}</span></div>
+      <div class="fila"><span class="code">${esc(o.code)}</span>
+        <span class="hora">${esc(o.fecha || '')} ${esc(o.hora || '')}</span></div>
       <div class="cliente">${esc(o.customer_name || 'Cliente')}</div>
       <div class="dir">${esc(o.ship_line1 || '')}${o.ship_city ? ' · ' + esc(o.ship_city) : ''}</div>
       <div class="pills">${pillEstado}
-        <span class="pill cobro">cobrar ${money(cobrar)}</span>
+        ${cobrar > 0 ? `<span class="pill cobro">cobrar ${money(cobrar)}</span>` : '<span class="pill ok">pagado</span>'}
         ${bultos ? `<span class="pill">${escaneados}/${bultos} bultos</span>` : ''}
       </div>
     </button>`;
@@ -81,9 +84,9 @@ function pintarLista() {
 
 async function refrescarContadores() {
   const [hoy, pend, done] = await Promise.all([
-    sb.rpc('ts_courier_orders', { p_scope: 'today' }),
-    sb.rpc('ts_courier_orders', { p_scope: 'pending' }),
-    sb.rpc('ts_courier_orders', { p_scope: 'done' }),
+    sb.rpc('ts_courier_route', { p_scope: 'today' }),
+    sb.rpc('ts_courier_route', { p_scope: 'pending' }),
+    sb.rpc('ts_courier_route', { p_scope: 'done' }),
   ]);
   const h = hoy.data || [], p = pend.data || [], d = done.data || [];
   $('nPend').textContent = p.length;
