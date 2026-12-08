@@ -758,3 +758,29 @@ Pendiente para completar el membrete: razón social, giro y dirección del emiso
 Probado con sesiones reales por rol: admin 14 conversaciones, operador 11 (Bodega, Ventas + 8 pedidos),
 cliente 3. Borrado en TEC-001070 verificado: desaparece, y al escribir el cliente reaparece con 1 mensaje
 nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados con `42501`.
+
+## Portal de Transporte (2026-12-08)
+
+**URL:** https://compratelosv.com/transporte/ · entrada por `staff.html` (redirige según rol).
+
+**Qué hace**
+- **Mi ruta / Pendientes / Entregadas** con contadores; cada parada muestra cliente, dirección, franja, estado y **saldo real a cobrar** (total menos pagos aprobados).
+- **Parada:** teléfono con botones Llamar / WhatsApp / Mapa / Chat; qué lleva; bultos con estado de escaneo; código manual si la cámara no lee el QR.
+- **Acciones fijas (sin configuración):** Salí hacia el cliente (`en_ruta`), Escanear bulto, Entregar (recibió, DUI, conformidad, foto, nota), Cobrar contra entrega, No estaba → reagendar.
+- **Entrega:** sube la foto al bucket `ts_entregas`, inserta `ts_delivery_proofs` y recién entonces llama `ts_courier_deliver` (si falla, borra la prueba). Sin foto pide confirmación explícita.
+- **Cobro:** registra `ts_payments` efectivo `aprobado` y exige que el monto coincida con el saldo.
+- **Reagendar:** valida cupo, mueve la reserva entre franjas y deja motivo + evento en el pedido.
+
+**Funciones nuevas (SECURITY DEFINER, validan que el pedido sea del transportista)**
+`ts_courier_route(scope)` (lista con saldo/franja) · `ts_courier_stop(order)` (detalle completo) · `ts_courier_collect(order, monto, nota)` · `ts_courier_reschedule(order, franja, motivo)` · `ts_courier_slots()`.
+
+**Pruebas ejecutadas (con la cuenta real `repartidor@techstore.test`)**
+- Ruta: 2 paradas hoy, 10 entregadas; tarjetas con estado y "Pagado" cuando corresponde.
+- Salir → `en_ruta` (evento y toast); escanear bulto → queda "escaneado"; formulario de entrega valida receptor y abre con todos sus campos; reagendar lista 40 franjas con cupo.
+- Cobro 40.50 OK y **rechaza** monto distinto; reagenda OK (probadas en transacción y revertidas).
+- Cliente y vendedor **no** pueden abrir la parada (`42501`).
+
+**Pendientes**
+- El aviso al cliente al reagendar todavía no sale por WhatsApp (falta plantilla aprobada); queda registrado en el pedido.
+- El botón "Salí" no envía mensaje al cliente (las 5 plantillas siguen en revisión).
+- Falta el portal de Ventas/Caja, Bodega y Gerencia.
