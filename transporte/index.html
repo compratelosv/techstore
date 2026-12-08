@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="robots" content="noindex,nofollow">
+<title>Transporte · TechStore SV</title>
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="icon-btn" href="../staff.html" title="Volver">←</a>
+  <h1>🛵 Transporte</h1>
+  <div class="who"><b id="quien">—</b><span id="hoy">—</span></div>
+</header>
+
+<section class="stats">
+  <div class="stat"><b id="nPend">0</b><span>pendientes</span></div>
+  <div class="stat"><b id="nRuta">0</b><span>en ruta</span></div>
+  <div class="stat"><b id="nDone">0</b><span>entregadas</span></div>
+</section>
+
+<nav class="tabs">
+  <button class="tab on" data-scope="today">Hoy</button>
+  <button class="tab" data-scope="pending">Pendientes</button>
+  <button class="tab" data-scope="done">Entregadas</button>
+</nav>
+
+<main class="lista" id="lista">
+  <div class="vacio" id="cargando">Cargando tu ruta…</div>
+</main>
+
+<!-- ---------- hoja de parada ---------- -->
+<section class="sheet" id="parada">
+  <header class="sheet-head">
+    <button class="icon-btn" id="cerrarParada" title="Cerrar">←</button>
+    <h2 id="pCode">Parada</h2>
+    <span class="pill" id="pEstado" style="margin-left:auto">—</span>
+  </header>
+  <div class="sheet-body" id="pBody"></div>
+</section>
+
+<div class="acciones" id="acciones"></div>
+
+<!-- ---------- modal entrega ---------- -->
+<div class="modal" id="mEntrega">
+  <div class="caja">
+    <h3>✅ Confirmar entrega</h3>
+    <div class="campo"><label>¿Quién recibió?</label><input id="eRecibio" autocomplete="name" placeholder="Nombre y apellido"></div>
+    <div class="campo"><label>Documento (DUI) — opcional</label><input id="eDoc" inputmode="numeric" placeholder="00000000-0"></div>
+    <label class="check"><input type="checkbox" id="eConforme" checked> El cliente recibió conforme (revisó el producto)</label>
+    <div class="campo"><label>Foto del paquete entregado</label><input type="file" id="eFoto" accept="image/*" capture="environment"></div>
+    <div class="campo"><label>Nota (opcional)</label><textarea id="eNota" placeholder="Ej. lo recibió la mamá"></textarea></div>
+    <button class="btn ok full" id="btnEntregaOk">Registrar entrega</button>
+    <button class="btn ghost full" id="btnEntregaCancel" style="margin-top:8px">Cancelar</button>
+  </div>
+</div>
+
+<!-- ---------- modal cobro ---------- -->
+<div class="modal" id="mCobro">
+  <div class="caja">
+    <h3>💵 Cobro contra entrega</h3>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px" id="cobroTexto">—</p>
+    <div class="campo"><label>Monto recibido (USD)</label><input id="cMonto" inputmode="decimal" placeholder="0.00"></div>
+    <div class="campo"><label>Nota (opcional)</label><input id="cNota" placeholder="Ej. pagó con billete de 50"></div>
+    <button class="btn ok full" id="btnCobroOk">Registrar cobro</button>
+    <button class="btn ghost full" id="btnCobroCancel" style="margin-top:8px">Cancelar</button>
+  </div>
+</div>
+
+<!-- ---------- modal reagendar ---------- -->
+<div class="modal" id="mReagenda">
+  <div class="caja">
+    <h3>📅 Reagendar entrega</h3>
+    <div class="campo"><label>Motivo</label>
+      <select id="rMotivo">
+        <option>No estaba en la dirección</option>
+        <option>Dirección no encontrada</option>
+        <option>No contestó el teléfono</option>
+        <option>Se negó a recibir</option>
+        <option>Zona sin acceso / lluvia</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="campo"><label>Nueva franja</label></div>
+    <div class="slots" id="rSlots"><div class="vacio">Cargando franjas…</div></div>
+    <button class="btn acc full" id="btnReagendaOk" disabled>Confirmar cambio</button>
+    <button class="btn ghost full" id="btnReagendaCancel" style="margin-top:8px">Cancelar</button>
+  </div>
+</div>
+
+<!-- ---------- escáner ---------- -->
+<div id="scanner">
+  <video id="scVideo" playsinline muted></video>
+  <div class="marco"></div>
+  <button class="cerrar" id="scCerrar">✕</button>
+</div>
+
+<div id="toast"></div>
+
+<script src="../vendor/supabase.js"></script>
+<script src="../js/config.js"></script>
+<script type="module" src="portal.js"></script>
+</body>
+</html>

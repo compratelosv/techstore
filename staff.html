@@ -93,7 +93,7 @@ const msg = (t, kind = 'err') => {
 
 /* destino según rol */
 function destino(role) {
-  if (role === 'transportista') return 'admin.html#entregas';
+  if (role === 'transportista' || role === 'repartidor') return 'transporte/';
   if (role === 'cajero') return 'admin.html#pos';
   return 'admin.html';
 }

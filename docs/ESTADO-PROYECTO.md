@@ -742,3 +742,19 @@ Verificado con `TEC-001079`: `CF-00000001`, base $30.97 + IVA $4.03 = $35.00, en
 
 Pendiente para completar el membrete: razón social, giro y dirección del emisor (se cargan en
 `ts_secrets` como `fiscal_nombre`, `fiscal_giro`, `fiscal_direccion`; NIT, NRC y resolución ya están).
+
+### Chat interno — membresía y borrado por persona (2026-12-08)
+
+- `ts_conversation_members` suma `hidden_at` y `cleared_at`: borrar es **por persona**, nunca global.
+  `ts_chat_borrar(conv)` marca ambas; la conversación sale de la lista y el historial previo deja de
+  mostrarse para ese usuario. Si entra un mensaje nuevo, reaparece mostrando solo lo nuevo.
+- Membresía automática: el personal (`admin`, `operador`) entra a **todos** los hilos de pedido; el
+  `operador` ve Bodega y Ventas; el transportista solo Transporte y sus pedidos; el cliente, los suyos.
+  `ts_chat_open_order` agrega al personal al crear el hilo, así no vuelve a quedar nadie afuera.
+- Backfill aplicado: el admin pasó de ver 1 hilo de pedido a los 8; el operador de 1 canal a 2 + pedidos.
+- UI: botón 🗑️ en la cabecera del hilo (`chat.html` + `js/chat.js`), con confirmación que aclara que el
+  borrado es solo para quien lo hace.
+
+Probado con sesiones reales por rol: admin 14 conversaciones, operador 11 (Bodega, Ventas + 8 pedidos),
+cliente 3. Borrado en TEC-001070 verificado: desaparece, y al escribir el cliente reaparece con 1 mensaje
+nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados con `42501`.
