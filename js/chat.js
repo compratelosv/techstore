@@ -106,6 +106,7 @@ async function abrir(id) {
   $('#hiloSub').textContent = c.kind === 'area'
     ? `Canal del área · ${c.area}`
     : c.kind === 'pedido' ? 'Conversación del pedido' : 'Directo';
+  $('#btnBorrarConv').hidden = false;
 
   await cargarMensajes();
   await marcarLeido(id);
@@ -249,7 +250,37 @@ $('#texto').addEventListener('input', (e) => {
 });
 
 $('#buscar').addEventListener('input', (e) => { S.buscando = e.target.value; pintarLista(); });
-$('#btnAtras').onclick = () => document.body.classList.remove('abierta');
+$('#btnAtras').onclick = () => {
+  document.body.classList.remove('abierta');
+  $('#btnBorrarConv').hidden = true;
+};
+
+/* ---------------- borrar conversación (solo para mí) ---------------- */
+$('#btnBorrarConv').onclick = async () => {
+  if (!S.activa) return;
+  const c = S.convs.find((x) => x.id === S.activa) || {};
+  const nombre = c.title || 'esta conversación';
+  const ok = confirm(
+    `¿Borrar "${nombre}" de tu lista?\n\n` +
+    'Se borra solo para vos: la otra persona conserva su historial, ' +
+    'y si llega un mensaje nuevo la conversación vuelve a aparecer.',
+  );
+  if (!ok) return;
+
+  const { error } = await sb.rpc('ts_chat_borrar', { p_conv: S.activa });
+  if (error) { toast(error.message, 'err'); return; }
+
+  if (S.canal) { sb.removeChannel(S.canal); S.canal = null; }
+  S.convs = S.convs.filter((x) => x.id !== S.activa);
+  S.activa = null;
+  document.body.classList.remove('abierta');
+  $('#hiloHead').hidden = true;
+  $('#msgs').hidden = true;
+  $('#form').hidden = true;
+  $('#sinHilo').hidden = false;
+  pintarLista();
+  toast('Conversación borrada de tu lista', 'ok');
+};
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { recargarLista(); if (S.activa) llegadaNueva(); }

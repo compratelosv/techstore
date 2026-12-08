@@ -637,3 +637,108 @@ Pendientes de este frente:
 - **`http://` todavía no redirige a `https://`** aunque Pages lo tenga activado (servía 200 al último control). Revisar en 24 h; si sigue, se resuelve con una regla en Cloudflare.
 - **Supabase Auth**: `site_url` y la lista de redirecciones siguen apuntando al dominio viejo. El código ya usa `location.origin`, así que funciona, pero los correos de confirmación pueden volver al dominio anterior. Se arregla en *Authentication → URL Configuration* (el token de Supabase guardado no tiene permiso `auth_config_write`).
 - **Meta**: el dominio habilita la verificación por dominio (`facebook-domain-verification`), pero la restricción de la cuenta sigue pidiendo verificación de empresa con documentos.
+
+
+## WhatsApp Cloud API — OPERATIVO (2026-12-08)
+
+| Dato | Valor |
+|---|---|
+| Número del negocio | +503 6689 9129 (`Compratelosv`) |
+| **Phone Number ID** | `1503927299471029` ← el que va en el panel |
+| **Paid/Messaging account ID** | `2719248751879514` ← el que acepta llamadas de API |
+| WABA "de presencia" | `1682220533389523` ⚠️ NO usar para API: devuelve `100/2388339` |
+| App | `compratelosv` — `1181053614479803` |
+| Token | usuario del sistema `Employee` `61597208606917`, permanente |
+| Verify token webhook | `compratelosv-wa-2026` |
+| Webhook | `https://hnpjkaiylibjnrqgfiku.supabase.co/functions/v1/wa-webhook` |
+
+**Trampa documentada**: la cuenta creada en Business Settings expone DOS activos con el mismo nombre.
+El `selected_asset_id` de la URL de presencia NO funciona con Graph API. Las llamadas van contra el
+**Messaging account ID**. Además, guardar el webhook en la consola NO suscribe la cuenta: hay que
+ejecutar `POST /{messaging_account_id}/subscribed_apps`. Sin eso, la interfaz dice "verificado"
+pero Meta nunca llama al endpoint.
+
+Verificado hoy con evidencia:
+- envío por API → `HTTP 200`, `wamid.HBgLNTAzNzY1Mjc4MDkVAgARGBIwQzhCQjk3MDUyRDlDQzJGMEMA`
+- entrada real del cliente → `POST /wa-webhook 200` y fila en `ts_wa_inbox` (`50376527809`, "prueba 3")
+
+Plantillas creadas (categoría UTILITY, idioma es), en revisión:
+`pedido_confirmado` `1646315343053533` · `pedido_listo` `1161552373534760` ·
+`recordatorio_entrega` `3303799429811395` · `documento_pedido` `1134982892644571`
+
+Pendiente: aprobación de plantillas; publicar la app para uso con clientes finales;
+prueba de mensaje iniciado por la empresa (valida facturación).
+
+
+## Avisos de pedido por WhatsApp — AUTOMÁTICOS (2026-12-08)
+
+Flujo vivo, probado con el pedido `TEC-001079` (18:15, mensaje recibido por el cliente):
+
+| Evento | Disparador | Plantilla | Respaldo texto libre |
+|---|---|---|---|
+| Compra creada | trigger `trg_wa_order` (after insert en `ts_orders`) | `pedido_confirmado` | sí |
+| Pedido `listo` | mismo trigger (after update of status) | `pedido_listo` | sí |
+| Víspera de entrega | `pg_cron` `wa-avisos-entrega` 13:00 UTC (7 a.m. SV) | `recordatorio_entrega` | sí |
+| Día de entrega | mismo cron | `entrega_hoy` | sí |
+
+Piezas:
+- Edge Function `wa-avisos` (v2) — protegida por cabecera `x-wa-secret` (`ts_secrets.wa_secret`).
+  Normaliza el teléfono a `503XXXXXXXX`, toma la cita de `ts_delivery_slots.slot_date`, no avisa
+  pedidos cancelados y registra todo en `ts_outbound_messages`.
+- `ts_wa_aviso(order_id, evento)` → `net.http_post` a `ts_secrets.wa_fn_url`.
+- `ts_wa_recordatorios()` — recorre las citas de mañana y de hoy, con guardia anti-duplicado
+  (no reenvía si ya hay fila del mismo `template` ese día).
+- **Plan B**: si Meta devuelve `132001` (plantilla no aprobada), se envía el mismo aviso como texto
+  libre. Solo llega dentro de la ventana de 24 h desde el último mensaje del cliente; no sustituye
+  a la plantilla para avisos diferidos.
+
+Pendiente: aprobación de las 5 plantillas en Meta (`pendiente` a las 18:15). Cuando pasen a
+`APPROVED`, el plan B deja de usarse solo, sin tocar código.
+
+
+## Documentos del pedido: TICKET vs FACTURA (requisito del CEO, 2026-12-08)
+
+Regla del negocio, textual: el **TICKET** de compra es el documento interno que maneja la tienda;
+las **facturas de consumidor final y CCF, con valor fiscal**, se entregan o envían por WhatsApp
+cuando se completa la entrega final del producto.
+
+| Documento | Cuándo se envía | Valor fiscal | Estado |
+|---|---|---|---|
+| **TICKET** (PDF) | junto con el agradecimiento, al crear el pedido | no | ✅ implementado y enviado |
+| **Factura consumidor final / CCF** | al confirmar la entrega (`status = entregado`) | sí | ⏳ diseñado, no implementado |
+
+Implementación del ticket: `wa-avisos` evento `ticket` → `pdf-lib` arma el PDF → se guarda en el
+bucket privado `ts-documentos` (`tickets/{code}.pdf`) → URL firmada de 1 h → se envía como documento
+de WhatsApp. El trigger lo dispara junto al agradecimiento.
+
+### Advertencia fiscal (pendiente de definir con el contador)
+
+En El Salvador el DTE debe transmitirse al Ministerio de Hacienda dentro de las 24 h siguientes a la
+emisión, y el cliente tiene derecho a recibirlo al momento de la compra. Por eso se recomienda:
+**emitir el DTE al pagar y guardarlo; enviar el PDF por WhatsApp al confirmar la entrega.** Así se
+cumple el plazo de Hacienda y también la regla de entrega al final. Enviarlo recién al entregar
+(cuando la entrega puede tardar días) arriesga el plazo legal.
+
+Falta para implementarlo:
+1. Tabla de correlativos (numeración consecutiva sin saltos) y control de contingencia.
+2. Datos fiscales en `ts_secrets` (NIT, NRC, resolución, giro, dirección) — nunca en el repo público.
+3. Generador del PDF con desglose de IVA (13 %) y número de control.
+4. Plantilla con cabecera DOCUMENTO para poder enviarlo fuera de la ventana de 24 h.
+
+### Decisión (2026-12-08): opción C — comprobante numerado interno
+
+El CEO no cuenta con certificado de firma electrónica ni ambiente de pruebas del MH, así que la
+transmisión directa de DTE queda descartada por ahora. Se implementó:
+
+- `ts_facturas` (RLS activo, sin acceso anon/authenticated) + secuencias `ts_factura_cf_seq` y
+  `ts_factura_ccf_seq`: numeración consecutiva `CF-00000001`, `CCF-00000001`.
+- `ts_emitir_factura(order, tipo, cliente, documento)` — idempotente por pedido+tipo, desglosa IVA
+  13 % desde precios con IVA incluido (base = total / 1.13).
+- Edge Function `wa-factura`: arma el PDF, lo guarda en `comprobantes/{numero}.pdf` y lo envía por
+  WhatsApp al confirmarse la entrega.
+- El PDF declara en rojo: "Documento interno · NO es DTE ni comprobante autorizado por Hacienda".
+
+Verificado con `TEC-001079`: `CF-00000001`, base $30.97 + IVA $4.03 = $35.00, enviado al cliente.
+
+Pendiente para completar el membrete: razón social, giro y dirección del emisor (se cargan en
+`ts_secrets` como `fiscal_nombre`, `fiscal_giro`, `fiscal_direccion`; NIT, NRC y resolución ya están).
