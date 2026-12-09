@@ -359,11 +359,8 @@ function viewFromHash() {
   // Acepta enlaces con sub-pestaña: #configuracion/redes, #configuracion/cobros…
   const crudo = (location.hash || '').replace('#', '').trim().toLowerCase();
   const [key, sub] = crudo.split('/');
-  // "Mis entregas" se movió al portal del transportista: los enlaces viejos van allá.
-  if (key === 'entregas' || key === 'deliveries') {
-    location.replace('transporte/');
-    return 'orders';
-  }
+  // "Mis entregas" ya no vive en el panel: el enlace viejo cae en Pedidos.
+  if (key === 'entregas' || key === 'deliveries') return 'orders';
   STAB_PEDIDA = sub || null;
   return HASH_TO_VIEW[key] || 'orders';
 }
