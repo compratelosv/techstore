@@ -266,9 +266,13 @@ function pintarAcciones(o, saldo) {
     $('eFoto').value = '';
     $('eNota').value = '';
     $('eConforme').checked = true;
+    const extra = document.querySelector('#mEntrega details');
+    if (extra) extra.removeAttribute('open');
     limpiarFirma(false);
     avisoEntrega('', '');
     $('mEntrega').classList.add('on');
+    $('mEntrega .caja').scrollTop = 0;
+    prepararFirma();
   };
   if ($('accCobrar')) $('accCobrar').onclick = () => abrirCobro(saldo);
   $('accReagendar').onclick = abrirReagenda;
@@ -361,7 +365,7 @@ async function registrarEntrega() {
 }
 
 /* ---------------- firma del cliente ---------------- */
-const F = { ctx: null, hay: false };
+const F = { ctx: null, hay: false, listo: false };
 
 function prepararFirma() {
   const cv = $('eFirma');
@@ -370,6 +374,8 @@ function prepararFirma() {
   ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
   F.ctx = ctx;
   F.hay = false;
+  if (F.listo) return;   // los listeners se enganchan una sola vez
+  F.listo = true;
   let dibujando = false;
 
   const punto = (ev) => {

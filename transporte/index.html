@@ -15,7 +15,7 @@
     document.documentElement.dataset.theme = t;
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="portal.css?v=5">
+<link rel="stylesheet" href="portal.css?v=6">
 </head>
 <body>
 
@@ -61,10 +61,8 @@
     <h3>✅ Confirmar entrega</h3>
     <div class="aviso" id="eMsg"></div>
     <div class="campo"><label>¿Quién recibió?</label><input id="eRecibio" autocomplete="name" placeholder="Nombre y apellido"></div>
-    <div class="campo"><label>Documento (DUI) — opcional</label><input id="eDoc" inputmode="numeric" placeholder="00000000-0"></div>
-    <label class="check"><input type="checkbox" id="eConforme" checked> El cliente recibió conforme (revisó el producto)</label>
     <div class="campo">
-      <label>Firma del cliente</label>
+      <label>Firma del cliente <span style="color:var(--bad)">*</span></label>
       <div class="firma">
         <canvas id="eFirma" width="900" height="300"></canvas>
         <div class="pista" id="eFirmaPista">Firmá acá con el dedo</div>
@@ -73,10 +71,17 @@
         <button class="btn ghost" type="button" id="btnFirmaLimpiar">Borrar firma</button>
       </div>
     </div>
-    <div class="campo"><label>Foto del paquete entregado</label><input type="file" id="eFoto" accept="image/*" capture="environment"></div>
-    <div class="campo"><label>Nota (opcional)</label><textarea id="eNota" placeholder="Ej. lo recibió la mamá"></textarea></div>
-    <button class="btn ok full" id="btnEntregaOk">Registrar entrega</button>
-    <button class="btn ghost full" id="btnEntregaCancel" style="margin-top:8px">Cancelar</button>
+    <label class="check"><input type="checkbox" id="eConforme" checked> Recibió conforme (revisó el producto)</label>
+    <details class="extra">
+      <summary>Foto, documento o nota (opcional)</summary>
+      <div class="campo" style="margin-top:10px"><label>Documento (DUI)</label><input id="eDoc" inputmode="numeric" placeholder="00000000-0"></div>
+      <div class="campo"><label>Foto del paquete entregado</label><input type="file" id="eFoto" accept="image/*" capture="environment"></div>
+      <div class="campo" style="margin-bottom:4px"><label>Nota</label><textarea id="eNota" placeholder="Ej. lo recibió la mamá"></textarea></div>
+    </details>
+    <div class="pie">
+      <button class="btn ok full" id="btnEntregaOk">Registrar entrega</button>
+      <button class="btn ghost full" type="button" id="btnEntregaCancel">Cancelar</button>
+    </div>
   </div>
 </div>
 
@@ -124,6 +129,6 @@
 
 <script src="../vendor/supabase.js"></script>
 <script src="../js/config.js"></script>
-<script type="module" src="portal.js?v=5"></script>
+<script type="module" src="portal.js?v=6"></script>
 </body>
 </html>
