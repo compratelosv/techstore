@@ -133,6 +133,12 @@ Acepta tres casos (el resto se rechaza con 42501):
 - **Cupones**: el servidor calcula el descuento desde `ts_products.price` (el navegador no puede inflarlo).
   Tope **20% por compra**. Bienvenida 10%, vence a los **30 días** (trigger `trg_promo_welcome_30d`).
   Un WhatsApp verificado = una cuenta.
+- **Vista de cupones del cliente (2026-12-09):** `ts_my_coupons` ya **no** lista los cupones de
+  **bienvenida** (se aplican solos en el checkout, sin mostrarse en la cuenta) ni los ya **usados**.
+  En la cuenta solo aparecen los asignados por el admin (`kind='cupon'`) o por referidos
+  (`kind='referido'`); al gastarse desaparecen de la vista. Se borraron las 9 promos de prueba
+  (8 de bienvenida + 1 de disculpa) y se retiró el toast/diálogo que mostraba el cupón de
+  bienvenida en `account.js`. Migración: `supabase/migrations/20261209_cupones_perfil.sql`.
 - **Entregas**: miércoles y sábado, franjas 9:00–11:30 y 14:00–17:30, ruta Metrocentro → Plaza Merliot.
   Inasistencia: aviso 7:00 a.m., reagenda única, segunda falta = cancelación con cargo 20%.
 - **Acta de entrega**: nombre de quien recibe, DUI, foto, **firma en canvas**, conformidad.
