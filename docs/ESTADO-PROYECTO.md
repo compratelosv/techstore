@@ -896,7 +896,9 @@ Hallazgos clave para la tienda:
 
 ## Pendientes inmediatos (próxima sesión)
 
-1. Portales que faltan: **Ventas/Caja, Bodega y Gerencia**.
+1. **Ventas/Caja** (alcance definido 2026-12-09): **caja completa** = apertura/cierre de caja
+   (con arqueo) + ventas de mostrador (POS) + reporte de ventas del día. Arrancar inspeccionando
+   el POS existente (`admin.html#pos`, `css/pos.css`). Después de Ventas/Caja: **Bodega y Gerencia**.
 2. Los 12 pedidos dicen "Entregados" con fechas vacías: son datos de prueba, no un fallo.
 
 **Regla de fichas cerradas (2026-12-09)**
