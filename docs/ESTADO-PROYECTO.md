@@ -826,7 +826,36 @@ nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados
 **La vista "Mis entregas" del panel se retiró (2026-12-09)**
 `admin.html#entregas` ya no existe: la sección, su entrada de menú y sus listeners se eliminaron del panel, y el hash viejo cae en `#pedidos`. Si alguien con rol `transportista` o `repartidor` abre `admin.html`, se le redirige a `transporte/`. Las solicitudes posteriores del cliente se gestionan como entrega nueva desde administración.
 
+## Crons y trabajos automáticos (2026-12-09)
+
+**Dentro de Supabase (corren solos, sin PC encendida)** — 1 trabajo `pg_cron`:
+`wa-avisos-entrega` · `0 13 * * *` (7:00 AM hora El Salvador) → `public.ts_wa_recordatorios()`.
+Corrió 2026-12-09 13:00 UTC con `succeeded`. Es el que manda los avisos de entrega del día.
+
+**En Hermes (agente)** — 15 trabajos, todos **en pausa** desde 2026-12-09 10:28. No envían nada mientras estén pausados:
+- Tienda (6): reagendas vencidas (4:00), contingencias vencidas (4:15), avisos · tarde (12:00), vencimiento de confirmaciones (cada 10 min), cierre de inasistencias (cada 15 min), vigilante de verificación Meta (cada 30 min).
+- Trading (7): btc-monitor, news-monitor, news-analysis, ip-monitor, official-monitor, macro-monitor, bluewallet-monitor, price-alert.
+- El aviso de la mañana (7:00) **no** debe reactivarse en Hermes: duplicaría el mensaje del cron de la base.
+
+**No existe**: GitHub Actions con `schedule` ni tareas de Windows Task Scheduler.
+
+Las cinco tareas de la tienda ya están escritas como funciones SQL, así que pueden pasar a `pg_cron` cuando se quiera que corran 24/7 sin depender de la PC:
+`ts_expire_reagendas()`, `ts_expire_incidents()`, `ts_send_day_confirmations()`, `ts_expire_confirmations()`, `ts_expire_no_show_windows()`.
+
+## Limpieza 2026-12-09 — nota de las tablas recreadas
+
+Cuatro tablas se habían borrado por estar vacías, pero **funciones vivas las usaban**; se recrearon vacías con su DDL, RLS y permisos antes de cerrar la limpieza:
+`ts_shipments`, `ts_shipment_events`, `ts_damaged_stock`, `ts_notifications`.
+Comprobado después: `ts_admin_incidents` responde, `ts_my_order_tracking` y `ts_courier_orders` compilan y devuelven sus mensajes de permiso.
+
+## Pendientes inmediatos (próxima sesión)
+
+1. **Purga del markup inerte** de `admin.html` (~600 líneas de secciones retiradas, ocultas) y de `renderQuotes()` en `admin.js`. Debe hacerse HTML y JS en el mismo commit, con prueba del panel después: quitar solo el HTML rompe el panel al cargar.
+2. Portales que faltan: **Ventas/Caja, Bodega y Gerencia**.
+3. Los 12 pedidos dicen "Entregados" con fechas vacías: son datos de prueba, no un fallo.
+
 **Regla de fichas cerradas (2026-12-09)**
+
 Un pedido en estado `entregado`, `cancelado` o `devuelto` **no muestra ninguna opción editable** en el portal del transportista: nada de mapa, verificar código, escanear, cobrar, reagendar ni registrar entrega. La ficha queda como **constancia de la entrega** (sello "✓ Entrega cerrada", quién recibió, documento, fecha y hora, conforme/con observaciones, cobro, nota, firma y foto si existen, artículos y bultos) con un único botón "Volver a la lista". Si no hay prueba digital guardada, se avisa explícitamente en vez de dejar huecos.
 Cualquier solicitud posterior del cliente se gestiona desde administración como **proceso de entrega nuevo**: eso genera otra ficha para el transportista; la anterior no se edita.
 Verificado en móvil (390×844): TEC-001080 (con firma, naturalWidth 900) y un clon sin firma; cero controles operativos en ambos.
