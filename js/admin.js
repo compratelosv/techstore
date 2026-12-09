@@ -303,9 +303,7 @@ const HASH_TO_VIEW = {
   pedidos: 'orders', orders: 'orders',
   pos: 'pos',
   caja: 'cash', cash: 'cash',
-  citas: 'agenda', agenda: 'agenda',
   promos: 'promos', promociones: 'promos',
-  cotizaciones: 'quotes', quotes: 'quotes',
   reagendas: 'reagendas', reagenda: 'reagendas', reemplazos: 'reagendas',
   clientes: 'customers', customers: 'customers',
   proveedores: 'suppliers', suppliers: 'suppliers',
@@ -363,11 +361,12 @@ function setView(view, { syncHash = true } = {}) {
     view = 'sales';
     syncHash = true;
   }
-  if (!$(`#view-${view}`)) view = 'orders';   // hash viejo: cae en Pedidos
+  if (!$(`#view-${view}`) || !VIEW_TO_HASH[view]) view = 'orders';   // vista retirada → Pedidos
   state.view = view;
-  // el hash debe reflejar la vista real (evita #quotes, #agenda… fantasma)
+  // el hash siempre refleja la vista real (nada de #quotes ni #agenda fantasma)
   const hKey = (location.hash || '').replace('#', '').split('/')[0];
-  if (HASH_TO_VIEW[hKey] !== view) history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
+  if (hKey && HASH_TO_VIEW[hKey] === view) { /* el hash ya es válido: conserva sub-pestaña */ }
+  else history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
   $$('#sideNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   ['orders', 'reagendas', 'pos', 'cash', 'promos', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'incidents', 'fiscal'].forEach((v) => {
     const sec = $(`#view-${v}`);
