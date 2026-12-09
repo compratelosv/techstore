@@ -338,14 +338,6 @@ function viewFromHash() {
 }
 
 function setView(view, { syncHash = true } = {}) {
-  // El community manager solo entra a marketing, aunque escriba otro hash.
-  if (state.profile?.role === 'community_manager') {
-    const allowed = ['marketing', 'editorial', 'content', 'metrics'];
-    if (!allowed.includes(view)) {
-      view = 'marketing';
-      syncHash = true;
-    }
-  }
   // Solo el CEO entra a inventario, promos, proveedores, usuarios y configuración,
   // aunque escriba el hash a mano. Facturación también la consulta el contador.
   const rolActual = state.profile?.role;
@@ -367,13 +359,17 @@ function setView(view, { syncHash = true } = {}) {
     syncHash = true;
   }
   // El contador solo consulta: pedidos, ventas, caja, facturación y métricas.
-  if (rolActual === 'contador' && !['metrics', 'orders', 'sales', 'cash', 'fiscal'].includes(view)) {
-    view = 'metrics';
+  if (rolActual === 'contador' && !['orders', 'sales', 'cash', 'fiscal'].includes(view)) {
+    view = 'sales';
     syncHash = true;
   }
+  if (!$(`#view-${view}`)) view = 'orders';   // hash viejo: cae en Pedidos
   state.view = view;
+  // el hash debe reflejar la vista real (evita #quotes, #agenda… fantasma)
+  const hKey = (location.hash || '').replace('#', '').split('/')[0];
+  if (HASH_TO_VIEW[hKey] !== view) history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
   $$('#sideNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  ['orders', 'reagendas', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
+  ['orders', 'reagendas', 'pos', 'cash', 'promos', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'incidents', 'fiscal'].forEach((v) => {
     const sec = $(`#view-${v}`);
     if (sec) sec.classList.toggle('hidden', v !== view);
   });
