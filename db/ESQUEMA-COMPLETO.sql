@@ -6463,8 +6463,13 @@ begin
       'max_uses', p.max_uses_per_user)
       order by p.created_at desc)
     from ts_promos p
-    where p.owner_id = v_uid and p.active
+    where p.owner_id = v_uid
+      and p.active
+      and p.kind <> 'bienvenida'
       and (p.ends_at is null or p.ends_at > now())
+      and (p.max_uses_per_user = 0
+           or (select count(*) from ts_promo_redemptions r
+               where r.promo_id = p.id and r.user_id = v_uid) < p.max_uses_per_user)
   ), '[]'::jsonb);
 end $function$
 ;
