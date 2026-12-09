@@ -3,17 +3,40 @@
  */
 import { sb, money, esc, toast, getProfile, STATUS_LABEL } from '../js/core.js';
 
-const S = { scope: 'today', ordenes: [], parada: null, slot: null, stream: null, loop: null, ordenando: false };
+const S = { scope: 'today', ordenes: [], parada: null, slot: null, stream: null, loop: null, ordenando: false, me: null };
+const TEMA_CLAVE = 'ts_tema';
 
 const $ = (id) => document.getElementById(id);
 
 const ESTADOS_OK = ['transportista', 'repartidor'];
+
+/* ---------------- tema claro / oscuro ---------------- */
+function aplicarTema(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(TEMA_CLAVE, t); } catch { /* modo privado */ }
+  const meta = $('themeColor');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1020' : '#f8fafc');
+  const b = $('btnTema');
+  if (b) { b.textContent = t === 'dark' ? '☀️' : '🌙'; b.title = t === 'dark' ? 'Pasar a claro' : 'Pasar a oscuro'; }
+}
+
+function alternarTema() {
+  const ahora = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  aplicarTema(ahora);
+}
 
 /* ---------------- arranque ---------------- */
 (async function init() {
   const perfil = await getProfile();
   if (!perfil) { location.replace('../staff.html'); return; }
   if (!ESTADOS_OK.includes(perfil.role)) { location.replace('../staff.html?no=transporte'); return; }
+  S.me = perfil;
+
+  const guardado = (() => { try { return localStorage.getItem(TEMA_CLAVE); } catch { return null; } })();
+  aplicarTema(guardado || document.documentElement.dataset.theme || 'light');
+  $('btnTema').onclick = alternarTema;
+
+  $('btnSalir').onclick = cerrarSesion;
 
   $('quien').textContent = perfil.full_name || 'Transportista';
   $('hoy').textContent = new Date().toLocaleDateString('es-SV', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -35,14 +58,30 @@ const ESTADOS_OK = ['transportista', 'repartidor'];
   $('btnCobroOk').onclick = registrarCobro;
   $('btnReagendaOk').onclick = confirmarReagenda;
   $('scCerrar').onclick = cerrarScanner;
+  $('btnFirmaLimpiar').onclick = () => limpiarFirma(true);
+  prepararFirma();
 
   await cargar();
 })();
 
+async function cerrarSesion() {
+  const ok = confirm('¿Cerrar sesión en este teléfono?');
+  if (!ok) return;
+  try { await sb.auth.signOut(); } catch { /* seguimos igual */ }
+  location.replace('../staff.html');
+}
+
 /* ---------------- lista ---------------- */
+async function ruta(scope) {
+  // v2 añade el punto de entrega (lat/lng) elegido por el cliente
+  let r = await sb.rpc('ts_courier_route_v2', { p_scope: scope });
+  if (r.error) r = await sb.rpc('ts_courier_route', { p_scope: scope });
+  return r;
+}
+
 async function cargar() {
   $('lista').innerHTML = '<div class="vacio">Cargando…</div>';
-  const { data, error } = await sb.rpc('ts_courier_route', { p_scope: S.scope });
+  const { data, error } = await ruta(S.scope);
   if (error) {
     $('lista').innerHTML = `<div class="vacio">${esc(error.message)}</div>`;
     return;
@@ -70,8 +109,11 @@ function pintarLista() {
       <div class="fila"><span class="code">${esc(o.code)}</span>
         <span class="hora">${esc(o.fecha || '')} ${esc(o.hora || '')}</span></div>
       <div class="cliente">${esc(o.customer_name || 'Cliente')}</div>
-      <div class="dir">${esc(o.ship_line1 || '')}${o.ship_city ? ' · ' + esc(o.ship_city) : ''}</div>
+      <div class="dir">${o.pickup_point?.name
+        ? '📦 ' + esc(o.pickup_point.name)
+        : esc(o.ship_line1 || '') + (o.ship_city ? ' · ' + esc(o.ship_city) : '')}</div>
       <div class="pills">${pillEstado}
+        ${o.pickup_point?.name ? '<span class="pill ruta">punto de entrega</span>' : ''}
         ${cobrar > 0 ? `<span class="pill cobro">cobrar ${money(cobrar)}</span>` : '<span class="pill ok">Pagado</span>'}
         ${bultos ? `<span class="pill">${escaneados}/${bultos} bultos</span>` : ''}
       </div>
@@ -84,9 +126,9 @@ function pintarLista() {
 
 async function refrescarContadores() {
   const [hoy, pend, done] = await Promise.all([
-    sb.rpc('ts_courier_route', { p_scope: 'today' }),
-    sb.rpc('ts_courier_route', { p_scope: 'pending' }),
-    sb.rpc('ts_courier_route', { p_scope: 'done' }),
+    ruta('today'),
+    ruta('pending'),
+    ruta('done'),
   ]);
   const h = hoy.data || [], p = pend.data || [], d = done.data || [];
   $('nPend').textContent = p.length;
@@ -115,16 +157,36 @@ function pintarParada(o) {
   const tel = (o.phone || '').replace(/[^\d+]/g, '');
   const wa = tel.replace(/\D/g, '');
   const dir = [o.address, o.city, o.dept].filter(Boolean).join(', ');
-  const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir + ', El Salvador');
+  const punto = o.pickup_point || null;
+  const tienePunto = !!(punto && punto.lat && punto.lng);
+  const destino = tienePunto
+    ? `${punto.lat},${punto.lng}`
+    : encodeURIComponent(dir + ', El Salvador');
+  const maps = tienePunto
+    ? (punto.maps_url || `https://www.google.com/maps/dir/?api=1&destination=${punto.lat},${punto.lng}`)
+    : 'https://www.google.com/maps/search/?api=1&query=' + destino;
 
   const saldo = Math.max(0, Number(o.cod_amount || 0) - Number(o.cobrado || 0));
 
   $('pBody').innerHTML = `
+    ${punto ? `<div class="punto">
+      <span class="tag">Punto de entrega elegido por el cliente</span>
+      <div class="nom">${esc(punto.name || 'Punto de entrega')}</div>
+      ${punto.address ? `<div class="dir">${esc(punto.address)}</div>` : ''}
+      ${tienePunto ? `<div class="mapa">
+        <iframe title="Mapa del punto de entrega" loading="lazy"
+          src="https://www.openstreetmap.org/export/embed.html?bbox=${punto.lng - 0.004}%2C${punto.lat - 0.003}%2C${punto.lng + 0.004}%2C${punto.lat + 0.003}&amp;layer=mapnik&amp;marker=${punto.lat}%2C${punto.lng}"></iframe>
+      </div>
+      <a class="btn acc ir" href="${maps}" target="_blank" rel="noopener">🧭 Cómo llegar al punto</a>`
+      : `<div class="mapa"><div class="sin">Ese punto todavía no tiene coordenadas cargadas. Usá la dirección de abajo.</div></div>`}
+    </div>` : ''}
+
     <div class="bloque">
       <h3>Cliente</h3>
       <div class="nombre">${esc(o.customer_name || 'Cliente')}</div>
       <div class="dato"><span class="ico">📞</span><span class="val">${esc(o.phone || 'sin teléfono')}</span></div>
       <div class="dato"><span class="ico">📍</span><span class="val">${esc(dir || 'sin dirección')}
+        <small>${punto ? 'Dirección de contacto (no es el lugar de entrega)' : 'Dirección de entrega'}</small>
         ${o.notes ? `<small>${esc(o.notes)}</small>` : ''}</span></div>
       ${o.slot ? `<div class="dato"><span class="ico">🕒</span><span class="val">${esc(o.slot.hora)} a ${esc(o.slot.hora_fin || '')} · ${esc(String(o.slot.fecha))}</span></div>` : ''}
       <div class="contactos">
@@ -198,12 +260,14 @@ function pintarAcciones(o, saldo) {
 
   if ($('accSalir')) $('accSalir').onclick = salir;
   $('accScan').onclick = abrirScanner;
-  $('accEntregar').onclick = () => {
+  if ($('accEntregar')) $('accEntregar').onclick = () => {
     $('eRecibio').value = '';
     $('eDoc').value = '';
     $('eFoto').value = '';
     $('eNota').value = '';
     $('eConforme').checked = true;
+    limpiarFirma(false);
+    avisoEntrega('', '');
     $('mEntrega').classList.add('on');
   };
   if ($('accCobrar')) $('accCobrar').onclick = () => abrirCobro(saldo);
@@ -245,36 +309,46 @@ async function escanear(code) {
 async function registrarEntrega() {
   const o = S.parada; if (!o) return;
   const recibio = ($('eRecibio').value || '').trim();
-  if (recibio.length < 3) { toast('Escribí quién recibió', 'err'); return; }
+  if (recibio.length < 3) { avisoEntrega('Escribí quién recibió el pedido (nombre y apellido).', 'err'); $('eRecibio').focus(); return; }
+  if (!F.hay) { avisoEntrega('Falta la firma: pedile al cliente que firme en el recuadro.', 'err'); $('eFirma').scrollIntoView({ block: 'center' }); return; }
   const foto = $('eFoto').files && $('eFoto').files[0];
-  if (!foto) {
-    const seguir = confirm('No adjuntaste foto de la entrega.\n\n¿Registrar la entrega sin foto?');
-    if (!seguir) return;
-  }
 
   const btn = $('btnEntregaOk');
   btn.disabled = true; btn.textContent = 'Guardando…';
   try {
+    // 1) firma del cliente
+    avisoEntrega('Guardando firma…', 'info');
+    btn.textContent = 'Guardando firma…';
+    const png = await firmaPng();
+    if (!png) throw new Error('La firma salió vacía. Pedile que firme otra vez.');
+    const sigPath = await subirABucket('ts_entregas', `${o.id}/firma-${Date.now()}.png`, png, 'image/png');
+
+    // 2) foto (opcional, comprimida para que suba rápido)
     let photo_path = null;
     if (foto) {
-      const ext = (foto.name.split('.').pop() || 'jpg').toLowerCase();
-      const path = `${o.id}/foto-${Date.now()}.${ext}`;
-      const up = await sb.storage.from('ts_entregas').upload(path, foto, { contentType: foto.type || 'image/jpeg' });
-      if (up.error) throw up.error;
-      photo_path = path;
+      avisoEntrega('Subiendo foto…', 'info');
+      btn.textContent = 'Subiendo foto…';
+      const chica = await comprimirImagen(foto, 1600, 0.82);
+      photo_path = await subirABucket('ts_entregas', `${o.id}/foto-${Date.now()}.jpg`, chica, 'image/jpeg');
     }
+
+    // 3) prueba de entrega
+    avisoEntrega('Registrando la entrega…', 'info');
+    btn.textContent = 'Registrando…';
+    const courierId = S.me?.id || (await getProfile())?.id;
+    if (!courierId) throw new Error('Tu sesión expiró. Cerrá sesión y volvé a entrar.');
 
     const { data: proof, error: insErr } = await sb.from('ts_delivery_proofs').insert({
       order_id: o.id,
-      courier_id: (await getProfile()).id,
+      courier_id: courierId,
       received_by: recibio,
       doc_number: ($('eDoc').value || '').trim() || null,
       conformidad: $('eConforme').checked,
       notes: ($('eNota').value || '').trim() || null,
       photo_path,
-      signature_path: null,
+      signature_path: sigPath,
     }).select().single();
-    if (insErr) throw insErr;
+    if (insErr) throw new Error('No se pudo guardar la prueba: ' + insErr.message);
 
     const { error } = await sb.rpc('ts_courier_deliver', { p_order_id: o.id });
     if (error) {
@@ -283,13 +357,97 @@ async function registrarEntrega() {
     }
 
     $('mEntrega').classList.remove('on');
-    toast('Entrega registrada. Comprobante enviado.');
+    toast('Entrega registrada ✓');
     cerrarParada();
   } catch (e) {
-    toast(e.message || String(e), 'err');
+    const msg = e?.message || String(e);
+    avisoEntrega(msg, 'err');
+    toast('No se pudo registrar. Mirá el aviso rojo del formulario.', 'err');
   } finally {
-    btn.disabled = false; btn.textContent = 'Registrar entrega';
+    btn.disabled = false;
+    btn.textContent = 'Registrar entrega';
   }
+}
+
+/* ---------------- firma del cliente ---------------- */
+const F = { ctx: null, hay: false };
+
+function prepararFirma() {
+  const cv = $('eFirma');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+  F.ctx = ctx;
+  F.hay = false;
+  let dibujando = false;
+
+  const punto = (ev) => {
+    const r = cv.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (cv.width / r.width), y: (ev.clientY - r.top) * (cv.height / r.height) };
+  };
+
+  cv.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    dibujando = true;
+    if (!F.hay) limpiarFirma(false);
+    const p = punto(ev);
+    ctx.beginPath(); ctx.moveTo(p.x, p.y);
+    F.hay = true;
+    $('eFirmaPista')?.classList.add('oculto');
+  });
+  cv.addEventListener('pointermove', (ev) => {
+    if (!dibujando) return;
+    ev.preventDefault();
+    const p = punto(ev);
+    ctx.lineTo(p.x, p.y); ctx.stroke();
+  });
+  const fin = () => { dibujando = false; };
+  cv.addEventListener('pointerup', fin);
+  cv.addEventListener('pointerleave', fin);
+  cv.addEventListener('pointercancel', fin);
+}
+
+function limpiarFirma(avisar) {
+  const cv = $('eFirma');
+  if (!cv || !F.ctx) return;
+  F.ctx.clearRect(0, 0, cv.width, cv.height);
+  F.hay = false;
+  $('eFirmaPista')?.classList.remove('oculto');
+  if (avisar) avisoEntrega('Firma borrada: pedile que firme otra vez.', 'info');
+}
+
+function firmaPng() {
+  const cv = $('eFirma');
+  if (!cv || !F.hay) return Promise.resolve(null);
+  return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
+}
+
+function avisoEntrega(texto, tipo) {
+  const el = $('eMsg');
+  if (!el) return;
+  el.className = 'aviso' + (texto ? ' on ' + (tipo || 'info') : '');
+  el.textContent = texto || '';
+}
+
+/* achica la foto del teléfono para que suba rápido con datos móviles */
+async function comprimirImagen(file, maxLado, calidad) {
+  if (!file || !/^image\//.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const esc = Math.min(1, maxLado / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * esc);
+    cv.height = Math.round(bmp.height * esc);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', calidad));
+    return blob || file;
+  } catch { return file; }
+}
+
+async function subirABucket(bucket, path, blob, tipo) {
+  const up = await sb.storage.from(bucket).upload(path, blob, { contentType: tipo, upsert: false });
+  if (up.error) throw new Error('No se pudo subir el archivo: ' + up.error.message);
+  return path;
 }
 
 function abrirCobro(saldo) {

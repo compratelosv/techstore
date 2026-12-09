@@ -6,55 +6,90 @@
 <title>Acceso del personal · TechStore</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="assets/favicon.svg">
+<meta name="theme-color" content="#f8fafc" id="themeColor">
+<script>
+  try {
+    var t = localStorage.getItem('ts_tema');
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 <style>
   :root{
-    --bg:#0a0a0a; --card:#131313; --line:#242424;
-    --txt:#ededed; --mute:#8a8a8a; --acc:#ff3300;
+    --bg:#f8fafc; --card:#ffffff; --bg3:#f1f5f9; --line:#e2e8f0;
+    --txt:#0f172a; --mute:#64748b; --acc:#4f46e5; --acc2:#4338ca;
+    --err:#b91c1c; --errbg:#fef2f2; --ok:#047857; --okbg:#ecfdf5;
+    color-scheme:light;
   }
-  *{box-sizing:border-box}
+  :root[data-theme="dark"]{
+    --bg:#0b1020; --card:#121a30; --bg3:#1a2440; --line:#25314e;
+    --txt:#e8ecf6; --mute:#93a0bd; --acc:#6366f1; --acc2:#4f46e5;
+    --err:#ff9aa8; --errbg:#2a1c22; --ok:#7ce8c0; --okbg:#0f352c;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{
-    margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
-    background:var(--bg); color:var(--txt);
-    font-family:"Space Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:24px 20px calc(24px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(1100px 420px at 50% -12%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 70%),
+      var(--bg);
+    color:var(--txt);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   }
-  .shell{width:100%; max-width:390px}
-  .brand{display:flex; align-items:center; gap:.6rem; margin-bottom:1.6rem}
-  .dot{width:9px;height:9px;background:var(--acc);border-radius:50%;box-shadow:0 0 12px var(--acc)}
-  .brand b{font-size:.95rem; letter-spacing:.06em}
-  .brand span{color:var(--mute); font-size:.72rem; letter-spacing:.14em; text-transform:uppercase}
-  h1{font-size:1.32rem; line-height:1.25; margin:0 0 .35rem}
-  .sub{color:var(--mute); font-size:.82rem; margin:0 0 1.5rem}
-  form{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.25rem}
-  label{display:block; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); margin-bottom:.4rem}
+  .shell{width:100%; max-width:392px}
+  .barra{display:flex; align-items:center; gap:10px; margin-bottom:1.4rem}
+  .logo{
+    width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+    background:var(--acc); color:#fff; font-weight:800; font-size:17px; letter-spacing:-.03em;
+    box-shadow:0 8px 20px -10px var(--acc);
+  }
+  .barra .quien{line-height:1.25}
+  .barra b{display:block; font-size:15px; letter-spacing:.01em}
+  .barra span{color:var(--mute); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase}
+  .barra .tema{margin-left:auto}
+  .icon-btn{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:var(--card); border:1px solid var(--line); color:var(--txt); font-size:16px; cursor:pointer;
+  }
+  h1{font-size:1.4rem; line-height:1.22; margin:0 0 .4rem; letter-spacing:-.01em}
+  .sub{color:var(--mute); font-size:.9rem; margin:0 0 1.3rem; line-height:1.45}
+  form{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1.2rem;
+       box-shadow:0 1px 2px rgba(15,23,42,.05), 0 18px 40px -28px rgba(15,23,42,.35)}
+  label{display:block; font-size:12px; font-weight:600; color:var(--mute); margin-bottom:.4rem}
   input{
     width:100%; padding:.85rem .9rem; margin-bottom:1rem;
-    background:#0d0d0d; border:1px solid var(--line); border-radius:8px;
-    color:var(--txt); font:inherit; font-size:.95rem;
+    background:var(--bg3); border:1px solid var(--line); border-radius:11px;
+    color:var(--txt); font:inherit; font-size:16px;
   }
-  input:focus{outline:none; border-color:var(--acc)}
-  button{
-    width:100%; padding:.9rem; border:0; border-radius:8px; cursor:pointer;
-    background:var(--acc); color:#fff; font:inherit; font-weight:700;
-    letter-spacing:.04em; font-size:.92rem;
+  input::placeholder{color:color-mix(in srgb, var(--mute) 70%, transparent)}
+  input:focus{outline:none; border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent)}
+  button[type=submit]{
+    width:100%; padding:.9rem; border:0; border-radius:11px; cursor:pointer;
+    background:var(--acc); color:#fff; font:inherit; font-weight:700; font-size:.95rem;
+    letter-spacing:.01em; min-height:48px;
   }
-  button:disabled{opacity:.55; cursor:wait}
-  .msg{margin-top:1rem; font-size:.82rem; line-height:1.45; display:none}
+  button[type=submit]:active{transform:scale(.99)}
+  button[type=submit]:disabled{opacity:.6; cursor:wait}
+  .msg{margin-top:.9rem; font-size:.85rem; line-height:1.4; display:none; padding:.7rem .8rem; border-radius:10px}
   .msg.show{display:block}
-  .msg.err{color:#ff6b52}
-  .msg.ok{color:#4ade80}
-  .foot{margin-top:1.4rem; font-size:.7rem; color:#5a5a5a; text-align:center; line-height:1.6}
-  .lock{margin-top:1.2rem; padding-top:1rem; border-top:1px solid var(--line);
-    font-size:.7rem; color:#5a5a5a; display:flex; gap:.5rem; align-items:flex-start}
+  .msg.err{color:var(--err); background:var(--errbg)}
+  .msg.ok{color:var(--ok); background:var(--okbg)}
+  .lock{margin-top:1.15rem; padding-top:1rem; border-top:1px solid var(--line);
+    font-size:.76rem; color:var(--mute); display:flex; gap:.5rem; align-items:flex-start; line-height:1.45}
+  .foot{margin-top:1.2rem; font-size:.72rem; color:var(--mute); text-align:center; line-height:1.6}
+  .foot a{color:var(--acc); text-decoration:none}
+  .legal{margin-top:1.1rem; font-size:.68rem; color:var(--mute); text-align:center; line-height:1.55}
 </style>
 </head>
 <body>
 <div class="shell">
-  <div class="brand">
-    <span class="dot"></span>
-    <div>
-      <b>TECHSTORE</b><br>
+  <div class="barra">
+    <span class="logo">TS</span>
+    <div class="quien">
+      <b>TechStore SV</b>
       <span>Acceso del personal</span>
     </div>
+    <button class="icon-btn tema" id="btnTema" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
   </div>
 
   <h1>Entrá con tu cuenta de trabajo</h1>
@@ -85,6 +120,19 @@
 import { sb } from './js/core.js';
 
 const $ = (id) => document.getElementById(id);
+
+/* tema claro / oscuro (respeta lo elegido en el portal de transporte) */
+function aplicarTema(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('ts_tema', t); } catch {}
+  $('themeColor')?.setAttribute('content', t === 'dark' ? '#0b1020' : '#f8fafc');
+  const b = $('btnTema');
+  if (b) { b.textContent = t === 'dark' ? '☀️' : '🌙'; }
+}
+aplicarTema(document.documentElement.dataset.theme || 'light');
+$('btnTema').onclick = () => {
+  aplicarTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+};
 const msg = (t, kind = 'err') => {
   const m = $('msg');
   m.className = 'msg show ' + kind;
@@ -140,7 +188,7 @@ $('f').addEventListener('submit', async (e) => {
   }
 });
 </script>
-<footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
+<footer class="legal">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>
 
