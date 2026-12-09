@@ -857,6 +857,43 @@ Cuatro tablas se habían borrado por estar vacías, pero **funciones vivas las u
 `ts_shipments`, `ts_shipment_events`, `ts_damaged_stock`, `ts_notifications`.
 Comprobado después: `ts_admin_incidents` responde, `ts_my_order_tracking` y `ts_courier_orders` compilan y devuelven sus mensajes de permiso.
 
+## Referencia Meta MCP importada (2026-12-09)
+
+De `meta/agentic-tools` (GitHub, MIT) se importó a la skill de Hermes **`meta-devtools-mcp`**
+el conocimiento de diagnóstico (token, errores, webhooks, App Review) + el script
+`scripts/debug_token_probe.py`. Hermes **no** es cliente soportado por los MCP de Meta
+(`mcp.facebook.com/devtools`, `.../whatsapp_business_tools`, `.../ads`): solo Claude/ChatGPT/Codex/Cursor.
+
+Hallazgos clave para la tienda:
+- **Las plantillas son facturables**: sin método de pago en la WABA, Meta las acepta (200) pero
+  NO las entrega. El método se configura en Billing Hub.
+- Subcódigos `190`: 463=sesión expirada, 467=token inválido, sin subcódigo=inválido/revocado.
+- Campos webhook `whatsapp_business_account`: `messages`, `message_template_status_update`,
+  `account_update`, `phone_number_name_update` (no `message_statuses`).
+
+## Recuperación de contraseña del personal (2026-12-09)
+
+"Olvidé mi contraseña" en `staff.html` + `reset.html`:
+- Backend: tabla `ts_password_resets` + funciones `ts_request_password_reset(p_email)` y
+  `ts_confirm_password_reset(p_email, p_code, p_password)` (SECURITY DEFINER, anti-enumeración).
+- Edge Function `wa-code` (verify_jwt=false, cabecera `x-wa-secret`) envía el código por WhatsApp.
+- Flujo: correo → código de 6 dígitos por WhatsApp al teléfono verificado → contraseña nueva.
+- Respaldo por correo: `sb.auth.resetPasswordForEmail` → `reset.html` (detectSessionInUrl activo).
+
+**Pendiente de config para que ambos canales entreguen de verdad:**
+1. **WhatsApp**: el texto libre solo entra en la ventana de 24 h tras el último mensaje del cliente
+   (error Meta 131047 "Re-engagement message"). Para que el código llegue SIEMPRE: (a) crear una
+   plantilla de **autenticación** (categoría AUTHENTICATION, botón "copiar código") y (b) configurar
+   **método de pago** en la WABA (Billing Hub) — sin pago, Meta acepta la plantilla pero NO la entrega.
+2. **Correo**: configurar SMTP en Supabase Auth + añadir `https://compratelosv.com/reset.html` a las
+   URL de redirección permitidas.
+
+**Notas:**
+- Solo `admin` (70224455) y `transportista` (76004521) tienen teléfono verificado; los demás no
+  reciben el código por WhatsApp (caen al correo de respaldo).
+- Se corrigió `ROLES` en `staff.html`: tenía `manager`/`superadmin` (no existen en el enum
+  `ts_staff_role`) y faltaban `operador`/`contador`/`community_manager`.
+
 ## Pendientes inmediatos (próxima sesión)
 
 1. Portales que faltan: **Ventas/Caja, Bodega y Gerencia**.

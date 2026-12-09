@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nueva contraseña · Compratelosv</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/favicon.svg">
+<meta name="theme-color" content="#f8fafc" id="themeColor">
+<script>
+  try {
+    var t = localStorage.getItem('ts_tema');
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+  :root{
+    --bg:#f8fafc; --card:#ffffff; --bg3:#f1f5f9; --line:#e2e8f0;
+    --txt:#0f172a; --mute:#64748b; --acc:#4f46e5; --acc2:#4338ca;
+    --err:#b91c1c; --errbg:#fef2f2; --ok:#047857; --okbg:#ecfdf5;
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b1020; --card:#121a30; --bg3:#1a2440; --line:#25314e;
+    --txt:#e8ecf6; --mute:#93a0bd; --acc:#6366f1; --acc2:#4f46e5;
+    --err:#ff9aa8; --errbg:#2a1c22; --ok:#7ce8c0; --okbg:#0f352c;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(1100px 420px at 50% -12%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 70%),
+      var(--bg);
+    color:var(--txt);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  .shell{width:100%; max-width:392px}
+  .logo{
+    width:42px;height:42px;border-radius:12px;display:grid;place-items:center;margin:0 auto 1rem;
+    background:#fff; color:#4338ca; border:1px solid #c7d2fe; font-weight:800; font-size:17px; letter-spacing:-.03em;
+  }
+  h1{font-size:1.32rem; line-height:1.2; margin:0 0 .35rem; letter-spacing:-.01em; text-align:center}
+  .sub{color:var(--mute); font-size:.9rem; margin:0 0 1rem; line-height:1.45; text-align:center}
+  form{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1.2rem;
+       box-shadow:0 1px 2px rgba(15,23,42,.05), 0 18px 40px -28px rgba(15,23,42,.35)}
+  label{display:block; font-size:12px; font-weight:600; color:var(--mute); margin-bottom:.4rem}
+  input{
+    width:100%; padding:.85rem .9rem; margin-bottom:1rem;
+    background:var(--bg3); border:1px solid var(--line); border-radius:11px;
+    color:var(--txt); font:inherit; font-size:16px;
+  }
+  input:focus{outline:none; border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent)}
+  button[type=submit]{
+    width:100%; padding:.9rem; border:0; border-radius:11px; cursor:pointer;
+    background:var(--acc); color:#fff; font:inherit; font-weight:700; font-size:.95rem;
+    letter-spacing:.01em; min-height:48px;
+  }
+  button[type=submit]:disabled{opacity:.6; cursor:wait}
+  .msg{margin-top:.9rem; font-size:.85rem; line-height:1.4; display:none; padding:.7rem .8rem; border-radius:10px}
+  .msg.show{display:block}
+  .msg.err{color:var(--err); background:var(--errbg)}
+  .msg.ok{color:var(--ok); background:var(--okbg)}
+  .foot{margin-top:.85rem; font-size:.8rem; color:var(--mute); text-align:center; line-height:1.6}
+  .foot a{color:var(--acc); text-decoration:none}
+</style>
+</head>
+<body>
+<div class="shell">
+  <span class="logo">TS</span>
+  <h1>Nueva contraseña</h1>
+  <p class="sub">Elegí una contraseña nueva para tu cuenta de trabajo.</p>
+  <form id="f" autocomplete="off">
+    <label for="pass">Nueva contraseña</label>
+    <input id="pass" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+    <label for="pass2">Repetí la contraseña</label>
+    <input id="pass2" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+    <button id="go" type="submit">Guardar contraseña</button>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </form>
+  <p class="foot"><a href="staff.html">← Volver al acceso</a></p>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script type="module">
+import { sb, errMessage } from './js/core.js';
+
+const $ = (id) => document.getElementById(id);
+const msg = (t, k = 'err') => { const m = $('msg'); m.className = 'msg show ' + k; m.textContent = t; };
+
+// el enlace del correo trae la sesión de recuperación en la URL (#access_token=…)
+(async () => {
+  const { data: { session }, error } = await sb.auth.getSession();
+  if (error || !session) {
+    $('f').style.display = 'none';
+    msg('El enlace no es válido o ya venció. Pedí uno nuevo desde el acceso.', 'err');
+  }
+})();
+
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const p = $('pass').value;
+  const p2 = $('pass2').value;
+  if (p.length < 8) return msg('La contraseña debe tener al menos 8 caracteres.');
+  if (p !== p2) return msg('Las contraseñas no coinciden.');
+  const btn = $('go');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    const { error } = await sb.auth.updateUser({ password: p });
+    if (error) return msg(errMessage(error));
+    msg('Contraseña actualizada. Ya podés entrar.', 'ok');
+    setTimeout(() => location.href = 'staff.html', 1600);
+  } catch {
+    msg('No pudimos conectar. Revisá tu conexión.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Guardar contraseña';
+  }
+});
+</script>
+</body>
+</html>
