@@ -1395,6 +1395,8 @@ function openAssignCourier(orderId) {
 
 /* ---------------- mis entregas (transportista) ---------------- */
 async function renderDeliveries() {
+  // La vista vive en el portal /transporte; aquí solo queda la redirección.
+  if (!document.getElementById('delList')) { location.replace('transporte/'); return; }
   if (state.profile?.role !== 'transportista') {
     toast('Esta sección es del transportista', 'err');
     return setView('orders');
@@ -1488,14 +1490,15 @@ async function renderDeliveries() {
       : 'Todavía no has entregado nada.';
 }
 
-$('#delTabs').addEventListener('click', (e) => {
+const _delTabs = $('#delTabs');
+_delTabs?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-delfilter]');
   if (!b) return;
   state.delFilter = b.dataset.delfilter;
   $$('#delTabs .tab-btn').forEach((x) => x.classList.toggle('active', x === b));
   renderDeliveries();
 });
-$('#btnRefreshDel').addEventListener('click', renderDeliveries);
+$('#btnRefreshDel')?.addEventListener('click', renderDeliveries);
 
 /* escaneo de bultos en la entrega */
 let scanBusy = false;
@@ -2053,7 +2056,7 @@ function mostrarOpcionesCliente(hechos, order) {
   pintar();
 }
 
-$('#delList').addEventListener('click', (e) => {
+$('#delList')?.addEventListener('click', (e) => {
   // único camino: escanear. No hay botón de entrega directa.
   const scan = e.target.closest('[data-cr-scan]');
   if (scan) return startDeliveryScan(scan.dataset.crScan);
