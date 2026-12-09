@@ -123,7 +123,7 @@ async function boot() {
 
   // La sección de usuarios es solo para el administrador.
   const isAdmin = profile.role === 'admin';
-  const isCourier = profile.role === 'transportista';
+  const isCourier = ['transportista', 'repartidor'].includes(profile.role);
   const isCM = profile.role === 'community_manager';
   const isCashier = profile.role === 'cajero';
   const isSeller = profile.role === 'vendedor';
@@ -165,7 +165,6 @@ async function boot() {
   $('#navSuppliers').classList.toggle('hidden', !isAdmin);
   $('#navSettings').classList.toggle('hidden', !isAdmin);
   $('#navInventory')?.classList.toggle('hidden', !isAdmin);
-  $('#navDeliveries').classList.toggle('hidden', !isCourier);
   $('#navReagendas')?.classList.toggle('hidden',
     !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
   $('#navIncidents')?.classList.toggle('hidden',
@@ -191,16 +190,8 @@ async function boot() {
     return;
   }
 
-  // El transportista solo entra a sus entregas: nada de costos, ventas ni clientes.
-  if (isCourier) {
-    $$('#sideNav button').forEach((b) => b.classList.toggle('hidden', b.dataset.view !== 'deliveries'));
-    $$('.nav-group').forEach((g) => {
-      g.hidden = g.querySelectorAll('button:not(.hidden)').length === 0;
-    });
-    await loadSettings();
-    setView('deliveries');
-    return;
-  }
+  // El transportista no usa el panel: su portal es /transporte.
+  if (isCourier) { location.replace('transporte/'); return; }
 
   await loadSettings();
   loadOrderPrefs();
@@ -222,7 +213,7 @@ async function boot() {
   const target = viewFromHash();
   if (isCashier) {
     setView(['pos', 'cash', 'customers'].includes(target) ? target : 'pos');
-  } else if (target === 'deliveries' || (target === 'users' && !isAdmin)) {
+  } else if (target === 'users' && !isAdmin) {
     setView('orders');
   } else {
     setView(target);
@@ -315,7 +306,6 @@ const TITLES = {
   promos: ['Promociones', 'Cupones, descuentos por temporada y cupón de bienvenida'],
   sales: ['Ventas', 'Ingresos, ticket promedio, margen y productos más vendidos'],
   quotes: ['Cotizaciones', 'Propuestas de precio para clientes, listas para enviar'],
-  deliveries: ['Mis entregas', 'Pedidos asignados a ti: sal a ruta y marca la entrega'],
   customers: ['Clientes', 'Quién compra, cuánto gasta y qué notas dejó el equipo'],
   suppliers: ['Proveedores', 'A quién le compras y qué mercancía viene en camino'],
   users: ['Usuarios', 'Quién entra al panel y con qué rol'],
@@ -339,7 +329,6 @@ const HASH_TO_VIEW = {
   citas: 'agenda', agenda: 'agenda',
   promos: 'promos', promociones: 'promos',
   cotizaciones: 'quotes', quotes: 'quotes',
-  entregas: 'deliveries', deliveries: 'deliveries',
   reagendas: 'reagendas', reagenda: 'reagendas', reemplazos: 'reagendas',
   clientes: 'customers', customers: 'customers',
   proveedores: 'suppliers', suppliers: 'suppliers',
@@ -357,7 +346,7 @@ const HASH_TO_VIEW = {
 const VIEW_TO_HASH = {
   orders: 'pedidos', pos: 'pos', cash: 'caja',
   agenda: 'citas', promos: 'promos', quotes: 'cotizaciones',
-  deliveries: 'entregas', reagendas: 'reagendas',
+  reagendas: 'reagendas',
   customers: 'clientes', suppliers: 'proveedores',
   sales: 'ventas', users: 'usuarios', settings: 'configuracion', inventory: 'inventario',
   requisitions: 'requisiciones', incidents: 'incidencias', contingencias: 'incidencias',
@@ -370,6 +359,11 @@ function viewFromHash() {
   // Acepta enlaces con sub-pestaña: #configuracion/redes, #configuracion/cobros…
   const crudo = (location.hash || '').replace('#', '').trim().toLowerCase();
   const [key, sub] = crudo.split('/');
+  // "Mis entregas" se movió al portal del transportista: los enlaces viejos van allá.
+  if (key === 'entregas' || key === 'deliveries') {
+    location.replace('transporte/');
+    return 'orders';
+  }
   STAB_PEDIDA = sub || null;
   return HASH_TO_VIEW[key] || 'orders';
 }
@@ -389,7 +383,7 @@ function setView(view, { syncHash = true } = {}) {
   const soloAdmin = ['inventory', 'promos', 'suppliers', 'users', 'settings'];
   const fiscalOk = rolActual === 'admin' || rolActual === 'contador';
   if (view === 'reagendas' && !['admin', 'operador', 'vendedor', 'cajero'].includes(rolActual)) {
-    view = rolActual === 'transportista' ? 'deliveries' : 'orders';
+    view = 'orders';
     syncHash = true;
   }
   if ((rolActual !== 'admin' && soloAdmin.includes(view)) || (!fiscalOk && view === 'fiscal')) {
@@ -410,7 +404,7 @@ function setView(view, { syncHash = true } = {}) {
   }
   state.view = view;
   $$('#sideNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  ['orders', 'deliveries', 'reagendas', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
+  ['orders', 'reagendas', 'pos', 'cash', 'agenda', 'promos', 'quotes', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'marketing', 'editorial', 'content', 'metrics', 'requisitions', 'incidents', 'support', 'fiscal'].forEach((v) => {
     const sec = $(`#view-${v}`);
     if (sec) sec.classList.toggle('hidden', v !== view);
   });
@@ -422,7 +416,6 @@ function setView(view, { syncHash = true } = {}) {
   closeMobileMenu();
   if (view === 'orders') { renderOrders(); }
   if (view === 'reagendas') renderReagendas();
-  if (view === 'deliveries') renderDeliveries();
   if (view === 'inventory') renderInventory();
   if (view === 'requisitions') loadRequisitions().then(() => renderRequisitions(state.profile?.role === 'admin'));
   if (view === 'incidents') loadIncidents().then(() => renderIncidents());
@@ -1827,10 +1820,8 @@ async function openActa(orderId) {
       // cerrar el drawer abierto y volver a la lista
       try { closeDrawer(); } catch { closeDrawerUI(); }
       if (state.profile?.role === 'transportista') {
-        if (typeof renderDeliveries === 'function') { try { await renderDeliveries(); } catch {} }
-        // volver siempre a la lista del transportista (hash real: #entregas)
-        document.querySelector('[data-nav="deliveries"]')?.click();
-        location.hash = '#entregas';
+        // su portal es /transporte: nada de hashes dentro del panel
+        location.replace('transporte/');
       } else {
         if (typeof renderOrders === 'function') { try { renderOrders(); } catch {} }
       }
