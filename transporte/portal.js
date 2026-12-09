@@ -332,29 +332,20 @@ async function registrarEntrega() {
       photo_path = await subirABucket('ts_entregas', `${o.id}/foto-${Date.now()}.jpg`, chica, 'image/jpeg');
     }
 
-    // 3) prueba de entrega
+    // 3) cierre transaccional: prueba de entrega + estado del pedido
     avisoEntrega('Registrando la entrega…', 'info');
     btn.textContent = 'Registrando…';
-    const courierId = S.me?.id || (await getProfile())?.id;
-    if (!courierId) throw new Error('Tu sesión expiró. Cerrá sesión y volvé a entrar.');
 
-    const { data: proof, error: insErr } = await sb.from('ts_delivery_proofs').insert({
-      order_id: o.id,
-      courier_id: courierId,
-      received_by: recibio,
-      doc_number: ($('eDoc').value || '').trim() || null,
-      conformidad: $('eConforme').checked,
-      notes: ($('eNota').value || '').trim() || null,
-      photo_path,
-      signature_path: sigPath,
-    }).select().single();
-    if (insErr) throw new Error('No se pudo guardar la prueba: ' + insErr.message);
-
-    const { error } = await sb.rpc('ts_courier_deliver', { p_order_id: o.id });
-    if (error) {
-      await sb.from('ts_delivery_proofs').delete().eq('id', proof.id);
-      throw error;
-    }
+    const { error } = await sb.rpc('ts_courier_deliver_full', {
+      p_order_id: o.id,
+      p_received_by: recibio,
+      p_doc: ($('eDoc').value || '').trim() || null,
+      p_conformidad: $('eConforme').checked,
+      p_notes: ($('eNota').value || '').trim() || null,
+      p_photo_path: photo_path,
+      p_signature_path: sigPath,
+    });
+    if (error) throw new Error(error.message);
 
     $('mEntrega').classList.remove('on');
     toast('Entrega registrada ✓');
