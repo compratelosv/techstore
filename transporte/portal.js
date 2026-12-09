@@ -11,6 +11,9 @@ const $ = (id) => document.getElementById(id);
 const ESTADOS_OK = ['transportista', 'repartidor'];
 
 /* ---------------- tema claro / oscuro ---------------- */
+/* Estados en los que el pedido ya no admite acciones del transportista. */
+const ESTADOS_CERRADOS = ['entregado', 'cancelado', 'devuelto'];
+
 function aplicarTema(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem(TEMA_CLAVE, t); } catch { /* modo privado */ }
@@ -146,7 +149,84 @@ async function abrirParada(id) {
   const { data, error } = await sb.rpc('ts_courier_stop', { p_order: id });
   if (error) { $('pBody').innerHTML = `<div class="vacio">${esc(error.message)}</div>`; return; }
   S.parada = data;
+
+  // Pedido cerrado: la ficha queda como constancia de la entrega, sin acciones.
+  if (ESTADOS_CERRADOS.includes(data.status)) {
+    const prueba = await cargarPrueba(id);
+    pintarParadaCerrada(data, prueba);
+    return;
+  }
   pintarParada(data);
+}
+
+/* ---------------- ficha cerrada (solo lectura) ---------------- */
+async function cargarPrueba(orderId) {
+  try {
+    const { data: p } = await sb.from('ts_delivery_proofs')
+      .select('*').eq('order_id', orderId)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!p) return null;
+    const url = async (path) => {
+      if (!path) return null;
+      const { data: s } = await sb.storage.from('ts_entregas').createSignedUrl(path, 3600);
+      return s?.signedUrl || null;
+    };
+    return { ...p, firma: await url(p.signature_path), foto: await url(p.photo_path) };
+  } catch { return null; }
+}
+
+function pintarParadaCerrada(o, prueba) {
+  const st = STATUS_LABEL[o.status] || o.status;
+  $('pCode').textContent = o.code;
+  $('pEstado').textContent = st;
+
+  const cuando = prueba?.created_at || o.delivered_at;
+  const fecha = cuando ? new Date(cuando).toLocaleString('es-SV', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }) : '—';
+  const saldo = Math.max(0, Number(o.cod_amount || 0) - Number(o.cobrado || 0));
+  const pago = saldo > 0 ? `Quedó pendiente ${money(saldo)}` : `Cobrado ${money(o.cobrado || o.total || 0)}`;
+  const bultos = o.packages || [];
+
+  $('pBody').innerHTML = `
+    <div class="sello">✓ Entrega cerrada</div>
+
+    <div class="bloque">
+      <h3>Constancia de entrega</h3>
+      <div class="dato"><span class="ico">🧾</span><span class="val">${esc(o.code)}</span></div>
+      <div class="dato"><span class="ico">🙋</span><span class="val">${esc(prueba?.received_by || 'Sin nombre registrado')}
+        <small>Quién recibió</small></span></div>
+      ${prueba?.doc_number ? `<div class="dato"><span class="ico">🪪</span><span class="val">${esc(prueba.doc_number)}<small>Documento</small></span></div>` : ''}
+      <div class="dato"><span class="ico">🕒</span><span class="val">${esc(fecha)}<small>Fecha y hora de entrega</small></span></div>
+      ${prueba ? `<div class="dato"><span class="ico">${prueba.conformidad ? '✅' : '⚠️'}</span><span class="val">${prueba.conformidad ? 'Recibió conforme' : 'Recibió con observaciones'}<small>Revisión del producto</small></span></div>` : ''}
+      <div class="dato"><span class="ico">💰</span><span class="val">Total ${money(o.total)}<small>${esc(pago)}</small></span></div>
+      ${prueba?.note ? `<div class="dato"><span class="ico">📝</span><span class="val">${esc(prueba.notes)}<small>Nota de la entrega</small></span></div>` : ''}
+      ${o.customer_name ? `<div class="dato"><span class="ico">👤</span><span class="val">${esc(o.customer_name)}<small>Cliente</small></span></div>` : ''}
+    </div>
+
+    ${prueba?.firma ? `<div class="bloque">
+      <h3>Firma del cliente</h3>
+      <a href="${prueba.firma}" target="_blank" rel="noopener"><img class="firma-img" src="${prueba.firma}" alt="Firma de ${esc(prueba.received_by || 'cliente')}"></a>
+    </div>` : ''}
+
+    ${prueba?.foto ? `<div class="bloque">
+      <h3>Foto de la entrega</h3>
+      <a href="${prueba.foto}" target="_blank" rel="noopener"><img class="entrega-img" src="${prueba.foto}" alt="Foto del paquete entregado"></a>
+    </div>` : ''}
+
+    <div class="bloque">
+      <h3>Qué llevaba</h3>
+      <ul class="items">
+        ${(o.items || []).map((i) => `<li><span>${esc(i.name)}</span><span class="q">×${i.qty}</span></li>`).join('') || '<li>Sin detalle</li>'}
+      </ul>
+      ${bultos.length ? `<div style="margin-top:10px">${bultos.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
+        <span class="est si">entregado</span></div>`).join('')}</div>` : ''}
+    </div>
+
+    <p class="nota-cierre">Si el cliente pide algo más sobre este pedido, se gestiona desde administración con una entrega nueva.</p>
+  `;
+
+  pintarAcciones(o, 0);  // con estado cerrado solo pinta "Volver a la lista"
 }
 
 function pintarParada(o) {
