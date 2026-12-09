@@ -193,6 +193,7 @@ function pintarParadaCerrada(o, prueba) {
 
     <div class="bloque">
       <h3>Constancia de entrega</h3>
+      ${prueba ? '' : `<p class="nota-cierre" style="margin:0 0 10px">Este pedido se cerró antes de usar la constancia digital: no hay firma ni foto guardadas.</p>`}
       <div class="dato"><span class="ico">🧾</span><span class="val">${esc(o.code)}</span></div>
       <div class="dato"><span class="ico">🙋</span><span class="val">${esc(prueba?.received_by || 'Sin nombre registrado')}
         <small>Quién recibió</small></span></div>
