@@ -107,7 +107,7 @@ Acepta tres casos (el resto se rechaza con 42501):
 - **Escaneo de bultos**: el botón "Entregado" se bloquea hasta completar el escaneo.
   El escaneo se habilita **por usuario** con `ts_profiles.scan_delivery`.
 - **Roles**: `admin`, `community_manager`, `cajero`, `transportista`, `cliente`.
-  Cajero solo ve POS, Caja y Clientes. Transportista solo "Mis entregas".
+  Cajero solo ve POS, Caja y Clientes. Transportista: no entra al panel; su portal es /transporte.
 - **Borrado de cuentas**: exige correo exacto, motivo (≥5) y contraseña del admin;
   queda en `ts_admin_audit`.
 
@@ -791,6 +791,9 @@ nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados
 3. **Mapa = punto elegido en el checkout**, no la dirección del cliente: bloque "PUNTO DE ENTREGA ELEGIDO POR EL CLIENTE" con nombre, dirección del punto, mapa con marcador y "Cómo llegar". Sale de `ts_courier_stop()->pickup_point`.
 4. **Botón "Salir"** visible (rojo, arriba a la derecha) con confirmación; se quitó la flecha ← que confundía porque el login redirige de vuelta al portal.
 5. **Login del personal con identidad TechStore** (índigo #4f46e5, monograma TS blanco/índigo), sin rastro del tema rojo/negro anterior.
+
+**La vista "Mis entregas" del panel se retiró (2026-12-09)**
+`admin.html#entregas` ya no existe: la sección, su entrada de menú y sus listeners se eliminaron del panel, y el hash viejo cae en `#pedidos`. Si alguien con rol `transportista` o `repartidor` abre `admin.html`, se le redirige a `transporte/`. Las solicitudes posteriores del cliente se gestionan como entrega nueva desde administración.
 
 **Regla de fichas cerradas (2026-12-09)**
 Un pedido en estado `entregado`, `cancelado` o `devuelto` **no muestra ninguna opción editable** en el portal del transportista: nada de mapa, verificar código, escanear, cobrar, reagendar ni registrar entrega. La ficha queda como **constancia de la entrega** (sello "✓ Entrega cerrada", quién recibió, documento, fecha y hora, conforme/con observaciones, cobro, nota, firma y foto si existen, artículos y bultos) con un único botón "Volver a la lista". Si no hay prueba digital guardada, se avisa explícitamente en vez de dejar huecos.

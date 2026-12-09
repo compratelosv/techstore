@@ -1090,7 +1090,7 @@ async function openOrder(id) {
             </option>`).join('')}
           </select>
         </div>
-        <p class="small muted" style="margin:.3rem 0 0">Al asignarlo, el pedido aparece en su pantalla de “Mis entregas” con la dirección y la franja.</p>
+        <p class="small muted" style="margin:.3rem 0 0">Al asignarlo, el pedido aparece en su portal de entregas (/transporte) con el punto de entrega y la franja.</p>
       </div>
 
       ${order.fulfillment === 'envio' ? '<div class="panel" style="margin-bottom:.8rem" id="shipPanel"><h3>Envío</h3><p class="small muted">Cargando…</p></div>' : ''}
@@ -1164,7 +1164,7 @@ async function openOrder(id) {
         ? ((state.profile?.role === 'transportista'
              || ((order.channel || 'online') !== 'pos' && order.fulfillment === 'retiro'))
             ? `<button class="btn primary" data-acta>📝 Entregar con firma</button>`
-            : `<p class="small muted" style="margin:.4rem 0 0">La entrega se cierra con la firma del cliente desde <b>Mis entregas</b>.</p>`)
+            : `<p class="small muted" style="margin:.4rem 0 0">La entrega se cierra con la firma del cliente desde el <b>portal del transportista</b>.</p>`)
         : ''}
       ${(() => {
         const cancelables = ['pendiente_pago', 'pagado', 'en_preparacion', 'listo', 'en_ruta'];
