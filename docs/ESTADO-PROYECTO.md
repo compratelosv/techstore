@@ -1,7 +1,38 @@
 # Estado del proyecto — TechStore SV
 
 > Documento de traspaso. Si abrís una sesión nueva con el agente, **leé esto primero**.
-> Última actualización: 2026-12-07
+> Última actualización: 2026-12-09
+
+## Limpieza 2026-12-09 (lo viejo fuera)
+
+**Migrado antes de borrar:** nada. Las 8 tablas `shop_*` y las 24 tablas de módulos retirados
+estaban **vacías** (única excepción: `ts_content` con 2 filas de prueba, exportadas). El esquema
+nuevo es `ts_*` y no había datos productivos en lo viejo.
+
+**Borrado en base (con respaldo JSON en `docs/backup/`)**
+- `shop_*` (8): admins, categorias, clientes, cupones, direcciones, pedido_items, pedidos, productos → `shop-legado-2026-12-09.json`.
+- Módulos retirados (22): cases/events/messages, requisitions (5), campaigns, content(+ideas+metrics), social_stats, referrals, notifications, push_subs, shipments(+events), custody_lines, damaged_stock, dte_log, quote_requests → `tablas-retiradas-2026-12-09.json`.
+- Cotizaciones (2): `ts_quotes`, `ts_quote_items` → `cotizaciones-2026-12-09.json`.
+- Funciones muertas: `shop_*`, `ts_case_*`, `ts_req*`, `ts_push_*`, `ts_*referral*`, `ts_dte_demo_mark`, `ts_admin_wipe_quotes`.
+
+**Restaurado tras verificar dependencias** (se habían borrado y funciones vivas las usan):
+`ts_shipments`, `ts_shipment_events`, `ts_damaged_stock`, `ts_notifications` — recreadas vacías con
+RLS y políticas staff. Seguimiento del cliente (`ts_my_order_tracking`), portal transportista
+(`ts_courier_orders`) e incidencias (`ts_admin_incidents`) probados OK después.
+
+**Borrado en el repo (no destructivo: movido a `C:/mysoftware/_archivo/retirados-2026-12-09/`)**
+`cotizacion.html`, `requisicion.html`, `cita.html` y `js/quote-print.js`, `req-print.js`,
+`requisitions.js`, `support.js`, `marketing.js`, `cita.js`.
+
+**Panel:** menú sin Calendario, Cotizaciones, Requisiciones, Soporte ni grupo Crecimiento.
+`HASH_TO_VIEW` solo con vistas vivas; hash viejo (`#quotes`, `#agenda`, `#citas`, `#requisitions`,
+`#support`, `#content`) se normaliza a `#pedidos`. Verificado con sesión real: pedidos 12,
+inventario 26, clientes 8, ventas 8, incidencias, caja y configuración abren sin errores JS.
+
+**Residuo conocido:** el markup de las secciones retiradas sigue en `admin.html`
+(oculto e inalcanzable, ~600 líneas) y `renderQuotes()` en `admin.js`. No afecta al uso;
+se purga en una pasada aparte porque sus listeners (`#quotesTable`, `#quoteTabs`) hay que
+desmontarlos junto con el markup en el mismo commit.
 
 ## Qué es
 
@@ -19,7 +50,7 @@ punto de venta, entregas propias y facturación. Entorno **de prueba**: los dato
 | GitHub (sitio) | org `compratelosv`, repo **`compratelosv.github.io`** → sirve **`https://compratelosv.com/`** (el `compratelosv.github.io` sigue respondiendo) |
 | GitHub (código) | repo `techstore` → espejo publicado en `https://compratelosv.github.io/techstore/` |
 | Pagos | Wompi SV, **modo prueba** (comercio sin activar) |
-| Base | 69 tablas: `ts_*` (TechStore) y `shop_*` (tienda vieja, sin usar) |
+| Base | **71 tablas `ts_*`**. Las `shop_*` (tienda vieja) y 24 tablas de módulos retirados se borraron el 2026-12-09 |
 
 ### Sitio público (desde el 2026-12-01)
 
