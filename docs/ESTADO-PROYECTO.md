@@ -29,10 +29,13 @@ RLS y políticas staff. Seguimiento del cliente (`ts_my_order_tracking`), portal
 `#support`, `#content`) se normaliza a `#pedidos`. Verificado con sesión real: pedidos 12,
 inventario 26, clientes 8, ventas 8, incidencias, caja y configuración abren sin errores JS.
 
-**Residuo conocido:** el markup de las secciones retiradas sigue en `admin.html`
-(oculto e inalcanzable, ~600 líneas) y `renderQuotes()` en `admin.js`. No afecta al uso;
-se purga en una pasada aparte porque sus listeners (`#quotesTable`, `#quoteTabs`) hay que
-desmontarlos junto con el markup en el mismo commit.
+**Purga del markup inerte (2026-12-09):** se eliminaron del frontend las 8 secciones
+retiradas de `admin.html` (cotizaciones, agenda/citas, requisiciones, soporte, marketing,
+editorial, contenido y métricas — 277 líneas) y de `admin.js` el módulo de cotizaciones
+(`renderQuotes`/`openQuoteEditor`/`wipeQuotes`), el calendario/agenda, los bloques de
+mensajes/reembolsos y sus listeners. `realtime.js` dejó de suscribirse a `ts_messages`.
+HTML y JS en el mismo commit. Verificado: `node --check` en todos los módulos y carga del
+panel en navegador con 0 errores de consola (módulo ES completo, pantalla de login OK).
 
 ## Qué es
 
@@ -850,9 +853,8 @@ Comprobado después: `ts_admin_incidents` responde, `ts_my_order_tracking` y `ts
 
 ## Pendientes inmediatos (próxima sesión)
 
-1. **Purga del markup inerte** de `admin.html` (~600 líneas de secciones retiradas, ocultas) y de `renderQuotes()` en `admin.js`. Debe hacerse HTML y JS en el mismo commit, con prueba del panel después: quitar solo el HTML rompe el panel al cargar.
-2. Portales que faltan: **Ventas/Caja, Bodega y Gerencia**.
-3. Los 12 pedidos dicen "Entregados" con fechas vacías: son datos de prueba, no un fallo.
+1. Portales que faltan: **Ventas/Caja, Bodega y Gerencia**.
+2. Los 12 pedidos dicen "Entregados" con fechas vacías: son datos de prueba, no un fallo.
 
 **Regla de fichas cerradas (2026-12-09)**
 

@@ -472,32 +472,6 @@
       </div>
     </section>
 
-    <!-- COTIZACIONES -->
-    <section id="view-quotes" class="hidden">
-      <div class="row wrap" style="justify-content:space-between;margin-bottom:1rem">
-        <div class="tabs" id="quoteTabs">
-          <button class="tab-btn active" data-qstatus="all">Todas</button>
-          <button class="tab-btn" data-qstatus="borrador">Borradores</button>
-          <button class="tab-btn" data-qstatus="enviada">Enviadas</button>
-          <button class="tab-btn" data-qstatus="aceptada">Aceptadas</button>
-          <button class="tab-btn" data-qstatus="convertida">Convertidas</button>
-        </div>
-        <button class="btn primary sm" id="btnNewQuote">＋ Nueva cotización</button>
-      </div>
-
-      <div class="panel">
-        <div style="overflow-x:auto">
-          <table class="table" id="quotesTable">
-            <thead>
-              <tr><th>Folio</th><th>Cliente</th><th>Vence</th><th class="num">Total</th><th>Estado</th><th>Acciones</th></tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="small muted" id="quotesEmpty" hidden>Sin cotizaciones todavía.</p>
-      </div>
-    </section>
-
     <!-- CLIENTES -->
     <section id="view-fiscal" class="hidden">
       <div class="panel" style="margin-bottom:1rem">
@@ -575,32 +549,6 @@
 
         <button class="btn primary" id="fiscalSave" type="submit">Guardar datos fiscales</button>
       </form>
-    </section>
-
-    <section id="view-support" class="hidden">
-      <div class="kpis" id="supportKpis"></div>
-
-      <div class="panel">
-        <div class="row" style="justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem">
-          <div>
-            <h3 style="margin:0">Casos de soporte</h3>
-            <p class="small muted" style="margin:.2rem 0 0">Cada caso tiene folio, plazo y cierre con resolución obligatoria.</p>
-          </div>
-          <button class="btn primary sm" id="btnNewCase">＋ Nuevo caso</button>
-        </div>
-
-        <div class="chips-row" id="supportChips"></div>
-
-        <div style="overflow-x:auto">
-          <table class="table stack-mobile" id="supportTable">
-            <thead>
-              <tr><th>Folio</th><th>Asunto</th><th>Cliente</th><th>Prioridad</th><th>Estado</th><th>Plazo</th><th>Abierto</th></tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="small muted" id="supportEmpty" hidden>Sin casos en este filtro.</p>
-      </div>
     </section>
 
     <section id="view-customers" class="hidden">
@@ -729,16 +677,6 @@
                 <option value="true">Sí, incluido</option>
                 <option value="false">No, se suma</option>
               </select>
-            </div>
-          </div>
-          <div class="row" style="gap:.6rem">
-            <div class="field" style="flex:1">
-              <label for="qPrefix">Prefijo de cotización</label>
-              <input id="qPrefix" maxlength="5" placeholder="COT">
-            </div>
-            <div class="field" style="flex:1">
-              <label for="qDays">Validez (días)</label>
-              <input id="qDays" type="number" min="1" max="120">
             </div>
           </div>
           <div class="field">
@@ -872,87 +810,6 @@
       </div>
     </section>
 
-    <!-- AGENDA DE CITAS -->
-    <section id="view-agenda" class="hidden">
-      <div class="panel" style="margin-bottom:1rem">
-        <div class="row wrap" style="justify-content:space-between;gap:.6rem">
-          <div class="row" style="gap:.4rem;align-items:center">
-            <button class="btn sm" id="calPrev">‹</button>
-            <b id="calTitle" style="min-width:190px;text-align:center">—</b>
-            <button class="btn sm" id="calNext">›</button>
-            <button class="btn sm ghost" id="calToday">Hoy</button>
-          </div>
-          <div class="row wrap" style="gap:.4rem">
-            <div class="tabs" id="calMode">
-              <button class="tab-btn active" data-calmode="month">Mes</button>
-              <button class="tab-btn" data-calmode="week">Semana</button>
-            </div>
-            <button class="btn sm" id="calIcs">⬇ Exportar .ics</button>
-            <button class="btn sm primary" id="calCheck">📣 Revisar el día</button>
-          </div>
-        </div>
-        <p class="small muted" style="margin:.6rem 0 0">
-          Entregas los <b>miércoles y sábados</b> · mañana 9:00–12:00 y tarde 14:00–17:00 ·
-          ruta: <b>Metrocentro primero</b>, luego Plaza Merliot.
-        </p>
-      </div>
-
-      <div id="calGrid" class="cal-grid"></div>
-
-      <div class="panel" style="margin-top:1rem">
-        <div class="row" style="justify-content:space-between;margin-bottom:.6rem">
-          <h3 style="margin:0">Plan del día</h3>
-          <span class="small muted" id="calPlanDate"></span>
-        </div>
-        <div id="calPlan"></div>
-      </div>
-
-      <div class="panel" style="margin-top:1rem">
-        <div class="row wrap" style="justify-content:space-between;gap:.6rem;margin-bottom:.6rem">
-          <h3 style="margin:0">Detalle por hora</h3>
-          <div class="row" style="gap:.5rem;align-items:center">
-            <label for="agDate" class="small muted">Día</label>
-            <input type="date" id="agDate">
-            <button class="btn sm" id="agRefresh">Actualizar</button>
-          </div>
-        </div>
-        <div class="kpis" id="agKpis"></div>
-        <div id="agList"></div>
-        <p class="small muted" id="agEmpty" hidden>No hay citas para ese día.</p>
-      </div>
-
-      <div class="panel" style="margin-top:1rem">
-        <div class="row wrap" style="justify-content:space-between;gap:.6rem;margin-bottom:.6rem">
-          <h3 style="margin:0">Bandeja de mensajes <span class="badge" id="msgBadge" hidden>0</span></h3>
-          <div class="row wrap" style="gap:.5rem;align-items:center">
-            <div class="tabs" id="msgFiltro">
-              <button class="tab-btn active" data-msgfiltro="todos">Todos</button>
-              <button class="tab-btn" data-msgfiltro="pendientes">Sin responder</button>
-            </div>
-            <button class="btn sm" id="msgRefresh">Actualizar</button>
-          </div>
-        </div>
-        <p class="small muted" style="margin:-.2rem 0 .7rem">
-          Es lo que el cliente ve en su cuenta. Cada aviso muestra si lo leyó y qué respondió.
-        </p>
-        <div id="msgList"></div>
-        <p class="small muted" id="msgEmpty" hidden>No hay mensajes en este filtro.</p>
-      </div>
-
-      <div class="panel" style="margin-top:1rem">
-        <div class="row wrap" style="justify-content:space-between;gap:.6rem;margin-bottom:.6rem">
-          <h3 style="margin:0">Reembolsos pendientes <span class="badge" id="refBadge" hidden>0</span></h3>
-          <button class="btn sm" id="refRefresh">Actualizar</button>
-        </div>
-        <p class="small muted" style="margin:-.2rem 0 .7rem">
-          Sin pasarela conectada: el botón deja la devolución registrada como <b>simulada</b>
-          y el cliente recibe el aviso en su bandeja.
-        </p>
-        <div id="refList"></div>
-        <p class="small muted" id="refEmpty" hidden>No hay reembolsos pendientes.</p>
-      </div>
-    </section>
-
     <!-- INVENTARIO -->
     <section id="view-inventory" class="hidden">
       <div class="kpis" id="invKpis"></div>
@@ -976,140 +833,6 @@
         </div>
       </div>
     </section>
-    <!-- REQUISICIONES -->
-    <section id="view-requisitions" class="hidden">
-      <div id="rqKpis" class="kpis"></div>
-      <div class="panel">
-        <div class="row wrap" style="justify-content:space-between;margin-bottom:.6rem">
-          <div class="row" style="gap:.4rem;flex-wrap:wrap">
-            <input id="rqSearch" placeholder="Buscar folio, título, proveedor…" style="max-width:240px">
-            <select id="rqStatus" style="width:auto">
-              <option value="all">Todos los estados</option>
-              <option value="borrador">Borradores</option>
-              <option value="solicitada">Por aprobar</option>
-              <option value="aprobada">Aprobadas</option>
-              <option value="orden_emitida">Orden emitida</option>
-              <option value="recibida">Recibidas</option>
-              <option value="facturada">Facturadas</option>
-              <option value="pagada">Pagadas</option>
-              <option value="cerrada">Cerradas</option>
-              <option value="anulada">Anuladas</option>
-            </select>
-            <select id="rqDept" style="width:auto"><option value="all">Todos los departamentos</option></select>
-            <span class="small muted" id="rqCount"></span>
-          </div>
-          <button class="btn primary" id="btnNewReq">+ Nueva requisición</button>
-        </div>
-
-        <div style="overflow-x:auto">
-          <table class="table stack-mobile" id="rqTable">
-            <thead>
-              <tr>
-                <th>Folio</th><th>Título</th><th>Departamento</th><th>Proveedor</th>
-                <th class="num">Total</th><th>Estado</th><th></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="empty small muted" id="rqEmpty" hidden>Sin requisiciones todavía. Crea la primera.</p>
-      </div>
-    </section>
-
-    
-
-    <!-- MARKETING -->
-    <section id="view-marketing" class="hidden">
-      <div id="mktKpis" class="kpis"></div>
-
-      <div class="grid-2" style="margin-top:1rem">
-        <div class="panel">
-          <div class="row" style="justify-content:space-between;align-items:center">
-            <h3 style="margin:0">Redes del negocio</h3>
-            <button class="btn sm ghost" id="btnNetsSettings">Configurar enlaces</button>
-          </div>
-          <p class="small muted" style="margin:.4rem 0 .8rem">Estado, audiencia y conexión de cada red.</p>
-          <div id="mktNets"></div>
-        </div>
-
-        <div class="panel">
-          <h3 style="margin-top:0">Esta semana</h3>
-          <div id="mktAlert" class="cal-verdict no_ir" style="display:none"></div>
-          <div id="mktWeek"></div>
-          <button class="btn primary block" id="btnQuickCreate" style="margin-top:.8rem">+ Crear pieza</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- CALENDARIO EDITORIAL -->
-    <section id="view-editorial" class="hidden">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:.8rem">
-        <div class="row" style="gap:.4rem;align-items:center">
-          <button class="btn sm" id="edPrev">‹</button>
-          <b id="edTitle" style="min-width:150px;text-align:center"></b>
-          <button class="btn sm" id="edNext">›</button>
-          <button class="btn sm ghost" id="edToday">Hoy</button>
-        </div>
-        <div class="row" style="gap:.4rem">
-          <select id="edNetFilter" style="width:auto">
-            <option value="all">Todas las redes</option>
-            <option value="instagram">Instagram</option>
-            <option value="whatsapp">WhatsApp</option>
-            <option value="facebook">Facebook</option>
-            <option value="tiktok">TikTok</option>
-          </select>
-          <button class="btn primary" id="edNew">+ Pieza</button>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="cal-grid" id="edDow"></div>
-        <div class="cal-grid" id="edGrid" style="margin-top:4px"></div>
-        <p class="small muted" style="margin:.8rem 0 0">Parrilla sugerida: lunes producto · miércoles beneficio · viernes promo · sábado entrega real.</p>
-      </div>
-      <div class="panel" style="margin-top:1rem">
-        <h3>Piezas del mes</h3>
-        <div id="edList"></div>
-      </div>
-    </section>
-
-    <!-- CONTENIDO -->
-    <section id="view-content" class="hidden">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:.8rem">
-        <div class="row" style="gap:.4rem">
-          <input id="ctSearch" placeholder="Buscar pieza…" style="width:220px">
-          <select id="ctStatus" style="width:auto">
-            <option value="all">Todos los estados</option>
-            <option value="idea">Ideas</option>
-            <option value="borrador">Borradores</option>
-            <option value="aprobado">Aprobadas</option>
-            <option value="programado">Programadas</option>
-            <option value="publicado">Publicadas</option>
-          </select>
-        </div>
-        <button class="btn primary" id="btnNewContent">+ Nueva pieza</button>
-      </div>
-      <div id="ctGrid" class="ct-grid"></div>
-      <p class="empty" id="ctEmpty" hidden>Sin piezas todavía. Crea la primera.</p>
-    </section>
-
-    <!-- MÉTRICAS -->
-    <section id="view-metrics" class="hidden">
-      <div id="mtKpis" class="kpis"></div>
-      <div class="grid-2" style="margin-top:1rem">
-        <div class="panel">
-          <h3 style="margin-top:0">Rendimiento por tipo</h3>
-          <div id="mtByKind"></div>
-        </div>
-        <div class="panel">
-          <h3 style="margin-top:0">Rendimiento por red</h3>
-          <div id="mtByNet"></div>
-        </div>
-      </div>
-      <div class="panel" style="margin-top:1rem">
-        <h3 style="margin-top:0">Registro de publicaciones</h3>
-        <div id="mtTable"></div>
-      </div>
-    </section>
   </main>
 </div>
 
@@ -1131,7 +854,7 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=3d645918"></script>
+<script type="module" src="js/admin.js?v=89a87cf4"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>

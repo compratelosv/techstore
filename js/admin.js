@@ -5,7 +5,7 @@ import { initPos, scanOnce, scanStream, stopScan, scanFeedback } from './pos.js?
 import { Scanner } from './scanner.js?v=90ef2e67';
 import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=8aed185a';
 import { initFiscal, loadFiscal } from './fiscal.js?v=d9153e51';
-import { rtIniciar, rtDetener } from './realtime.js?v=1';
+import { rtIniciar, rtDetener } from './realtime.js?v=d54ad9b1';
 
 /* ---------------- estado ---------------- */
 const state = {
@@ -35,11 +35,6 @@ const state = {
   delFilter: 'today',
   cash: null,
   promos: [],
-  agenda: [],
-  calDate: null,
-  calMode: 'month',
-  calEvents: [],
-  calSlots: [],
 };
 
 const $ = (s) => document.querySelector(s);
@@ -135,7 +130,7 @@ async function boot() {
 
   // El contador consulta: no crea pedidos, no cobra y no toca inventario.
   if (isAccountant) {
-    const allowed = ['metrics', 'orders', 'sales', 'cash', 'fiscal'];
+    const allowed = ['orders', 'sales', 'cash', 'fiscal'];
     $$('#sideNav button').forEach((b) => b.classList.toggle('hidden', !allowed.includes(b.dataset.view)));
     $$('.nav-group').forEach((g) => {
       g.hidden = g.querySelectorAll('button:not(.hidden)').length === 0;
@@ -277,7 +272,6 @@ const TITLES = {
   reagendas: ['Reagendas', 'Reemplazos y reprogramaciones: motivo, código y cierre'],
   pos: ['Punto de venta', 'Venta presencial: descuenta inventario al cobrar'],
   cash: ['Caja', 'Turno abierto, arqueo y diferencia'],
-  agenda: ['Calendario de entregas', 'Tus días de reparto, confirmaciones y plan de ruta'],
   promos: ['Promociones', 'Cupones, descuentos por temporada y cupón de bienvenida'],
   sales: ['Ventas', 'Ingresos, ticket promedio, margen y productos más vendidos'],
   customers: ['Clientes', 'Quién compra, cuánto gasta y qué notas dejó el equipo'],
@@ -285,17 +279,11 @@ const TITLES = {
   users: ['Usuarios', 'Quién entra al panel y con qué rol'],
   settings: ['Configuración', 'Negocio, apariencia, cobros y redes sociales'],
   inventory: ['Inventario', 'Stock, precios y movimientos'],
-  requisitions: ['Requisiciones', 'Compras y servicios: solicitud, aprobación del CEO, recepción y pago'],
   incidents: ['Incidencias', 'Daños en ruta: reporte, aprobación, elección del cliente y cierre'],
-  support: ['Soporte', 'Casos de atención al cliente con folio, plazo y cierre con resolución'],
   fiscal: ['Facturación', 'Datos fiscales del negocio y emisión electrónica ante Hacienda'],
-  marketing: ['Marketing', 'Redes del negocio, audiencia y estado de conexión'],
-  editorial: ['Calendario editorial', 'Qué se publica cada día y en qué estado está'],
-  content: ['Contenido', 'Piezas, borradores y publicaciones'],
-  metrics: ['Métricas', 'Alcance e interacción de lo que ya publicaste'],
 };
 
-// enlaces directos: admin.html#pedidos, #preparacion, #pos, #cotizaciones, #ventas, #usuarios, #configuracion, #inventario
+// enlaces directos: admin.html#pedidos, #preparacion, #pos, #ventas, #usuarios, #configuracion, #inventario
 const HASH_TO_VIEW = {
   pedidos: 'orders', orders: 'orders',
   pos: 'pos',
@@ -360,7 +348,7 @@ function setView(view, { syncHash = true } = {}) {
   }
   if (!$(`#view-${view}`) || !VIEW_TO_HASH[view]) view = 'orders';   // vista retirada → Pedidos
   state.view = view;
-  // el hash siempre refleja la vista real (nada de #quotes ni #agenda fantasma)
+  // el hash siempre refleja la vista real
   const hKey = (location.hash || '').replace('#', '').split('/')[0];
   if (hKey && HASH_TO_VIEW[hKey] === view) { /* el hash ya es válido: conserva sub-pestaña */ }
   else history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
@@ -2376,8 +2364,6 @@ async function renderSettings() {
 
   $('#taxRate').value = sales.tax_rate ?? 0;
   $('#taxIncluded').value = String(sales.tax_included ?? true);
-  $('#qPrefix').value = sales.quote_prefix || 'COT';
-  $('#qDays').value = sales.quote_valid_days ?? 15;
   $('#lowStock').value = sales.low_stock_default ?? 3;
 
   const { data: banks } = await sb.from('ts_bank_accounts').select('*').order('created_at');
@@ -2539,8 +2525,6 @@ $('#formSales').addEventListener('submit', async (e) => {
   const value = {
     tax_rate: Number($('#taxRate').value || 0),
     tax_included: $('#taxIncluded').value === 'true',
-    quote_prefix: ($('#qPrefix').value || 'COT').toUpperCase(),
-    quote_valid_days: Number($('#qDays').value || 15),
     low_stock_default: Number($('#lowStock').value || 3),
   };
   const { error } = await sb.rpc('ts_save_setting', { p_key: 'sales', p_value: value });
@@ -2614,246 +2598,6 @@ $('#bankList').addEventListener('click', async (e) => {
     renderSettings();
   }
 });
-
-/* ---------------- cotizaciones ---------------- */
-const QSTATUS_LABEL = {
-  borrador: 'Borrador', enviada: 'Enviada', aceptada: 'Aceptada',
-  rechazada: 'Rechazada', vencida: 'Vencida', convertida: 'Convertida',
-};
-
-let quoteCart = [];
-
-async function renderQuotes() {
-  const tbody = $('#quotesTable').querySelector('tbody');
-  tbody.innerHTML = '<tr><td colspan="6" class="small muted">Cargando…</td></tr>';
-
-  const { data, error } = await sb
-    .from('ts_quotes')
-    .select('*, ts_quote_items(qty)')
-    .order('created_at', { ascending: false })
-    .limit(100);
-  if (error) {
-    tbody.innerHTML = '';
-    return toast(errMessage(error), 'err');
-  }
-  state.quotes = data || [];
-
-  const filter = state.quoteFilter || 'all';
-  const rows = state.quotes.filter((q) => filter === 'all' || q.status === filter);
-
-  tbody.innerHTML = rows
-    .map((q) => {
-      const items = (q.ts_quote_items || []).reduce((n, i) => n + i.qty, 0);
-      return `<tr>
-        <td class="mono">${esc(q.code)}</td>
-        <td>${esc(q.customer_name)}<div class="small muted">${esc(q.customer_phone || '')}</div></td>
-        <td class="small">${q.valid_until || '—'}</td>
-        <td class="num">${money(q.total)}</td>
-        <td><span class="badge ${q.status === 'convertida' ? 'entregado' : q.status === 'aceptada' ? 'pagado' : 'pendiente_pago'}">${QSTATUS_LABEL[q.status] || q.status}</span></td>
-        <td class="row" style="gap:.3rem">
-          <button class="btn sm" data-q-print="${q.id}">Imprimir</button>
-          ${q.status === 'convertida'
-            ? ''
-            : `<button class="btn sm primary" data-q-convert="${q.id}">A pedido</button>
-               <button class="btn sm ghost" data-q-edit="${q.id}">Editar</button>`}
-        </td>
-      </tr>`;
-    })
-    .join('');
-  $('#quotesEmpty').hidden = rows.length > 0;
-}
-
-$('#quoteTabs').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-qstatus]');
-  if (!b) return;
-  state.quoteFilter = b.dataset.qstatus;
-  $$('#quoteTabs .tab-btn').forEach((x) => x.classList.toggle('active', x === b));
-  renderQuotes();
-});
-
-$('#quotesTable').addEventListener('click', async (e) => {
-  const print = e.target.closest('[data-q-print]');
-  const conv = e.target.closest('[data-q-convert]');
-  const edit = e.target.closest('[data-q-edit]');
-
-  if (print) window.open(`cotizacion.html?id=${print.dataset.qPrint}`, '_blank');
-  if (edit) return openQuoteEditor(edit.dataset.qEdit);
-  if (conv) {
-    const q = state.quotes.find((x) => x.id === conv.dataset.qConvert);
-    if (!confirm(`Convertir ${q?.code} en pedido? Se creará un pedido pendiente de pago.`)) return;
-    const { data: order, error } = await sb.rpc('ts_quote_convert', { p_quote_id: conv.dataset.qConvert });
-    if (error) return toast(errMessage(error), 'err');
-    toast(`Pedido ${order.code} creado desde ${q?.code}`);
-    await loadOrders();
-    renderQuotes();
-    renderOrders();
-  }
-});
-
-async function openQuoteEditor(quoteId = null) {
-  const saleSettings = (state.settings || (await loadSettings())).sales || {};
-  quoteCart = [];
-
-  let quote = null;
-  if (quoteId) {
-    const [{ data: q }, { data: items }] = await Promise.all([
-      sb.from('ts_quotes').select('*').eq('id', quoteId).maybeSingle(),
-      sb.from('ts_quote_items').select('*').eq('quote_id', quoteId),
-    ]);
-    quote = q;
-    quoteCart = (items || []).map((i) => ({
-      id: i.product_id, sku: i.sku, name: i.name, price: Number(i.unit_price), qty: i.qty,
-    }));
-  }
-
-  const products = state.products;
-  openDrawer({
-    title: quote ? quote.code : 'Nueva cotización',
-    subtitle: quote ? 'Editar cotización' : 'Propuesta de precio para el cliente',
-    body: `
-      <div class="panel" style="margin-bottom:.8rem">
-        <div class="field"><label for="qName">Cliente *</label><input id="qName" value="${esc(quote?.customer_name || '')}"></div>
-        <div class="row" style="gap:.6rem">
-          <div class="field" style="flex:1"><label for="qPhone">Teléfono</label><input id="qPhone" value="${esc(quote?.customer_phone || '')}"></div>
-          <div class="field" style="flex:1"><label for="qEmail">Correo</label><input id="qEmail" value="${esc(quote?.customer_email || '')}"></div>
-        </div>
-        <div class="field"><label for="qAddr">Dirección</label><input id="qAddr" value="${esc(quote?.customer_address || '')}"></div>
-        <div class="row" style="gap:.6rem">
-          <div class="field" style="flex:1"><label for="qDiscount">Descuento %</label>
-            <input id="qDiscount" type="number" min="0" max="100" step="0.5" value="${quote?.discount ?? 0}">
-          </div>
-          <div class="field" style="flex:1"><label for="qDaysNew">Validez (días)</label>
-            <input id="qDaysNew" type="number" min="1" max="120" value="${saleSettings.quote_valid_days || 15}">
-          </div>
-        </div>
-        <div class="field"><label for="qNotes">Notas / condiciones</label>
-          <textarea id="qNotes" rows="2">${esc(quote?.notes || '')}</textarea>
-        </div>
-      </div>
-
-      <div class="panel" style="margin-bottom:.8rem">
-        <h3>Productos</h3>
-        <div class="field"><input id="qSearch" placeholder="Buscar producto o escanear…"></div>
-        <div class="pos-products" id="qProducts" style="max-height:220px"></div>
-      </div>
-
-      <div class="panel">
-        <h3>Líneas</h3>
-        <div id="qLines"></div>
-        <p class="small muted" id="qLinesEmpty">Aún no hay productos.</p>
-        <div class="pos-total"><span>Total</span><span id="qTotal">$0.00</span></div>
-        <div class="small muted" id="qTaxLine"></div>
-      </div>`,
-    foot: `<button class="btn primary" id="qSave">Guardar cotización</button>
-           <button class="btn ghost" id="qCancel">Cancelar</button>`,
-  });
-
-  const drawProducts = () => {
-    const term = ($('#qSearch').value || '').toLowerCase();
-    $('#qProducts').innerHTML = products
-      .filter((p) => !term || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term))
-      .slice(0, 40)
-      .map((p) => `<button class="pos-tile" data-q-add="${p.id}">
-        <div class="n">${esc(p.name)}</div><div class="p">${money(p.price)}</div>
-        <div class="s">${esc(p.sku)}</div></button>`)
-      .join('');
-  };
-
-  const drawLines = () => {
-    $('#qLines').innerHTML = quoteCart
-      .map((i, idx) => `<div class="ticket-line">
-        <div><div class="tl-name">${esc(i.name)}</div><div class="tl-sub">${esc(i.sku)} · ${money(i.price)}</div></div>
-        <div class="tl-right">
-          <div class="qty-box">
-            <button data-q-dec="${idx}">−</button><span>${i.qty}</span><button data-q-inc="${idx}">+</button>
-          </div>
-          <div class="amount">${money(i.price * i.qty)}</div>
-          <button class="btn ghost sm" data-q-del="${idx}">✕</button>
-        </div>
-      </div>`)
-      .join('');
-    $('#qLinesEmpty').hidden = quoteCart.length > 0;
-
-    const subtotal = quoteCart.reduce((n, i) => n + i.price * i.qty, 0);
-    const disc = Number($('#qDiscount').value || 0);
-    const base = subtotal * (1 - disc / 100);
-    const rate = Number(saleSettings.tax_rate || 0);
-    const included = saleSettings.tax_included !== false;
-    const tax = rate > 0 ? (included ? base - base / (1 + rate / 100) : base * rate / 100) : 0;
-    const total = rate > 0 && !included ? base + tax : base;
-    $('#qTotal').textContent = money(total);
-    $('#qTaxLine').textContent = rate > 0
-      ? `Subtotal ${money(subtotal)} · descuento ${disc}% · impuesto ${rate}% ${included ? '(incluido)' : '(sumado)'}: ${money(tax)}`
-      : `Subtotal ${money(subtotal)} · descuento ${disc}%`;
-  };
-
-  $('#qSearch').addEventListener('input', drawProducts);
-  $('#qDiscount').addEventListener('input', drawLines);
-
-  $('#qProducts').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-q-add]');
-    if (!b) return;
-    const p = products.find((x) => x.id === b.dataset.qAdd);
-    const found = quoteCart.find((i) => i.id === p.id);
-    if (found) found.qty += 1;
-    else quoteCart.push({ id: p.id, sku: p.sku, name: p.name, price: Number(p.price), qty: 1 });
-    drawLines();
-  });
-
-  $('#qLines').addEventListener('click', (e) => {
-    const inc = e.target.closest('[data-q-inc]');
-    const dec = e.target.closest('[data-q-dec]');
-    const del = e.target.closest('[data-q-del]');
-    if (inc) quoteCart[Number(inc.dataset.qInc)].qty += 1;
-    else if (dec) {
-      const i = Number(dec.dataset.qDec);
-      quoteCart[i].qty -= 1;
-      if (quoteCart[i].qty <= 0) quoteCart.splice(i, 1);
-    } else if (del) quoteCart.splice(Number(del.dataset.qDel), 1);
-    else return;
-    drawLines();
-  });
-
-  $('#qCancel').onclick = closeDrawer;
-
-  $('#qSave').onclick = async (e) => {
-    const btn = e.currentTarget;
-    if (!quoteCart.length) return toast('Agrega al menos un producto', 'err');
-    if (!$('#qName').value.trim()) return toast('Falta el nombre del cliente', 'err');
-    btn.disabled = true;
-    btn.textContent = 'Guardando…';
-
-    const { data, error } = await sb.rpc('ts_quote_save', {
-      p_quote_id: quote ? quote.id : null,
-      p_customer: {
-        name: $('#qName').value.trim(),
-        phone: $('#qPhone').value.trim(),
-        email: $('#qEmail').value.trim(),
-        address: $('#qAddr').value.trim(),
-      },
-      p_items: quoteCart.map((i) => ({ product_id: i.id, qty: i.qty })),
-      p_valid_days: Number($('#qDaysNew').value || 15),
-      p_notes: $('#qNotes').value.trim() || null,
-      p_discount: Number($('#qDiscount').value || 0),
-      p_status: quote ? quote.status : 'borrador',
-    });
-
-    if (error) {
-      toast(errMessage(error), 'err');
-      btn.disabled = false;
-      btn.textContent = 'Guardar cotización';
-      return;
-    }
-    toast(`Cotización ${data.code} guardada`);
-    closeDrawer();
-    await renderQuotes();
-  };
-
-  drawProducts();
-  drawLines();
-}
-
-$('#btnNewQuote').addEventListener('click', () => openQuoteEditor(null));
 
 /* ---------------- clientes ---------------- */
 let customerPicks = [];
@@ -3506,8 +3250,8 @@ function injectWipeBtn() {
 }
 
 // aparece al entrar a la vista de pedidos
-document.addEventListener('click', () => setTimeout(() => { injectWipeBtn(); injectWipeQuotesBtn(); renderPayInfo(); }, 400), true);
-window.addEventListener('hashchange', () => setTimeout(() => { injectWipeBtn(); injectWipeQuotesBtn(); renderPayInfo(); }, 400));
+document.addEventListener('click', () => setTimeout(() => { injectWipeBtn(); renderPayInfo(); }, 400), true);
+window.addEventListener('hashchange', () => setTimeout(() => { injectWipeBtn(); renderPayInfo(); }, 400));
 setTimeout(injectWipeBtn, 2500);
 setTimeout(injectWipeBtn, 6000);
 
@@ -3557,38 +3301,6 @@ async function renderPayInfo() {
     if (error) return toast(errMessage(error), 'err');
     toast('Datos de transferencia guardados');
   };
-}
-
-/* ---- borrar cotizaciones de prueba (solo admin) ---- */
-async function wipeQuotes() {
-  if (!confirm('Vas a borrar TODAS las cotizaciones y sus ítems.\n\nEsta operación NO se puede deshacer y queda en la auditoría.')) return;
-  const palabra = prompt('Escribe BORRAR COTIZACIONES para confirmar:');
-  if (palabra === null) return;
-  if (palabra.trim().toUpperCase() !== 'BORRAR COTIZACIONES') return toast('La confirmación no coincide: no se borró nada', 'err');
-  const motivo = prompt('Motivo (queda en la auditoría):', 'Limpieza de pruebas');
-  if (motivo === null) return;
-
-  const { data, error } = await sb.rpc('ts_admin_wipe_quotes', {
-    p_confirmacion: palabra.trim().toUpperCase(), p_reason: (motivo || 'Limpieza de pruebas'),
-  });
-  if (error) return toast(errMessage(error), 'err');
-  toast(`Borradas ${data.cotizaciones} cotizaciones · ${data.items} ítems`);
-  if (typeof renderQuotes === 'function') renderQuotes();
-}
-
-function injectWipeQuotesBtn() {
-  const btnNew = Array.from(document.querySelectorAll('button')).find((b) => /Nueva cotizaci/i.test(b.textContent));
-  if (!btnNew) return;
-  const cont = btnNew.parentElement;
-  if (!cont || cont.querySelector('#btnWipeQuotes')) return;
-  const b = document.createElement('button');
-  b.id = 'btnWipeQuotes';
-  b.type = 'button';
-  b.className = 'btn sm danger';
-  b.style.marginRight = '.4rem';
-  b.textContent = '🗑 Borrar cotizaciones de prueba';
-  b.onclick = wipeQuotes;
-  cont.insertBefore(b, btnNew);
 }
 
 async function renderPromos() {
@@ -3846,446 +3558,6 @@ function openPromoForm() {
     renderPromos();
   };
 }
-
-/* ---------------- calendario de entregas ---------------- */
-const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-
-const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-
-function calendarRange() {
-  const base = state.calDate;
-  if (state.calMode === 'week') {
-    const offset = (base.getDay() + 6) % 7;
-    const from = addDays(base, -offset);
-    return { from, to: addDays(from, 6) };
-  }
-  const first = new Date(base.getFullYear(), base.getMonth(), 1, 12);
-  const offset = (first.getDay() + 6) % 7;
-  const from = addDays(first, -offset);
-  return { from, to: addDays(from, 41) };
-}
-
-async function renderCalendar() {
-  if (!state.calDate) state.calDate = new Date();
-  const { from, to } = calendarRange();
-  const f = isoDate(from);
-  const t = isoDate(to);
-
-  const [{ data: events, error }, { data: slots }] = await Promise.all([
-    sb.rpc('ts_calendar', { p_from: f, p_to: t }),
-    sb.rpc('ts_calendar_slots', { p_from: f, p_to: t }),
-  ]);
-  if (error) return toast(errMessage(error), 'err');
-
-  state.calEvents = events || [];
-  state.calSlots = slots || [];
-
-  const title = state.calMode === 'week'
-    ? `${from.getDate()} – ${to.getDate()} de ${MONTHS[to.getMonth()]} ${to.getFullYear()}`
-    : `${MONTHS[state.calDate.getMonth()]} ${state.calDate.getFullYear()}`;
-  $('#calTitle').textContent = title;
-
-  const todayISO = isoDate(new Date());
-  const byDay = {};
-  state.calEvents.forEach((e) => { (byDay[e.date] = byDay[e.date] || []).push(e); });
-  const freeByDay = {};
-  state.calSlots.forEach((s) => {
-    if (s.free > 0) (freeByDay[s.date] = freeByDay[s.date] || []).push(s);
-  });
-
-  const cells = [];
-  cells.push(...DOW.map((d) => `<div class="cal-dow">${d}</div>`));
-
-  const total = state.calMode === 'week' ? 7 : 42;
-  for (let i = 0; i < total; i++) {
-    const d = addDays(from, i);
-    const iso = isoDate(d);
-    const dow = d.getDay();
-    const isDelivery = dow === 3 || dow === 6;
-    const outMonth = state.calMode === 'month' && d.getMonth() !== state.calDate.getMonth();
-    const evs = byDay[iso] || [];
-    const free = freeByDay[iso] || [];
-
-    const chips = evs.map((e) => {
-      const cls = e.status === 'no_show' ? 'bad' : e.confirmed ? 'ok' : 'warn';
-      return `<div class="cal-chip ${cls}" data-ev="${e.order_id}" title="${esc(e.code)} · ${esc(e.customer)} · ${esc(e.point)}">
-        ${e.start} ${esc(e.point.split(' ')[0])} · ${esc(e.customer || '')}</div>`;
-    }).join('');
-
-    const freeChips = state.calMode === 'week'
-      ? free.slice(0, 4).map((s) => `<div class="cal-chip free">libre ${s.start} · ${esc(s.point.split(' ')[0])}</div>`).join('')
-      : '';
-
-    cells.push(`<div class="cal-cell ${outMonth ? 'off' : ''} ${iso === todayISO ? 'today' : ''} ${isDelivery ? 'delivery-day' : ''}" data-day="${iso}">
-      <div class="cal-num">${d.getDate()}</div>
-      ${chips}${freeChips}
-    </div>`);
-  }
-
-  $('#calGrid').className = `cal-grid ${state.calMode === 'week' ? 'cal-week' : ''}`;
-  $('#calGrid').innerHTML = cells.join('');
-
-  const sel = isoDate(state.calDate);
-  $('#calPlanDate').textContent = `${parseISO(sel).toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long' })}`;
-  await renderPlan(sel);
-}
-
-async function renderPlan(dayISO) {
-  const { data, error } = await sb.rpc('ts_delivery_plan', { p_date: dayISO });
-  if (error) return toast(errMessage(error), 'err');
-
-  const journeys = data || [];
-  if (!journeys.length) {
-    $('#calPlan').innerHTML = '<p class="small muted">Sin entregas programadas ese día.</p>';
-    return;
-  }
-
-  $('#calPlan').innerHTML = journeys.map((j) => {
-    const ir = j.decision === 'ir';
-    const bloque = j.bloque === 'manana' ? 'Mañana' : 'Tarde';
-    const route = (j.route || []).map((r) => r.name.split(' ')[0]).join(' → ');
-    const stops = (j.stops || []).map((s) => `<div class="cal-stop">
-        <b>${esc(s.start)}</b>
-        <span class="${s.confirmed ? '' : 'muted'}">${s.confirmed ? '✓' : '·'} ${esc(s.code)} · ${esc(s.customer || '')}</span>
-        <span class="muted" style="margin-left:auto">${esc(s.point || '')}</span>
-      </div>`).join('');
-
-    return `<div class="cal-verdict ${ir ? 'ir' : 'no_ir'}">
-      <b>${bloque}</b>${route ? ` · Ruta: ${esc(route)}` : ''} — ${ir
-        ? `Sí hay entrega: ${j.confirmed} de ${j.total} confirmaron${route.includes('→') ? `, te desplazás a ${(j.route || []).length} puntos` : ''}.`
-        : `No vayas: nadie confirmó (${j.total} cita${j.total === 1 ? '' : 's'}).`}
-    </div>
-    <div style="margin-bottom:.7rem">${stops}</div>`;
-  }).join('');
-}
-
-/* enlaces a Google Calendar y .ics */
-function googleUrl(ev) {
-  const d = ev.date.replace(/-/g, '');
-  const start = `${d}T${ev.start.replace(':', '')}00`;
-  const end = `${d}T${ev.end.replace(':', '')}00`;
-  const p = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: `Entrega ${ev.code} · ${ev.customer || ''}`,
-    dates: `${start}/${end}`,
-    ctz: 'America/El_Salvador',
-    location: ev.point || '',
-    details: `${ev.total ? 'Monto: $' + ev.total + '\n' : ''}Estado: ${STATUS_LABEL[ev.status] || ev.status}\nConfirmó: ${ev.confirmed ? 'sí' : 'no'}\nWhatsApp: ${ev.phone || '—'}\nPanel: ${location.origin + location.pathname.replace(/[^/]*$/, '')}admin.html#citas`,
-  });
-  return `https://calendar.google.com/calendar/render?${p.toString()}`;
-}
-
-function downloadIcs() {
-  const evs = state.calEvents || [];
-  if (!evs.length) return toast('No hay entregas en este rango', 'err');
-  const pad = (n) => String(n).padStart(2, '0');
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const body = evs.map((e) => {
-    const d = e.date.replace(/-/g, '');
-    return [
-      'BEGIN:VEVENT',
-      `UID:${e.order_id}@techstore`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART;TZID=America/El_Salvador:${d}T${e.start.replace(':', '')}00`,
-      `DTEND;TZID=America/El_Salvador:${d}T${e.end.replace(':', '')}00`,
-      `SUMMARY:Entrega ${e.code} - ${(e.customer || '').replace(/[,;]/g, ' ')}`,
-      `LOCATION:${(e.point || '').replace(/[,;]/g, ' ')}`,
-      `DESCRIPTION:${STATUS_LABEL[e.status] || e.status} | Confirmado: ${e.confirmed ? 'si' : 'no'} | ${e.total || ''}`,
-      'END:VEVENT',
-    ].join('\r\n');
-  }).join('\r\n');
-
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TechStore SV//Entregas//ES', 'CALSCALE:GREGORIAN', body, 'END:VCALENDAR'].join('\r\n');
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'entregas-techstore.ics';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast(`${evs.length} entrega(s) exportadas`);
-}
-
-$('#calPrev').addEventListener('click', () => {
-  state.calDate = state.calMode === 'week' ? addDays(state.calDate, -7)
-    : new Date(state.calDate.getFullYear(), state.calDate.getMonth() - 1, 1, 12);
-  renderCalendar();
-});
-$('#calNext').addEventListener('click', () => {
-  state.calDate = state.calMode === 'week' ? addDays(state.calDate, 7)
-    : new Date(state.calDate.getFullYear(), state.calDate.getMonth() + 1, 1, 12);
-  renderCalendar();
-});
-$('#calToday').addEventListener('click', () => { state.calDate = new Date(); renderCalendar(); });
-
-$('#calMode').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-calmode]');
-  if (!b) return;
-  state.calMode = b.dataset.calmode;
-  $$('#calMode .tab-btn').forEach((x) => x.classList.toggle('active', x === b));
-  renderCalendar();
-});
-
-$('#calIcs').addEventListener('click', downloadIcs);
-
-$('#calCheck').addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  btn.disabled = true;
-  const day = isoDate(state.calDate);
-  const { data, error } = await sb.rpc('ts_day_check', { p_date: day });
-  btn.disabled = false;
-  if (error) return toast(errMessage(error), 'err');
-  toast(`Revisión del ${day}: ${data.avisos} aviso(s) a clientes sin confirmar`);
-  renderCalendar();
-});
-
-$('#calGrid').addEventListener('click', (e) => {
-  const chip = e.target.closest('[data-ev]');
-  if (chip) {
-    const ev = (state.calEvents || []).find((x) => x.order_id === chip.dataset.ev);
-    if (ev) {
-      openDrawer({
-        title: `${ev.code} · ${ev.customer || ''}`,
-        subtitle: `${ev.date} · ${ev.start}–${ev.end} · ${ev.point}`,
-        body: `<div class="panel">
-          <p class="small" style="line-height:1.9;margin:0">
-            Estado: <b>${STATUS_LABEL[ev.status] || ev.status}</b><br>
-            Confirmó: <b>${ev.confirmed ? 'sí' : 'no'}</b><br>
-            WhatsApp: <b>${esc(ev.phone || '—')}</b><br>
-            Monto: <b>${money(ev.total)}</b>${ev.no_show_count ? `<br>Inasistencias: <b>${ev.no_show_count}</b>` : ''}
-          </p>
-        </div>`,
-        foot: `<a class="btn primary" target="_blank" rel="noopener" href="${googleUrl(ev)}">Añadir a Google Calendar</a>
-               <a class="btn" href="cita.html?t=${ev.token}" target="_blank" rel="noopener">Ver cita del cliente</a>
-               <button class="btn ghost" id="evClose">Cerrar</button>`,
-      });
-      $('#evClose').onclick = closeDrawer;
-    }
-    return;
-  }
-  const cell = e.target.closest('[data-day]');
-  if (cell) {
-    state.calDate = parseISO(cell.dataset.day);
-    $('#agDate').value = cell.dataset.day;
-    renderCalendar();
-    renderAgenda();
-  }
-});
-
-/* ---------------- agenda de citas ---------------- */
-async function renderAgenda() {
-  const dayEl = $('#agDate');
-  if (!dayEl.value) {
-    dayEl.value = new Date().toISOString().slice(0, 10);
-  }
-  const { data, error } = await sb.rpc('ts_pickup_agenda', { p_date: dayEl.value });
-  if (error) return toast(errMessage(error), 'err');
-
-  const list = data || [];
-  state.agenda = list;
-  const confirmadas = list.filter((x) => x.confirmed).length;
-  const noShows = list.filter((x) => x.status === 'no_show').length;
-
-  $('#agKpis').innerHTML = `
-    <div class="kpi"><span class="k-label">Citas del día</span><b>${list.length}</b></div>
-    <div class="kpi"><span class="k-label">Confirmadas</span><b>${confirmadas}</b></div>
-    <div class="kpi"><span class="k-label">Inasistencias</span><b>${noShows}</b></div>
-    <div class="kpi"><span class="k-label">Sin confirmar</span><b>${Math.max(list.length - confirmadas - noShows, 0)}</b></div>`;
-
-  $('#agList').innerHTML = list
-    .map((x) => `<div class="line" style="grid-template-columns:auto 1fr auto;gap:.8rem;padding:.6rem 0;align-items:start">
-      <div class="mono" style="font-size:1rem;min-width:52px">${esc(x.start)}</div>
-      <div>
-        <div class="tl-name">${esc(x.code)} · ${esc(x.customer_name || '')}</div>
-        <div class="tl-sub">${esc(x.point || '')} · ${x.confirmed ? '✓ confirmado' : 'sin confirmar'} · ${x.no_show_count ? 'inasistencias: ' + x.no_show_count : ''}</div>
-        ${x.customer_phone ? `<a class="small" href="tel:${esc(String(x.customer_phone))}" style="color:var(--info);text-decoration:none">📞 ${esc(String(x.customer_phone))}</a>` : ''}
-      </div>
-      <div class="row wrap" style="gap:.3rem;justify-content:flex-end">
-        <span class="badge ${x.status === 'no_show' ? 'cancelado' : x.status === 'entregado' ? 'entregado' : 'pagado'}">${STATUS_LABEL[x.status] || x.status}</span>
-        ${!x.confirmed && ['pagado', 'en_preparacion', 'listo', 'en_ruta'].includes(x.status)
-          ? `<button class="btn sm ghost" data-cphone="${x.order_id}">📞 Confirmó</button>` : ''}
-        ${['pagado', 'en_preparacion', 'listo', 'en_ruta'].includes(x.status)
-          ? `<button class="btn sm ghost" data-nshow="${x.order_id}">No se presentó</button>` : ''}
-        ${x.status === 'no_show' ? `<button class="btn sm danger" data-ncancel="${x.order_id}">Cancelar · retiene 20%</button>` : ''}
-      </div>
-    </div>`)
-    .join('');
-  $('#agEmpty').hidden = list.length > 0;
-    renderMensajes();
-    renderReembolsos();
-  }
-
-  /* ---- bandeja de mensajes: lo mismo que el cliente ve en su cuenta ---- */
-  let msgFiltroActual = 'todos';
-
-  const fmtMsgFecha = (iso) => {
-    try {
-      return new Date(iso).toLocaleString('es-SV', {
-        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-      });
-    } catch { return iso; }
-  };
-
-  function filaMensaje(m) {
-    const pendiente = !!(m.action && !m.action_result);
-    const vencida = pendiente && m.action_due_at && new Date(m.action_due_at) < new Date();
-    const respuesta = {
-      llego: 'Confirmó que viene',
-      reagenda: 'Pidió cambiar la fecha',
-      cancela: 'Canceló el pedido',
-      sin_respuesta: 'No respondió',
-      confirmado_telefono: 'Confirmó por teléfono',
-      cerrado: 'Pedido ya cerrado',
-      vencido_sin_reagenda: 'No reagendó · cancelado',
-    }[m.action_result] || null;
-
-    let etiqueta = '';
-    if (vencida) etiqueta = '<span class="badge cancelado">vencida</span>';
-    else if (pendiente) etiqueta = '<span class="badge pagado">esperando</span>';
-    else if (respuesta) etiqueta = `<span class="badge entregado">${esc(respuesta)}</span>`;
-
-    return `<div class="line" style="grid-template-columns:1fr auto;gap:.8rem;padding:.6rem 0;align-items:start;border-bottom:1px solid var(--line)">
-      <div>
-        <div class="tl-name">${esc(m.title)}</div>
-        <div class="tl-sub">${esc(m.order_code || 'sin pedido')} · ${esc(m.customer_name || '')}${m.customer_phone ? ' · ' + esc(String(m.customer_phone)) : ''} · ${fmtMsgFecha(m.created_at)}</div>
-        <div class="small" style="margin-top:.25rem">${esc(m.body)}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:.3rem;align-items:flex-end;flex-shrink:0">
-        ${m.leido ? '' : '<span class="badge">sin leer</span>'}
-        ${etiqueta}
-      </div>
-    </div>`;
-  }
-
-  async function renderMensajes() {
-    const lista = document.getElementById('msgList');
-    if (!lista) return;
-
-    const { data, error } = await sb.rpc('ts_admin_messages', {
-      p_limit: 80,
-      p_solo_pendientes: msgFiltroActual === 'pendientes',
-    });
-    if (error) return toast(errMessage(error), 'err');
-
-    const msgs = data || [];
-    lista.innerHTML = msgs.map(filaMensaje).join('');
-    const vacio = document.getElementById('msgEmpty');
-    if (vacio) vacio.hidden = msgs.length > 0;
-
-    const pend = msgs.filter((m) => m.action && !m.action_result).length;
-    const badge = document.getElementById('msgBadge');
-    if (badge) {
-      badge.textContent = String(pend);
-      badge.hidden = pend === 0;
-    }
-  }
-
-  window.tsRecargarMensajes = () => renderMensajes();
-
-  document.getElementById('msgRefresh')?.addEventListener('click', renderMensajes);
-
-  /* ---- reembolsos pendientes (simulados: no hay pasarela conectada) ---- */
-  async function renderReembolsos() {
-    const lista = document.getElementById('refList');
-    if (!lista) return;
-
-    const { data, error } = await sb.rpc('ts_admin_refund_queue');
-    if (error) return toast(errMessage(error), 'err');
-
-    const filas = data || [];
-    lista.innerHTML = filas.map((r) => `<div class="line" style="grid-template-columns:1fr auto;gap:.8rem;padding:.6rem 0;align-items:center;border-bottom:1px solid var(--line)">
-        <div>
-          <div class="tl-name">${esc(r.code)} · ${money(r.refund_amount)}</div>
-          <div class="tl-sub">${esc(r.customer_name || '')} · ${esc(r.payment_method || '')} · ${esc(r.cancel_reason || '')}</div>
-          <div class="small" style="margin-top:.2rem">Retenido ${money(r.refund_retained)} de ${money(r.total)}</div>
-        </div>
-        <button class="btn primary sm" data-refund="${r.id}">Simular devolución</button>
-      </div>`).join('');
-
-    const vacio = document.getElementById('refEmpty');
-    if (vacio) vacio.hidden = filas.length > 0;
-
-    const badge = document.getElementById('refBadge');
-    if (badge) {
-      badge.textContent = String(filas.length);
-      badge.hidden = filas.length === 0;
-    }
-  }
-
-  window.tsRecargarReembolsos = () => renderReembolsos();
-
-  document.getElementById('refRefresh')?.addEventListener('click', renderReembolsos);
-
-  document.getElementById('refList')?.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-refund]');
-    if (!b) return;
-
-    const id = b.dataset.refund;
-    const fila = b.closest('.line');
-    const titulo = fila?.querySelector('.tl-name')?.textContent?.trim() || 'este pedido';
-    if (!confirm(`¿Simular la devolución de ${titulo}?\n\nQueda registrada como SIMULADA. Cuando conectes Wompi, este mismo botón devuelve el dinero de verdad.`)) return;
-
-    b.disabled = true;
-    b.textContent = 'Procesando…';
-
-    const { data, error } = await sb.rpc('ts_simular_reembolso', { p_order_id: id });
-    if (error) {
-      toast(errMessage(error), 'err');
-      b.disabled = false;
-      b.textContent = 'Simular devolución';
-      return;
-    }
-
-    toast(`Devolución simulada · ${data.referencia} · ${money(data.devuelto)}`);
-    renderReembolsos();
-    renderMensajes();
-    renderAgenda();
-  });
-
-  document.getElementById('msgFiltro')?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-msgfiltro]');
-    if (!b) return;
-    msgFiltroActual = b.dataset.msgfiltro;
-    document.querySelectorAll('#msgFiltro .tab-btn')
-      .forEach((x) => x.classList.toggle('active', x === b));
-    renderMensajes();
-  });
-
-$('#agRefresh').addEventListener('click', renderAgenda);
-$('#agDate').addEventListener('change', renderAgenda);
-
-$('#agList').addEventListener('click', async (e) => {
-  const ns = e.target.closest('[data-nshow]');
-  const nc = e.target.closest('[data-ncancel]');
-  const cp = e.target.closest('[data-cphone]');
-  if (cp) {
-    const b = e.target.closest('button');
-    b.disabled = true;
-    if (!confirm('¿El cliente confirmó por teléfono que sí llega?')) { b.disabled = false; return; }
-    const { error } = await sb.rpc('ts_confirm_by_phone', { p_order_id: cp.dataset.cphone });
-    b.disabled = false;
-    if (error) return toast(errMessage(error), 'err');
-    toast('Confirmado por teléfono');
-    renderAgenda();
-    return;
-  }
-  if (ns) {
-    if (!confirm('Marcar como inasistencia? Se le enviará la opción de reagendar.')) return;
-    const { error } = await sb.rpc('ts_mark_no_show', { p_order_id: ns.dataset.nshow });
-    if (error) return toast(errMessage(error), 'err');
-    toast('Marcado como inasistencia');
-    renderAgenda();
-  }
-  if (nc) {
-    if (!confirm('Cancelar definitivamente? Se retiene el 20% del total.')) return;
-    const { data, error } = await sb.rpc('ts_cancel_no_show', { p_order_id: nc.dataset.ncancel });
-    if (error) return toast(errMessage(error), 'err');
-    toast(`Cancelado. Retención ${money(data.refund_retained)}`);
-    renderAgenda();
-  }
-});
 
 /* ---------------- redes sociales y APIs ---------------- */
 const SOCIAL_NETS = [
