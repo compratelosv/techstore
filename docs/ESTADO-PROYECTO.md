@@ -791,3 +791,8 @@ nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados
 3. **Mapa = punto elegido en el checkout**, no la dirección del cliente: bloque "PUNTO DE ENTREGA ELEGIDO POR EL CLIENTE" con nombre, dirección del punto, mapa con marcador y "Cómo llegar". Sale de `ts_courier_stop()->pickup_point`.
 4. **Botón "Salir"** visible (rojo, arriba a la derecha) con confirmación; se quitó la flecha ← que confundía porque el login redirige de vuelta al portal.
 5. **Login del personal con identidad TechStore** (índigo #4f46e5, monograma TS blanco/índigo), sin rastro del tema rojo/negro anterior.
+
+**Regla de fichas cerradas (2026-12-09)**
+Un pedido en estado `entregado`, `cancelado` o `devuelto` **no muestra ninguna opción editable** en el portal del transportista: nada de mapa, verificar código, escanear, cobrar, reagendar ni registrar entrega. La ficha queda como **constancia de la entrega** (sello "✓ Entrega cerrada", quién recibió, documento, fecha y hora, conforme/con observaciones, cobro, nota, firma y foto si existen, artículos y bultos) con un único botón "Volver a la lista". Si no hay prueba digital guardada, se avisa explícitamente en vez de dejar huecos.
+Cualquier solicitud posterior del cliente se gestiona desde administración como **proceso de entrega nuevo**: eso genera otra ficha para el transportista; la anterior no se edita.
+Verificado en móvil (390×844): TEC-001080 (con firma, naturalWidth 900) y un clon sin firma; cero controles operativos en ambos.
