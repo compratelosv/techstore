@@ -3,10 +3,7 @@ import { sb, money, esc, toast, fmtDate, errMessage, STATUS_LABEL, getUser, load
   citaDia, citaRango } from './core.js?v=765845e7';
 import { initPos, scanOnce, scanStream, stopScan, scanFeedback } from './pos.js?v=c562ce47';
 import { Scanner } from './scanner.js?v=90ef2e67';
-import { initMarketing, loadMarketing, renderMarketing, renderEditorial, renderContent, renderMetrics } from './marketing.js?v=7ad6e894';
-import { initRequisitions, loadRequisitions, renderRequisitions } from './requisitions.js?v=08a54485';
 import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=8aed185a';
-import { initSupport, loadCases, renderCases } from './support.js?v=d2569642';
 import { initFiscal, loadFiscal } from './fiscal.js?v=d9153e51';
 import { rtIniciar, rtDetener } from './realtime.js?v=1';
 
@@ -169,26 +166,9 @@ async function boot() {
     !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
   $('#navIncidents')?.classList.toggle('hidden',
     !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
-  const growth = $('#navGrowth');
-  if (growth) growth.hidden = !canMarketing;
-
   // El personal operativo (repartidor, cajero) no sale a la tienda desde el panel.
   const lnkShop = document.getElementById('lnkShop');
   if (lnkShop) lnkShop.hidden = !(isAdmin || isCM);
-
-  // El community manager entra solo a marketing: nada de pedidos, dinero ni inventario.
-  if (isCM) {
-    const allowed = ['marketing', 'editorial', 'content', 'metrics'];
-    $$('#sideNav button').forEach((b) => b.classList.toggle('hidden', !allowed.includes(b.dataset.view)));
-    $$('.nav-group').forEach((g) => {
-      g.hidden = g.querySelectorAll('button:not(.hidden)').length === 0;
-    });
-    await loadSettings();
-    initMarketing();
-    const t = viewFromHash();
-    setView(allowed.includes(t) ? t : 'marketing');
-    return;
-  }
 
   // El transportista no usa el panel: su portal es /transporte.
   if (isCourier) { location.replace('transporte/'); return; }
@@ -197,10 +177,7 @@ async function boot() {
   loadOrderPrefs();
   await refreshAll();
   initPos({ sb, money, esc, toast, errMessage });
-  initMarketing();
-  initRequisitions(isAdmin);
   initIncidents(isAdmin);
-  initSupport();
   initFiscal();
   // el módulo de tiempo real necesita repintar: le pasamos estas funciones
   window.tsRecargarPedidos = async () => { await loadOrders(); renderOrders(); };
@@ -336,21 +313,16 @@ const HASH_TO_VIEW = {
   usuarios: 'users', users: 'users',
   configuracion: 'settings', settings: 'settings',
   inventario: 'inventory', inventory: 'inventory',
-  requisiciones: 'requisitions', requisitions: 'requisitions',
-  contingencias: 'incidents', incidents: 'incidents', incidencias: 'incidents', soporte: 'support', support: 'support',
+  contingencias: 'incidents', incidents: 'incidents', incidencias: 'incidents',
   facturacion: 'fiscal', fiscal: 'fiscal',
-  marketing: 'marketing', editorial: 'editorial',
-  contenido: 'content', content: 'content',
-  metricas: 'metrics', metrics: 'metrics', metricas_marketing: 'metrics',
 };
 const VIEW_TO_HASH = {
   orders: 'pedidos', pos: 'pos', cash: 'caja',
-  agenda: 'citas', promos: 'promos', quotes: 'cotizaciones',
+  promos: 'promos',
   reagendas: 'reagendas',
   customers: 'clientes', suppliers: 'proveedores',
   sales: 'ventas', users: 'usuarios', settings: 'configuracion', inventory: 'inventario',
-  requisitions: 'requisiciones', incidents: 'incidencias', contingencias: 'incidencias',
-  marketing: 'marketing', editorial: 'editorial', content: 'contenido', metrics: 'metricas',
+  incidents: 'incidencias', contingencias: 'incidencias',
 };
 
 let STAB_PEDIDA = null;
@@ -414,21 +386,13 @@ function setView(view, { syncHash = true } = {}) {
   if (view === 'orders') { renderOrders(); }
   if (view === 'reagendas') renderReagendas();
   if (view === 'inventory') renderInventory();
-  if (view === 'requisitions') loadRequisitions().then(() => renderRequisitions(state.profile?.role === 'admin'));
   if (view === 'incidents') loadIncidents().then(() => renderIncidents());
   if (view === 'pos') renderPos();
   if (view === 'cash') renderCash();
-  if (view === 'agenda') { renderCalendar(); renderAgenda(); }
   if (view === 'promos') renderPromos();
   if (view === 'sales') renderSales();
-  if (view === 'quotes') renderQuotes();
   if (view === 'customers') renderCustomers();
-  if (view === 'support') loadCases().then(renderCases);
   if (view === 'fiscal') loadFiscal();
-  if (view === 'marketing') loadMarketing().then(renderMarketing);
-  if (view === 'editorial') loadMarketing().then(renderEditorial);
-  if (view === 'content') loadMarketing().then(renderContent);
-  if (view === 'metrics') loadMarketing().then(renderMetrics);
   if (view === 'suppliers') renderSuppliers();
   if (view === 'users') renderUsers();
   if (view === 'settings') {
