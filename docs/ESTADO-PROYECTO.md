@@ -767,7 +767,7 @@ nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados
 - **Mi ruta / Pendientes / Entregadas** con contadores; cada parada muestra cliente, dirección, franja, estado y **saldo real a cobrar** (total menos pagos aprobados).
 - **Parada:** teléfono con botones Llamar / WhatsApp / Mapa / Chat; qué lleva; bultos con estado de escaneo; código manual si la cámara no lee el QR.
 - **Acciones fijas (sin configuración):** Salí hacia el cliente (`en_ruta`), Escanear bulto, Entregar (recibió, DUI, conformidad, foto, nota), Cobrar contra entrega, No estaba → reagendar.
-- **Entrega:** sube la foto al bucket `ts_entregas`, inserta `ts_delivery_proofs` y recién entonces llama `ts_courier_deliver` (si falla, borra la prueba). Sin foto pide confirmación explícita.
+- **Entrega:** exige **firma del cliente** (canvas con puntero; sin trazo no deja registrar) y quién recibió. Sube firma y foto al bucket `ts_entregas`, y registra todo en **una sola llamada** a `ts_courier_deliver_full(order, recibió, dui, conformidad, nota, foto, firma)` (SECURITY DEFINER: valida sesión, que el pedido sea suyo y que esté `listo`/`en_ruta`, y escribe prueba + estado en la misma transacción).
 - **Cobro:** registra `ts_payments` efectivo `aprobado` y exige que el monto coincida con el saldo.
 - **Reagendar:** valida cupo, mueve la reserva entre franjas y deja motivo + evento en el pedido.
 
@@ -784,3 +784,10 @@ nuevo y el contador en 1. Los intentos de abrir un canal ajeno siguen bloqueados
 - El aviso al cliente al reagendar todavía no sale por WhatsApp (falta plantilla aprobada); queda registrado en el pedido.
 - El botón "Salí" no envía mensaje al cliente (las 5 plantillas siguen en revisión).
 - Falta el portal de Ventas/Caja, Bodega y Gerencia.
+
+**Afinado 2026-12-09 (pedido del dueño)**
+1. **Registrar entrega ya no se traba:** formulario reordenado (receptor → firma → conformidad → "Foto, documento o nota" plegado) con **pie fijo** (Registrar/Cancelar siempre visibles) y `<details>` para lo opcional. Canvas de firma a la vista en 390×844 sin scroll; botón también visible con el bloque extra abierto. Registro en 1 s y toast "Entrega registrada ✓". Probado de punta a punta y los pedidos de prueba (TEC-QA01/QA02) se borraron con sus archivos.
+2. **Tema claro/oscuro** con el botón ◐ de la cabecera; persiste en `localStorage['ts_tema']` y arranca según `prefers-color-scheme`. Contraste corregido: botón verde con texto blanco, pista de firma y textos secundarios.
+3. **Mapa = punto elegido en el checkout**, no la dirección del cliente: bloque "PUNTO DE ENTREGA ELEGIDO POR EL CLIENTE" con nombre, dirección del punto, mapa con marcador y "Cómo llegar". Sale de `ts_courier_stop()->pickup_point`.
+4. **Botón "Salir"** visible (rojo, arriba a la derecha) con confirmación; se quitó la flecha ← que confundía porque el login redirige de vuelta al portal.
+5. **Login del personal con identidad TechStore** (índigo #4f46e5, monograma TS blanco/índigo), sin rastro del tema rojo/negro anterior.
