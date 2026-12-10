@@ -898,6 +898,10 @@ Hallazgos clave para la tienda:
   `/cuenta.html`; Supabase URL Configuration Site URL→`https://compratelosv.com/` + Redirect URLs
   `cuenta.html`/`reset.html`; `404.html` rehecho con la paleta de la tienda (antes tenía la brutalista vieja).
   **✅ VERIFICADO end-to-end por el usuario:** correo llega → enlace cae en `cuenta.html` → formulario → contraseña cambiada.
+- **Confirmación de correo (2026-12-09):** el enlace caía en `index.html?confirmado=1` (tienda, sin manejo).
+  Ahora `emailRedirectTo`→`cuenta.html?confirmado=1` y `cuenta.html` muestra "¡Cuenta confirmada! + Finalizar
+  y entrar a la tienda"; la pestaña original del registro también detecta la confirmación (onAuthStateChange + session sync).
+  Nota: el link del correo abre pestaña nueva (inevitable), pero ambas pestañas muestran la pantalla de confirmación.
 
 ## Correo del dominio (@compratelosv.com) — OPERATIVO ✅ (2026-12-09)
 
