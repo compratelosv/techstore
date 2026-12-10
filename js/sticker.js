@@ -76,6 +76,7 @@ async function load() {
   document.querySelectorAll('.qr-canvas').forEach((c, i) => drawQR(c, pkgs[i].qr_code, 208));
 
   document.title = `Etiqueta ${o.order_code}`;
+  setTimeout(() => window.print(), 500);
 }
 
 document.getElementById('printBtn').onclick = () => window.print();
