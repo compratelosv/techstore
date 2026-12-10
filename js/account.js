@@ -156,7 +156,7 @@ document.getElementById('rSend').addEventListener('click', async () => {
 
 /* --- volver desde el enlace del correo --- */
 let modoRecuperacion = false;
-let nuevoConfirmado = new URLSearchParams(location.search).get('confirmado') === '1';
+let nuevoConfirmado = /type=signup/.test(location.hash || '') || new URLSearchParams(location.search).get('confirmado') === '1';
 
 function mostrarReset() {
   modoRecuperacion = true;
@@ -238,7 +238,7 @@ document.getElementById('resendBtn').addEventListener('click', async () => {
     const { error } = await sb.auth.resend({
       type: 'signup',
       email: correoPendiente,
-      options: { emailRedirectTo: location.origin + location.pathname.replace(/\/[^/]*$/, '/') + 'cuenta.html?confirmado=1' },
+      options: { emailRedirectTo: location.origin + location.pathname.replace(/\/[^/]*$/, '/') + 'cuenta.html' },
     });
     if (error) throw error;
     st.textContent = 'Enviado de nuevo. Esperá un minuto antes de pedir otro.';
@@ -284,7 +284,7 @@ signupForm.addEventListener('submit', async (e) => {
           apellidos,
           phone: telPendiente || null,
         },
-        emailRedirectTo: `${homeUrl}cuenta.html?confirmado=1`,
+        emailRedirectTo: `${homeUrl}cuenta.html`,
       },
     });
     if (error) throw error;
