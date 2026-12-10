@@ -894,16 +894,21 @@ Hallazgos clave para la tienda:
 - Se corrigió `ROLES` en `staff.html`: tenía `manager`/`superadmin` (no existen en el enum
   `ts_staff_role`) y faltaban `operador`/`contador`/`community_manager`.
 
-## Correo del dominio (@compratelosv.com) — EN DESARROLLO
+## Correo del dominio (@compratelosv.com) — OPERATIVO ✅ (2026-12-09)
 
-Proveedor elegido: **Zoho Mail** — plan **Lite $1/usuario/mes** (el "Forever Free" está bloqueado por región; solo en ciertos DC).
-Buzones: `ventas@` (asiento Lite). `no-reply@` vía servicio transaccional gratis (Brevo/Resend), sin asiento Zoho extra.
+Proveedor: **Zoho Mail** — plan **Lite $1/usuario/mes** (el "Forever Free" está bloqueado por región; solo en ciertos DC).
+Buzón: **`ventas@compratelosv.com`** creado y verificado en Zoho ("Todos los registros verificados").
 
-- Dominio en `domain.name` (NS dns1/dns2.domain.name); MX actual `mail.parktons.com` (aparcado, sin correo real).
-- DNS a agregar: MX `mx.zoho.com`(10)/`mx2`(20)/`mx3`(50), SPF `v=spf1 include:zohomail.com ~all`,
-  DKIM `zmail._domainkey` + verificación (valores EXACTOS en la consola de Zoho tras agregar el dominio).
-- Pendiente: Leonel crea cuenta Zoho + agrega dominio + registros DNS en domain.name. Luego configurar
-  Supabase Auth SMTP (`smtp.zoho.com:465`, contraseña de app) para envíos desde `no-reply@`.
+DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado vía API:
+- MX `mx.zoho.com`(10)/`mx2`(20)/`mx3`(50)
+- SPF TXT `v=spf1 include:zohomail.com ~all`
+- DKIM TXT `zmail._domainkey` (`v=DKIM1; k=rsa; p=…`)
+- TXT verificación `zoho-verification=zb72189107.zmverify.zoho.com`
+(Todos confirmados en vivo por DNS-over-HTTPS de Cloudflare.)
+
+- **PENDIENTE:** SMTP de Supabase Auth (correos automáticos: recuperación de contraseña, avisos de pedido).
+  Requiere generar **App Password** en Zoho + configurar en Supabase (`smtp.zoho.com`, puerto 465 SSL)
+  enviando desde `ventas@`.
 
 ## Pendientes inmediatos (próxima sesión)
 
