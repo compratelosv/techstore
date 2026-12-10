@@ -1137,18 +1137,24 @@ document.getElementById('vSend').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const phone = document.getElementById('vPhone').value.trim();
   if (!phone) return toast('Escribe tu número', 'err');
-  btn.disabled = true;
-  const { data, error } = await sb.rpc('ts_request_phone_code', { p_phone: phone });
-  btn.disabled = false;
-  if (error) return toast(errMessage(error), 'err');
-  document.getElementById('vCodeBox').hidden = false;
-  const mode = document.getElementById('vMode');
-  mode.textContent = data.mode === 'demo'
-    ? `Modo prueba: tu código es ${data.demo_code}`
-    : 'Te lo enviamos por WhatsApp';
-  mode.style.color = data.mode === 'demo' ? 'var(--warn,#e3b341)' : 'var(--muted)';
-  if (data.mode === 'demo') document.getElementById('vCode').value = data.demo_code;
-  toast('Código generado');
+  const original = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const { data, error } = await sb.rpc('ts_request_phone_code', { p_phone: phone });
+    if (error) { toast(errMessage(error), 'err'); return; }
+    document.getElementById('vCodeBox').hidden = false;
+    const mode = document.getElementById('vMode');
+    mode.textContent = data.mode === 'demo'
+      ? `Modo prueba: tu código es ${data.demo_code}`
+      : 'Te lo enviamos por WhatsApp';
+    mode.style.color = data.mode === 'demo' ? 'var(--warn,#e3b341)' : 'var(--muted)';
+    if (data.mode === 'demo') document.getElementById('vCode').value = data.demo_code;
+    toast('Código generado');
+  } catch (err) {
+    toast(errMessage(err) || 'No se pudo enviar', 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
 });
 
 /* ---------- después de verificar el teléfono: pagar o seguir mirando ---------- */
