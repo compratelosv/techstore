@@ -19,6 +19,12 @@ const promoState = document.getElementById('promoState');
 let zones = [];
 let slots = [];
 let promo = null; // { code, discount, message }
+
+function pintarBotonCupon() {
+  const b = document.getElementById('coNext3');
+  if (!b) return;
+  b.textContent = promo ? 'Continuar con descuento' : 'Continuar sin cupón';
+}
 let submitting = false;
 
 function fulfillment() {
@@ -490,12 +496,6 @@ window.addEventListener('pageshow', () => {
       p.body.appendChild(b);
     }
   });
-
-  function pintarBotonCupon() {
-    const b = document.getElementById('coNext3');
-    if (!b) return;
-    b.textContent = promo ? 'Continuar con descuento' : 'Continuar sin cupón';
-  }
 
   abrir(1, false);
   pintarBotonCupon();
