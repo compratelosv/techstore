@@ -28,13 +28,13 @@
   .items .q{white-space:nowrap}
   .foot{margin-top:8px;font:400 10px system-ui;color:#555;display:flex;justify-content:space-between}
   .label + .label{margin-top:14px}
-  .bar{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;gap:.5rem;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;padding:.6rem 1rem;box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}
-  .bar .btn{width:auto;min-width:130px}
+  .labelbar{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;gap:.5rem;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;padding:.6rem 1rem;box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}
+  .labelbar .btn{width:auto;min-width:130px}
   .copias{display:flex;align-items:center;gap:.35rem;font:600 12px system-ui;color:#111}
   .copias input{width:56px;padding:.35rem .4rem;border:1px solid #9ca3af;border-radius:6px;font:700 13px ui-monospace,monospace;text-align:center}
   @media print{
     body{background:#fff;padding:0}
-    .bar,.hint,footer{display:none !important}
+    .labelbar,.hint,footer{display:none !important}
     .sheet-wrap{margin:0;max-width:none;padding:0}
     .label{box-shadow:none;border-radius:0;padding:2mm;box-sizing:border-box;width:100mm;min-height:70mm;page-break-inside:avoid}
     .label + .label{margin-top:0;page-break-before:always}
@@ -50,7 +50,7 @@
       Etiqueta 100 × 70 mm aprox. Sirve para impresora normal o térmica.
     </p>
   </div>
-  <div class="bar">
+  <div class="labelbar">
     <button class="btn primary" id="printBtn">Imprimir</button>
     <a class="btn" href="admin.html">Volver al panel</a>
   </div>
