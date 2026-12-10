@@ -1006,3 +1006,27 @@ El **flujo de escaneo ya existía** (`ts_courier_scan` + portal `transporte/`): 
 - **Registro de quién de bodega entrega**: tabla `ts_handovers` (courier, fecha, `bodega_by`) + RPC `ts_handover_register(courier, fecha)` (staff). La ficha muestra "Entregó (bodega): <nombre>" y tiene el botón **"Registrar entrega (bodega)"** (graba el usuario del personal logueado). Migración: `supabase/migrations/20261210_handover_bodega.sql`.
 
 **Verificado (2026-12-10):** pedido de prueba → `en_ruta` → fila en `ts_outbound_messages` con cuerpo "Aviso: pedido en camino con el transportista · pedido TEST-ENC" (texto, plantilla en revisión). Ficha y JS responden 200 y el RPC devuelve datos.
+
+## Feed de Instagram en la tienda — EN DESARROLLO (2026-12-10)
+
+Objetivo: mostrar las últimas fotos de Instagram (cuenta Business/Creator) en la portada.
+
+**Piezas construidas:**
+- Edge Function **`ig-feed`** (v1, `verify_jwt=false`, ACTIVE): lee `ig_access_token` (ts_secrets) + `ig_account_id` (ts_settings.social.instagram.api) y devuelve las últimas 9 publicaciones con **caché de 1 h** en la tabla `ts_ig_media`. Respuesta pública solo con `media_url/thumbnail_url/permalink/caption`. Caso "sin configurar" verificado (devuelve `ok:false,status:sin_configurar`).
+- Migración `supabase/migrations/20261210_ig_feed.sql`: tabla `ts_ig_media` (RLS, sin políticas — solo service role).
+- Helper `tools/meta_ig_setup.py`: intercambia token corto → larga duración (60 días) y localiza el ID de la cuenta de Instagram Business vinculada a la página.
+- Tienda: sección `#igSection` en `index.html` + `mountInstagram()` en `js/storefront.js` + estilos `.ig-grid` en `css/tienda.css`. Oculta la sección si no hay feed.
+- Panel (`js/admin.js`): la tarjeta de Instagram ahora pide **Token de acceso (larga duración)** y **ID de la cuenta (business)**, y muestra qué falta ("Falta: token, ID de cuenta").
+
+**Estado de credenciales (App `compratelosv`):**
+- App ID `1181053614479803` (se limpió un client token que estaba pegado en el campo `app_id`).
+- `meta_secret` guardado (App Secret).
+- **Faltan**: `ig_access_token` y `ig_account_id` — los genera Leonel con su login de Meta.
+
+**Pasos manuales que faltan (solo Leonel, con su cuenta de Meta):**
+1. `developers.facebook.com` → App `compratelosv` → asegurar el producto **Instagram Graph API** (o "Instagram").
+2. **Graph API Explorer** → app `compratelosv` → permisos `instagram_basic`, `pages_show_list`, `pages_read_engagement` → generar token (usuario).
+3. Correr `python tools/meta_ig_setup.py <APP_ID> <APP_SECRET> <TOKEN_CORTO>` → devuelve el token de 60 días y el ID de la cuenta.
+4. Pegar ambos en Panel → Configuración → Redes y APIs → Instagram → Guardar.
+
+**Pendiente técnico:** el token de larga duración vence a los 60 días (Meta no lo renueva solo); para permanencia real hay que pasar a un **System User** de Business Manager (token permanente). El código ya es agnóstico al token.

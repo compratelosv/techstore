@@ -135,5 +135,36 @@ grid.addEventListener('click', async (e) => {
   }
 });
 
+/* ---------- feed de Instagram ---------- */
+const IG_FEED_URL = 'https://hnpjkaiylibjnrqgfiku.supabase.co/functions/v1/ig-feed';
+
+async function mountInstagram() {
+  const section = document.getElementById('igSection');
+  const grid = document.getElementById('igFeed');
+  if (!section || !grid) return;
+  try {
+    const [fr, sr] = await Promise.all([
+      fetch(IG_FEED_URL),
+      sb.from('ts_settings').select('value').eq('key', 'social').maybeSingle(),
+    ]);
+    const j = await fr.json();
+    if (!j?.ok || !j.items?.length) { section.remove(); return; }
+    const ig = sr?.data?.value?.instagram || {};
+    const follow = document.getElementById('igFollow');
+    if (follow) {
+      const u = ig.url || (ig.handle ? `https://instagram.com/${ig.handle.replace(/^@/, '')}` : '');
+      if (u) { follow.href = u; follow.textContent = `Seguir ${ig.handle || 'en Instagram'}`; }
+      else follow.remove();
+    }
+    grid.innerHTML = j.items.map((m) => `
+      <a class="ig-item" href="${esc(m.permalink || '#')}" target="_blank" rel="noopener noreferrer"
+         aria-label="${esc(m.caption || 'Publicación de Instagram')}">
+        <img src="${esc(m.media_url || m.thumbnail_url || '')}" alt="${esc(m.caption || 'Instagram')}" loading="lazy">
+      </a>`).join('');
+    section.hidden = false;
+  } catch { section.remove(); }
+}
+
 mountHeader({ active: 'home' });
 load();
+mountInstagram();

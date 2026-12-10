@@ -3565,7 +3565,11 @@ function openPromoForm() {
 
 /* ---------------- redes sociales y APIs ---------------- */
 const SOCIAL_NETS = [
-  { key: 'instagram', label: 'Instagram', secret: 'meta_secret' },
+  {
+    key: 'instagram', label: 'Instagram', secret: 'meta_secret',
+    extra: [['ig_access_token', 'Token de acceso (larga duración)']],
+    plain: [['ig_account_id', 'ID de la cuenta de Instagram (business)']],
+  },
   { key: 'facebook', label: 'Facebook', secret: 'meta_secret' },
   { key: 'tiktok', label: 'TikTok', secret: 'tiktok_secret' },
   {
@@ -3600,6 +3604,9 @@ async function renderSocial() {
     const v = social[net.key] || {};
     const api = v.api || {};
     const hasSecret = !!conf[net.secret]?.configured;
+    const igToken = !!conf['ig_access_token']?.configured;
+    const igId = api.ig_account_id || '';
+    const igListo = !!(api.app_id && igId && hasSecret && igToken);
     return `<div class="panel" style="margin-bottom:.8rem;background:var(--bg-2)">
       <div class="row" style="justify-content:space-between;align-items:center">
         <b>${net.label}</b>
@@ -3619,8 +3626,16 @@ async function renderSocial() {
         <div class="field" style="flex:1"><label>Client Secret ${hasSecret ? '· guardado ✓' : ''}</label>
           <input type="password" data-secret="${net.secret}" placeholder="${hasSecret ? '•••••••• (dejar vacío para conservar)' : 'pegar secreto'}"></div>
       </div>
+      ${(net.plain || []).map(([clave, etiqueta]) =>
+        `<div class="field" style="margin-top:.4rem"><label>${etiqueta}</label>
+           <input data-net="${net.key}" data-field="${clave}" value="${esc(api[clave] || '')}" placeholder="1784… (aparece al conectar)"></div>`
+      ).join('')}
       <div class="small muted" style="margin-top:.3rem">
-        ${api.enabled ? 'API activada' : 'API sin activar'} · ${hasSecret ? 'credencial guardada, no legible desde el navegador' : 'sin credencial'}
+        ${net.key === 'instagram'
+          ? (igListo
+              ? 'API lista · feed visible en la tienda'
+              : 'Falta: ' + ([!api.app_id && 'App ID', !igId && 'ID de cuenta', !hasSecret && 'Client Secret', !igToken && 'token'].filter(Boolean).join(', ') || '—'))
+          : `${api.enabled ? 'API activada' : 'API sin activar'} · ${hasSecret ? 'credencial guardada, no legible desde el navegador' : 'sin credencial'}`}
       </div>
       ${(net.extra || []).map(([clave, etiqueta]) =>
         `<div class="field" style="margin-top:.4rem"><label>${etiqueta} ${conf[clave]?.configured ? '· guardado ✓' : ''}</label>
@@ -3665,6 +3680,7 @@ $('#socialSave').addEventListener('click', async (e) => {
       api: {
         enabled: false,
         app_id: get('app_id')?.value.trim() || '',
+        ig_account_id: get('ig_account_id')?.value.trim() || '',
         secret_key: net.secret,
         status: 'no_configurado',
       },
