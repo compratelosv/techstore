@@ -916,6 +916,27 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
   conectó, autenticó y envió **sin errores** (logs de Auth limpios, sin 535 ni error de conexión).
   Falta solo prueba en bandeja real (mi test fue a admin@techstore.test, ficticio).
 
+## Requisitos pendientes — Registro con teléfono OBLIGATORIO + ayuda IA (observación 2026-12-09)
+
+**Principio:** el teléfono verificado es el canal de comunicaciones integrales con el cliente. **Sin teléfono verificado NO se completa el registro.**
+
+**1) Verificación obligatoria en el registro**
+- Estado actual (`js/account.js`, signup ~256-310): `sb.auth.signUp(...)` crea la cuenta PRIMERO y el teléfono es
+  opcional (`phone: telPendiente || null`). La verificación (`ts_request_phone_code`/`ts_confirm_phone_code`) es
+  posterior y NO bloquea; sin teléfono la cuenta igual se crea.
+- Requerido: no crear/activar la cuenta hasta tener el teléfono VERIFICADO. Bloquear el registro sin verificación.
+- Reto técnico: `ts_request_phone_code`/`ts_confirm_phone_code` usan `auth.uid()` (exigen sesión). Para verificar
+  ANTES del signUp: (a) verificación de teléfono pre-registro con token temporal (RPC anónimo nuevo), o
+  (b) flujo en 2 fases: recolectar correo+teléfono → verificar por WhatsApp → recién ahí `signUp`.
+
+**2) Mecanismo de ayuda (atención al cliente)**
+- Botón "Ayuda / No puedo verificar → Contactar a un agente" dentro del paso de verificación.
+- **Agente IA parametrizado específicamente** para esa labor: ayudar al cliente a validar su número (corregir,
+  reenviar código, otro canal, verificación asistida). Herramienta de atención al cliente a DESARROLLAR (no existe hoy).
+  Hoy solo el admin puede marcar `phone_verified` a mano en el panel (`js/admin.js`).
+
+**Estado:** OBSERVACIÓN para ejecutar LUEGO (el usuario está probando el re-registro de activateporlaconvivencia@gmail.com).
+
 ## Pendientes inmediatos (próxima sesión)
 
 1. **Ventas/Caja** (alcance definido 2026-12-09): **caja completa** = apertura/cierre de caja
