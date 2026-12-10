@@ -1,5 +1,5 @@
 /* ficha-entrega.js — constancia de entrega de paquetes al transportista (bodega -> courier) */
-import { sb, esc, getUser, fmtDate } from './core.js?v=765845e7';
+import { sb, esc, getUser, fmtDate, toast } from './core.js?v=765845e7';
 
 const qs = new URLSearchParams(location.search);
 const todayISO = () => {
@@ -21,6 +21,7 @@ function pintar(data) {
     ? (rows[0]?.courier_name || (selC.selectedOptions[0]?.textContent || ''))
     : (couriers.length ? couriers.join(', ') : '—');
   const totalBultos = rows.reduce((a, r) => a + Number(r.scanned_bultos || 0), 0);
+  const bodegaNombres = [...new Set(((data && data.bodegas) || []).map((b) => b.bodega_name).filter(Boolean))].join(', ') || '—';
 
   const filas = rows.length
     ? rows.map((r) => `
@@ -41,6 +42,7 @@ function pintar(data) {
       <div><b>Transportista:</b> ${esc(quien)}</div>
       <div><b>Pedidos:</b> ${rows.length}</div>
       <div><b>Bultos verificados:</b> ${totalBultos}</div>
+      <div><b>Entregó (bodega):</b> <span id="bodegaName">${esc(bodegaNombres)}</span></div>
     </div>
     <table>
       <thead><tr><th>Pedido</th><th>Cliente</th><th>Bultos</th><th>Escaneado (hora)</th></tr></thead>
@@ -84,6 +86,17 @@ async function init() {
     date = inDate.value || todayISO();
     courier = selC.value || '';
     history.replaceState(null, '', `?date=${date}${courier ? '&courier=' + courier : ''}`);
+    cargar();
+  };
+  document.getElementById('regBtn').onclick = async (e) => {
+    const btn = e.currentTarget;
+    const c = selC.value || '';
+    if (!c) return toast('Elegí un transportista primero', 'err');
+    btn.disabled = true;
+    const { data, error } = await sb.rpc('ts_handover_register', { p_courier: c, p_date: date });
+    btn.disabled = false;
+    if (error) return toast(error.message, 'err');
+    toast(`Entrega registrada: ${data?.bodega_name || 'bodega'}`);
     cargar();
   };
 }
