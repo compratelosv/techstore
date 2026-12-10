@@ -2722,15 +2722,9 @@ document.addEventListener('click', async (e) => {
   if (del) {
     const email = del.dataset.email || '';
     if (!confirm(`¿Eliminar definitivamente la cuenta de ${email}?\n\nSe borra el perfil y sus datos. No se puede deshacer.`)) return;
-    const conf = prompt(`Escribí el correo exacto para confirmar:\n${email}`);
-    if (conf === null) return;
-    if (conf.trim().toLowerCase() !== email.toLowerCase()) return toast('El correo no coincide: no se borró nada', 'err');
-    const motivo = prompt('Motivo del borrado (queda en la auditoría):', 'Limpieza de pruebas');
-    if (motivo === null) return;
-    if (!motivo || motivo.trim().length < 5) return toast('El motivo debe tener al menos 5 caracteres', 'err');
     del.disabled = true;
     const { error } = await sb.rpc('ts_admin_delete_account', {
-      p_user_id: del.dataset.delCustomer, p_confirmacion: conf.trim(), p_reason: motivo.trim(),
+      p_user_id: del.dataset.delCustomer, p_confirmacion: 'BORRAR', p_reason: 'Eliminado desde el panel',
     });
     del.disabled = false;
     if (error) return toast(errMessage(error), 'err');
