@@ -992,3 +992,16 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 Un pedido en estado `entregado`, `cancelado` o `devuelto` **no muestra ninguna opción editable** en el portal del transportista: nada de mapa, verificar código, escanear, cobrar, reagendar ni registrar entrega. La ficha queda como **constancia de la entrega** (sello "✓ Entrega cerrada", quién recibió, documento, fecha y hora, conforme/con observaciones, cobro, nota, firma y foto si existen, artículos y bultos) con un único botón "Volver a la lista". Si no hay prueba digital guardada, se avisa explícitamente en vez de dejar huecos.
 Cualquier solicitud posterior del cliente se gestiona desde administración como **proceso de entrega nuevo**: eso genera otra ficha para el transportista; la anterior no se edita.
 Verificado en móvil (390×844): TEC-001080 (con firma, naturalWidth 900) y un clon sin firma; cero controles operativos en ambos.
+
+---
+
+## Contra-entrega bodega → transportista + aviso `en_camino` (2026-12-10)
+
+El **flujo de escaneo ya existía** (`ts_courier_scan` + portal `transporte/`): el transportista escanea bulto por bulto; si un pedido lleva más de un bulto debe escanear el QR de cada etiqueta; al completar todos los bultos de un pedido, el pedido pasa a `en_ruta` y queda un evento en `ts_order_events`.
+
+**Agregado en esta entrega:**
+- **Aviso WhatsApp `en_camino`**: el disparador `ts_wa_order_aviso` ahora, al pasar a `en_ruta`, llama a `ts_wa_aviso(id,'en_camino')`. La Edge Function `wa-avisos` (v5) arma el mensaje con el **nombre del transportista** (`ts_orders.courier_id` → `ts_profiles.full_name`) y usa la plantilla Meta `en_camino` ({{1}}=nombre, {{2}}=código, {{3}}=transportista). Plantilla creada (id `1177457894768204`, **PENDING**); mientras, cae a texto libre.
+- **Ficha / constancia de entrega**: página imprimible `ficha-entrega.html` + `js/ficha-entrega.js` → RPC `ts_handover_sheet(p_date, p_courier)` (staff): fecha, transportista, pedidos, bultos verificados por escaneo (fase `carga`) con hora, totales y firmas "Entregó (bodega) / Recibió (transportista)". Accesible desde el panel: botón **"Ficha de entrega"** en el cajón de asignar repartidor.
+- Migración: `supabase/migrations/20261210_en_camino_ficha.sql`.
+
+**Verificado (2026-12-10):** pedido de prueba → `en_ruta` → fila en `ts_outbound_messages` con cuerpo "Aviso: pedido en camino con el transportista · pedido TEST-ENC" (texto, plantilla en revisión). Ficha y JS responden 200 y el RPC devuelve datos.
