@@ -896,8 +896,8 @@ Hallazgos clave para la tienda:
 
 ## Correo del dominio (@compratelosv.com) — EN DESARROLLO
 
-Proveedor elegido: **Zoho Mail gratis** (hasta 5 usuarios, 5 GB c/u).
-Buzones a crear: `ventas@` + `no-reply@` (reservado para Supabase SMTP).
+Proveedor elegido: **Zoho Mail** — plan **Lite $1/usuario/mes** (el "Forever Free" está bloqueado por región; solo en ciertos DC).
+Buzones: `ventas@` (asiento Lite). `no-reply@` vía servicio transaccional gratis (Brevo/Resend), sin asiento Zoho extra.
 
 - Dominio en `domain.name` (NS dns1/dns2.domain.name); MX actual `mail.parktons.com` (aparcado, sin correo real).
 - DNS a agregar: MX `mx.zoho.com`(10)/`mx2`(20)/`mx3`(50), SPF `v=spf1 include:zohomail.com ~all`,
