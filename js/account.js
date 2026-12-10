@@ -1041,7 +1041,7 @@ async function render() {
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '—'; };
   setTxt('vName', profile?.full_name || user.user_metadata?.full_name);
   setTxt('vDui', profile?.dui);
-  setTxt('vPhone', profile?.phone ? `${profile.phone}${profile.phone_verified ? ' ✓' : ' (sin verificar)'}` : null);
+  setTxt('vPhoneDisplay', profile?.phone ? `${profile.phone}${profile.phone_verified ? ' ✓' : ' (sin verificar)'}` : null);
   setTxt('vAddr', profile?.address);
   setTxt('vMail', user.email);
 
