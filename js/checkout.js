@@ -182,6 +182,7 @@ promoInput.addEventListener('input', () => {
     promo = null;
     promoState.textContent = '';
     renderTotals();
+    pintarBotonCupon();
   }
 });
 
@@ -246,12 +247,14 @@ document.getElementById('promoApply').addEventListener('click', async () => {
     promoState.textContent = data?.message || 'Cupón inválido';
     promoState.style.color = 'var(--bad,#f06b6b)';
     renderTotals();
+    pintarBotonCupon();
     return;
   }
   promo = { code: data.code, discount: data.discount, message: data.message };
   promoState.textContent = `✓ ${data.code} · ${data.message} (−${money(data.discount)})`;
   promoState.style.color = 'var(--ok,#4ec9a5)';
   renderTotals();
+  pintarBotonCupon();
 });
 
 /* --- factura: solo se despliegan los campos si la pide --- */
@@ -481,11 +484,19 @@ window.addEventListener('pageshow', () => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn primary block co-next';
+      b.id = 'coNext' + n;
       b.textContent = n === 3 ? 'Continuar sin cupón' : 'Continuar';
       b.onclick = () => avanzar(n);
       p.body.appendChild(b);
     }
   });
 
+  function pintarBotonCupon() {
+    const b = document.getElementById('coNext3');
+    if (!b) return;
+    b.textContent = promo ? 'Continuar con descuento' : 'Continuar sin cupón';
+  }
+
   abrir(1, false);
+  pintarBotonCupon();
 })();
