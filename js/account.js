@@ -13,8 +13,8 @@ function _mostrarErrorJs(msg) {
   }
   d.textContent = msg;
 }
-window.addEventListener('error', (e) => _mostrarErrorJs('Error JS: ' + (e.message || (e.error && e.error.message) || 'desconocido')));
-window.addEventListener('unhandledrejection', (e) => _mostrarErrorJs('Error promesa: ' + ((e.reason && (e.reason.message || e.reason)) || 'desconocido')));
+window.addEventListener('error', (e) => _mostrarErrorJs('Error JS: ' + (e.message || (e.error && e.error.message) || 'desconocido') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+window.addEventListener('unhandledrejection', (e) => _mostrarErrorJs('Error promesa: ' + ((e.reason && (e.reason.stack || e.reason.message || e.reason)) || 'desconocido')));
 
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');
