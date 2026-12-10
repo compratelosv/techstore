@@ -894,6 +894,17 @@ Hallazgos clave para la tienda:
 - Se corrigió `ROLES` en `staff.html`: tenía `manager`/`superadmin` (no existen en el enum
   `ts_staff_role`) y faltaban `operador`/`contador`/`community_manager`.
 
+## Correo del dominio (@compratelosv.com) — EN DESARROLLO
+
+Proveedor elegido: **Zoho Mail gratis** (hasta 5 usuarios, 5 GB c/u).
+Buzones a crear: `ventas@` + `no-reply@` (reservado para Supabase SMTP).
+
+- Dominio en `domain.name` (NS dns1/dns2.domain.name); MX actual `mail.parktons.com` (aparcado, sin correo real).
+- DNS a agregar: MX `mx.zoho.com`(10)/`mx2`(20)/`mx3`(50), SPF `v=spf1 include:zohomail.com ~all`,
+  DKIM `zmail._domainkey` + verificación (valores EXACTOS en la consola de Zoho tras agregar el dominio).
+- Pendiente: Leonel crea cuenta Zoho + agrega dominio + registros DNS en domain.name. Luego configurar
+  Supabase Auth SMTP (`smtp.zoho.com:465`, contraseña de app) para envíos desde `no-reply@`.
+
 ## Pendientes inmediatos (próxima sesión)
 
 1. **Ventas/Caja** (alcance definido 2026-12-09): **caja completa** = apertura/cierre de caja
