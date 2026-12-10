@@ -897,6 +897,7 @@ Hallazgos clave para la tienda:
   Causa: Supabase Site URL era `https://compratelosv.github.io/auth.html`. Fix: `account.js` redirectTo→
   `/cuenta.html`; Supabase URL Configuration Site URL→`https://compratelosv.com/` + Redirect URLs
   `cuenta.html`/`reset.html`; `404.html` rehecho con la paleta de la tienda (antes tenía la brutalista vieja).
+  **✅ VERIFICADO end-to-end por el usuario:** correo llega → enlace cae en `cuenta.html` → formulario → contraseña cambiada.
 
 ## Correo del dominio (@compratelosv.com) — OPERATIVO ✅ (2026-12-09)
 
