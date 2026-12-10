@@ -161,7 +161,7 @@ declare
   v_code text;
   v_n int := 0;
 begin
-  if new.status = 'entregado' and coalesce(old.status,'') <> 'entregado' and new.user_id is not null then
+  if new.status = 'entregado' and old.status is distinct from 'entregado' and new.user_id is not null then
     select referrer_id into v_referrer from public.ts_referrals
       where referred_id = new.user_id and status = 'pendiente';
     if v_referrer is not null then
