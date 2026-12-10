@@ -941,6 +941,14 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 
 **Estado:** OBSERVACIÓN para ejecutar LUEGO (el usuario está probando el re-registro de activateporlaconvivencia@gmail.com).
 
+## Corrección: verificación WhatsApp (2026-12-10)
+
+- **Bug corregido:** había **dos elementos con `id="vPhone"`** (un `<b>` de "Mis datos" y el
+  `<input>` del formulario). `getElementById('vPhone')` devolvía el `<b>` (sin `.value`) →
+  `TypeError: Cannot read properties of undefined (reading 'trim')` y el botón "Enviar código"
+  no hacía nada. Se renombró el `<b>` a `vPhoneDisplay` (HTML + `setTxt`). Verificado: 1 solo
+  `id="vPhone"` (el input) y el envío funciona.
+
 ## Teléfono real + Sistema de referidos (2026-12-10)
 
 - **Verificación de teléfono ahora REAL:** `ts_request_phone_code` envía el código por WhatsApp
