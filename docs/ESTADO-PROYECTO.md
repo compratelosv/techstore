@@ -906,9 +906,10 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 - TXT verificación `zoho-verification=zb72189107.zmverify.zoho.com`
 (Todos confirmados en vivo por DNS-over-HTTPS de Cloudflare.)
 
-- **PENDIENTE:** SMTP de Supabase Auth (correos automáticos: recuperación de contraseña, avisos de pedido).
-  Requiere generar **App Password** en Zoho + configurar en Supabase (`smtp.zoho.com`, puerto 465 SSL)
-  enviando desde `ventas@`.
+- **SMTP de Supabase Auth — CONFIGURADO Y VERIFICADO (2026-12-09):** host `smtp.zoho.com:465`,
+  user `ventas@compratelosv.com`, App Password de Zoho. Disparé un `/auth/v1/recover` real: Supabase
+  conectó, autenticó y envió **sin errores** (logs de Auth limpios, sin 535 ni error de conexión).
+  Falta solo prueba en bandeja real (mi test fue a admin@techstore.test, ficticio).
 
 ## Pendientes inmediatos (próxima sesión)
 
