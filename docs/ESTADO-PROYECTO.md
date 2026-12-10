@@ -941,6 +941,20 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 
 **Estado:** OBSERVACIÓN para ejecutar LUEGO (el usuario está probando el re-registro de activateporlaconvivencia@gmail.com).
 
+## Clientes fríos — OTP por plantilla (2026-12-10)
+
+- **Método de pago VERIFICADO** en la WABA `2719248751879514` "Compratelosv" (Visa ****1085,
+  cuenta APPROVED + business verification verified). Desbloquea la entrega de plantillas.
+- **Plantilla creada por API**: `otp_verificacion` (AUTHENTICATION, es) — id `2350526762154950`.
+  Al crearla quedó **PENDING** (revisión de Meta, de minutos a horas).
+- **`wa-code` v2 desplegado**: acepta `{to, codigo, template, texto, texto_fallback}`. Intenta la
+  **plantilla** (sirve para fríos); si falla (132001 mientras PENDING u otra), cae al **texto libre**
+  (solo dentro de 24 h). Probado: plantilla → 132001 (PENDING), respaldo texto → "enviado" ✅.
+- **`ts_request_phone_code`** ahora pasa `codigo+template:'otp_verificacion'+texto_fallback`.
+  Migración: `supabase/migrations/20261210_otp_template.sql`.
+- **Pendiente**: que Meta apruebe `otp_verificacion`. Al aprobar, los clientes fríos reciben el OTP
+  automáticamente sin más cambios. WABA id revelado por la UI de facturación (2719248751879514).
+
 ## Corrección: verificación WhatsApp (2026-12-10)
 
 - **Bug corregido:** había **dos elementos con `id="vPhone"`** (un `<b>` de "Mis datos" y el
