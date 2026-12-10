@@ -137,7 +137,7 @@ document.getElementById('rSend').addEventListener('click', async () => {
   btn.textContent = 'Enviando…';
   try {
     const { error } = await sb.auth.resetPasswordForEmail(email, {
-      redirectTo: location.origin + location.pathname,
+      redirectTo: location.origin + '/cuenta.html',
     });
     if (error) throw error;
     // Supabase nunca revela si el correo tiene cuenta: respondemos igual siempre.

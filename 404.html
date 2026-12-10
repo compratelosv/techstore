@@ -1,53 +1,77 @@
 <!DOCTYPE html>
 <html lang="es-SV">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Página no encontrada · TechStore SV</title>
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0a0a0a">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      background: #0a0a0a; color: #e8e8e8; text-align: center; padding: 1.5rem;
-      font-family: 'Space Mono', ui-monospace, Menlo, monospace;
-    }
-    .caja { max-width: 32rem; }
-    .marca { color: #ff3300; font-weight: 700; letter-spacing: .04em; font-size: .8rem; }
-    h1 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
-    p { color: #8a8a8a; font-size: .88rem; line-height: 1.6; margin: 0 0 1.3rem; }
-    a.bt { display: inline-block; padding: .75rem 1.3rem; background: #ff3300; color: #0a0a0a;
-      text-decoration: none; font-weight: 700; border-radius: 4px; }
-    a.bt:focus-visible { outline: 3px solid #e8e8e8; outline-offset: 3px; }
-    .ruta { word-break: break-all; color: #4a4a4a; font-size: .75rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Página no encontrada · Compratelosv</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/favicon.svg">
+<meta name="theme-color" content="#f8fafc" id="themeColor">
+<script>
+  try {
+    var t = localStorage.getItem('ts_tema');
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+  :root{
+    --bg:#f8fafc; --card:#ffffff; --bg3:#f1f5f9; --line:#e2e8f0;
+    --txt:#0f172a; --mute:#64748b; --acc:#4f46e5; --acc2:#4338ca;
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b1020; --card:#121a30; --bg3:#1a2440; --line:#25314e;
+    --txt:#e8ecf6; --mute:#93a0bd; --acc:#6366f1; --acc2:#4f46e5;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(1100px 420px at 50% -12%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 70%),
+      var(--bg);
+    color:var(--txt);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  .shell{width:100%; max-width:400px; text-align:center}
+  .logo{
+    width:46px;height:46px;border-radius:12px;display:grid;place-items:center;margin:0 auto 1.1rem;
+    background:#fff; color:#4338ca; border:1px solid #c7d2fe; font-weight:800; font-size:18px; letter-spacing:-.03em;
+  }
+  .tag{color:var(--acc); font-weight:700; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; margin-bottom:.55rem}
+  h1{font-size:1.35rem; line-height:1.2; margin:0 0 .5rem; letter-spacing:-.01em}
+  p{color:var(--mute); font-size:.92rem; line-height:1.55; margin:0 0 1.4rem}
+  a.bt{display:inline-flex; align-items:center; justify-content:center; padding:.85rem 1.5rem; background:var(--acc); color:#fff;
+    text-decoration:none; font-weight:700; border-radius:11px; min-height:48px}
+  a.bt:focus-visible{outline:3px solid var(--acc2); outline-offset:3px}
+  .ruta{word-break:break-all; color:var(--mute); font-size:.72rem; margin-top:1.3rem; opacity:.7}
+  footer{margin-top:2rem; font-size:.75rem; color:var(--mute); line-height:1.5; border-top:1px solid var(--line); padding-top:1rem}
+  footer strong{color:var(--txt)}
+</style>
 </head>
 <body>
-  <div class="caja">
-    <div class="marca">TECHSTORE SV</div>
-    <h1>Esa página no existe</h1>
-    <p>Puede ser un enlace viejo. La tienda está completa en la portada.</p>
-    <a class="bt" href="/">Ir a la tienda</a>
-    <p class="ruta" id="ruta"></p>
-  </div>
-  <script>
-    // Enlaces viejos de la etapa /techstore/ se reubican en la raíz.
-    (function () {
-      var p = location.pathname;
-      var destino = null;
-      if (p.indexOf('/techstore/') === 0) destino = p.slice('/techstore'.length);
-      else if (p === '/techstore') destino = '/';
-      if (destino) { location.replace(destino + location.search + location.hash); return; }
-      document.getElementById('ruta').textContent = p;
-    })();
-  </script>
-<footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
-  <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
-</footer>
-
+<div class="shell">
+  <div class="logo">TS</div>
+  <div class="tag">Compratelosv</div>
+  <h1>Esa página no existe</h1>
+  <p>Puede ser un enlace viejo. La tienda está completa en la portada.</p>
+  <a class="bt" href="/">Ir a la tienda</a>
+  <p class="ruta" id="ruta"></p>
+  <footer>
+    Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.
+  </footer>
+</div>
+<script>
+  // Enlaces viejos de la etapa /techstore/ se reubican en la raíz.
+  (function () {
+    var p = location.pathname;
+    var destino = null;
+    if (p.indexOf('/techstore/') === 0) destino = p.slice('/techstore'.length);
+    else if (p === '/techstore') destino = '/';
+    if (destino) { location.replace(destino + location.search + location.hash); return; }
+    var r = document.getElementById('ruta'); if (r) r.textContent = p;
+  })();
+</script>
 </body>
 </html>
