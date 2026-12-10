@@ -717,7 +717,7 @@ async function renderPackages(order, items) {
         <b id="pkgCount" class="mono" style="min-width:22px;text-align:center">${total}</b>
         <button class="btn sm" id="pkgPlus" type="button">+</button>
       </div>
-      <a class="btn sm primary" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨 Imprimir etiquetas</a>
+      <a class="btn sm primary" href="sticker.html?id=${order.id}&t=${Date.now()}" target="_blank" rel="noopener">🖨 Imprimir etiquetas</a>
     </div>
     ${total > 1 ? `<p class="small muted" style="margin:0 0 .6rem">Todos los bultos comparten el mismo pedido; cada sticker dice qué bulto es.</p>` : ''}
     ${pkgs.map((p) => `
@@ -727,7 +727,7 @@ async function renderPackages(order, items) {
             <b class="mono" style="font-size:.86rem">${esc(p.label || 'Bulto ' + p.seq)}</b>
             <div class="small muted mono">${esc(p.qr_code)}</div>
           </div>
-          <a class="btn sm ghost" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨</a>
+          <a class="btn sm ghost" href="sticker.html?id=${order.id}&t=${Date.now()}" target="_blank" rel="noopener">🖨</a>
         </div>
         <div class="small" style="margin-top:.45rem"><b>Contenido:</b></div>
         ${(items || []).map((it) => `
@@ -1099,7 +1099,7 @@ async function openOrder(id) {
       </div>`,
     foot: `
       ${['en_preparacion', 'listo', 'en_ruta', 'entregado'].includes(order.status)
-        ? `<a class="btn primary" href="sticker.html?id=${order.id}" target="_blank" rel="noopener">🖨 Imprimir etiqueta</a>`
+        ? `<a class="btn primary" href="sticker.html?id=${order.id}&t=${Date.now()}" target="_blank" rel="noopener">🖨 Imprimir etiqueta</a>`
         : ''}
       ${NEXT_ACTION[order.status]
         ? `<button class="btn" data-advance="${order.status}">${NEXT_ACTION[order.status].label}</button>`
@@ -1157,7 +1157,7 @@ async function openOrder(id) {
       }
 
       if (esPrep) {
-        const url = `sticker.html?id=${order.id}`;
+        const url = `sticker.html?id=${order.id}&t=${Date.now()}`;
         let abrio = false;
         if (winEtiqueta) { try { winEtiqueta.location.href = url; abrio = true; } catch { abrio = false; } }
         if (!abrio) { const w2 = window.open(url, '_blank'); abrio = !!w2; }
@@ -1411,7 +1411,7 @@ async function renderDeliveries() {
         ${o.ship_notes ? `<div class="small muted">Nota: ${esc(o.ship_notes)}</div>` : ''}
         <div class="row" style="gap:.4rem;margin-top:.55rem;flex-wrap:wrap">
           ${tel ? `<a class="btn sm ghost" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}
-          <a class="btn sm ghost" href="sticker.html?id=${o.id}" target="_blank" rel="noopener">🏷️ Etiqueta</a>
+          <a class="btn sm ghost" href="sticker.html?id=${o.id}&t=${Date.now()}" target="_blank" rel="noopener">🏷️ Etiqueta</a>
           ${o.status === 'entregado' ? `<a class="btn sm ghost" href="documento.html?order=${o.id}&tipo=ticket" target="_blank">🧾 Ticket</a>` : ''}
           ${activo && puedeEscanear && !casos.length
             ? `<button class="btn sm primary" data-cr-scan="${o.id}">
