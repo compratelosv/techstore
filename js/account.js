@@ -105,6 +105,7 @@ function ocultarTodo() {
   signupForm.hidden = true;
   switchBox.hidden = true;
   document.getElementById('pendingBox').hidden = true;
+  const cbox = document.getElementById('confirmadoBox'); if (cbox) cbox.hidden = true;
   recoverBox.hidden = true;
   resetBox.hidden = true;
 }
@@ -155,6 +156,7 @@ document.getElementById('rSend').addEventListener('click', async () => {
 
 /* --- volver desde el enlace del correo --- */
 let modoRecuperacion = false;
+let nuevoConfirmado = new URLSearchParams(location.search).get('confirmado') === '1';
 
 function mostrarReset() {
   modoRecuperacion = true;
@@ -167,6 +169,15 @@ function mostrarReset() {
 
 sb.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') mostrarReset();
+  if (event === 'SIGNED_IN') {
+    // correo recién confirmado (pestaña del enlace) o confirmado en otra pestaña
+    const pb = document.getElementById('pendingBox');
+    if (nuevoConfirmado || (pb && !pb.hidden)) {
+      document.getElementById('authView').hidden = false;
+      document.getElementById('accountView').hidden = true;
+      mostrarConfirmado();
+    }
+  }
 });
 if (/type=recovery|access_token=/.test(location.hash)) mostrarReset();
 
@@ -210,6 +221,14 @@ function mostrarPendiente(email) {
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+function mostrarConfirmado() {
+  ocultarTodo();
+  const t = document.getElementById('authTitle'); if (t) t.textContent = '¡Cuenta confirmada!';
+  const cb = document.getElementById('confirmadoBox');
+  if (cb) { cb.hidden = false; cb.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+document.getElementById('finishBtn')?.addEventListener('click', () => { location.href = 'index.html'; });
+
 document.getElementById('resendBtn').addEventListener('click', async () => {
   const btn = document.getElementById('resendBtn');
   const st = document.getElementById('resendState');
@@ -219,7 +238,7 @@ document.getElementById('resendBtn').addEventListener('click', async () => {
     const { error } = await sb.auth.resend({
       type: 'signup',
       email: correoPendiente,
-      options: { emailRedirectTo: location.origin + location.pathname.replace(/\/[^/]*$/, '/') + 'index.html?confirmado=1' },
+      options: { emailRedirectTo: location.origin + location.pathname.replace(/\/[^/]*$/, '/') + 'cuenta.html?confirmado=1' },
     });
     if (error) throw error;
     st.textContent = 'Enviado de nuevo. Esperá un minuto antes de pedir otro.';
@@ -265,7 +284,7 @@ signupForm.addEventListener('submit', async (e) => {
           apellidos,
           phone: telPendiente || null,
         },
-        emailRedirectTo: `${homeUrl}index.html?confirmado=1`,
+        emailRedirectTo: `${homeUrl}cuenta.html?confirmado=1`,
       },
     });
     if (error) throw error;
@@ -971,6 +990,13 @@ async function render() {
     // estamos eligiendo contraseña nueva: no pisar ese formulario
     authView.hidden = false;
     accountView.hidden = true;
+    return;
+  }
+  if (nuevoConfirmado && user) {
+    // correo recién confirmado: pantalla "listo", todavía no la cuenta
+    document.getElementById('authView').hidden = false;
+    document.getElementById('accountView').hidden = true;
+    mostrarConfirmado();
     return;
   }
   if (!user) {
