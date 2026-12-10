@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Ficha de entrega · Compratelosv</title>
+<link rel="stylesheet" href="css/admin.css?v=b62b597d">
+<style>
+  body{background:#e5e7eb;color:#000;padding-top:64px;font-family:system-ui}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;gap:.5rem;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;padding:.6rem 1rem;box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}
+  .topbar .btn{width:auto;min-width:120px}
+  .tools{max-width:780px;margin:1rem auto .5rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;padding:0 1rem}
+  .tools .f{display:flex;flex-direction:column;font-size:12px;color:#333;gap:2px}
+  .tools input,.tools select{padding:.4rem .5rem;border:1px solid #9ca3af;border-radius:6px;font:600 13px system-ui}
+  .sheet{max-width:780px;margin:.5rem auto 2rem;background:#fff;padding:18mm 16mm;border-radius:10px;box-shadow:0 8px 30px -12px rgba(0,0,0,.3)}
+  .brand{font:800 22px ui-monospace,monospace;letter-spacing:.02em}
+  .sub{color:#555;font-size:12px;margin:2px 0 16px}
+  h1{font-size:17px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.03em}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;font-size:13px;margin-bottom:14px}
+  .meta b{display:inline-block;min-width:96px;color:#333}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}
+  th{background:#f3f4f6;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.02em}
+  .tag{display:inline-block;padding:1px 6px;border-radius:999px;background:#ecfdf5;color:#065f46;font:700 10px ui-monospace,monospace}
+  .bultos{color:#111;font:600 11px ui-monospace,monospace}
+  .firma{margin-top:22mm;display:grid;grid-template-columns:1fr 1fr;gap:30px}
+  .firma div{border-top:1px solid #333;padding-top:6px;font-size:12px;text-align:center}
+  .total{text-align:right;font-weight:700;margin-top:10px;font-size:13px}
+  .empty{color:#666;font-size:13px;padding:10px 0}
+  @media print{
+    body{background:#fff;padding:0}
+    .topbar,.tools{display:none !important}
+    .sheet{box-shadow:none;border-radius:0;margin:0;max-width:none;padding:12mm}
+    @page{size:A4;margin:10mm}
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <button class="btn primary" id="printBtn">Imprimir</button>
+    <a class="btn" href="admin.html">Volver al panel</a>
+  </div>
+  <div class="tools">
+    <div class="f"><label for="fDate">Fecha</label><input type="date" id="fDate"></div>
+    <div class="f"><label for="fCourier">Transportista</label><select id="fCourier"><option value="">Todos</option></select></div>
+    <button class="btn" id="reloadBtn">Ver</button>
+  </div>
+  <div class="sheet" id="sheet"><p class="empty">Cargando…</p></div>
+  <script type="module" src="js/ficha-entrega.js?v=1a369f10"></script>
+</body>
+</html>

@@ -1315,10 +1315,20 @@ function openAssignCourier(orderId) {
         <p class="small muted" style="margin:0">El transportista verá el pedido en su pantalla con la dirección y podrá marcarlo “en ruta” y “entregado”.</p>
       </div>`,
     foot: `<button class="btn primary" id="courierSave">Guardar</button>
+           <a class="btn ghost" id="courierFicha" target="_blank" rel="noopener" href="ficha-entrega.html">Ficha de entrega</a>
            <button class="btn ghost" id="courierCancel">Cancelar</button>`,
   });
 
   $('#courierCancel').onclick = closeDrawer;
+  {
+    const _hoy = new Date().toISOString().slice(0, 10);
+    const _setFicha = () => {
+      const c = $('#courierPick').value;
+      $('#courierFicha').href = `ficha-entrega.html?date=${_hoy}${c ? '&courier=' + c : ''}`;
+    };
+    _setFicha();
+    $('#courierPick').addEventListener('change', _setFicha);
+  }
   $('#courierSave').onclick = async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
