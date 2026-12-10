@@ -156,7 +156,8 @@ document.getElementById('rSend').addEventListener('click', async () => {
 
 /* --- volver desde el enlace del correo --- */
 let modoRecuperacion = false;
-let nuevoConfirmado = /type=signup/.test(location.hash || '') || new URLSearchParams(location.search).get('confirmado') === '1';
+let _hash0 = location.hash || '';
+let nuevoConfirmado = /type=signup/.test(_hash0) || (/access_token=/.test(_hash0) && !/type=recovery/.test(_hash0)) || new URLSearchParams(location.search).get('confirmado') === '1';
 
 function mostrarReset() {
   modoRecuperacion = true;
@@ -179,7 +180,7 @@ sb.auth.onAuthStateChange((event) => {
     }
   }
 });
-if (/type=recovery|access_token=/.test(location.hash)) mostrarReset();
+if (/type=recovery/.test(location.hash || '')) mostrarReset();
 
 document.getElementById('nSave').addEventListener('click', async () => {
   const p1 = document.getElementById('nPass').value;
