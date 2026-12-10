@@ -896,8 +896,8 @@ Hallazgos clave para la tienda:
 
 ## Correo del dominio (@compratelosv.com) — OPERATIVO ✅ (2026-12-09)
 
-Proveedor: **Zoho Mail** — plan **Lite $1/usuario/mes** (el "Forever Free" está bloqueado por región; solo en ciertos DC).
-Buzón: **`ventas@compratelosv.com`** creado y verificado en Zoho ("Todos los registros verificados").
+Proveedor: **Zoho Mail** — plan **Lite $1/usuario/mes**. El "Forever Free" NO está en su región, así que Zoho dio **trial de 15 días** (~vence 2026-12-24). **Decisión 2026-12-09: usar el trial y comprar Mail Lite antes del vencimiento** (si vence sin pagar: correo desactivado y datos borrados a los 30 días).
+Buzón: **`ventas@compratelosv.com`** creado y verificado ("Todos los registros verificados").
 
 DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado vía API:
 - MX `mx.zoho.com`(10)/`mx2`(20)/`mx3`(50)
