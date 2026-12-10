@@ -2,6 +2,20 @@
 import { sb, money, esc, toast, mountHeader, getUser, getProfile, errMessage, fmtDate, STATUS_LABEL,
   citaDia, citaHora, citaRango, ROL_LABEL } from './core.js?v=765845e7';
 
+/* Diagnóstico temporal: muestra cualquier error JS como franja roja (tocar para cerrar) */
+function _mostrarErrorJs(msg) {
+  let d = document.getElementById('_jsErr');
+  if (!d) {
+    d = document.createElement('div'); d.id = '_jsErr'; d.title = 'Tocar para cerrar';
+    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;padding:10px 14px;font:13px/1.45 system-ui,sans-serif;white-space:pre-wrap;cursor:pointer';
+    d.onclick = () => d.remove();
+    document.body.appendChild(d);
+  }
+  d.textContent = msg;
+}
+window.addEventListener('error', (e) => _mostrarErrorJs('Error JS: ' + (e.message || (e.error && e.error.message) || 'desconocido')));
+window.addEventListener('unhandledrejection', (e) => _mostrarErrorJs('Error promesa: ' + ((e.reason && (e.reason.message || e.reason)) || 'desconocido')));
+
 const authView = document.getElementById('authView');
 const accountView = document.getElementById('accountView');
 const authTitle = document.getElementById('authTitle');
