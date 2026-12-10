@@ -941,6 +941,23 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 
 **Estado:** OBSERVACIÓN para ejecutar LUEGO (el usuario está probando el re-registro de activateporlaconvivencia@gmail.com).
 
+## Teléfono real + Sistema de referidos (2026-12-10)
+
+- **Verificación de teléfono ahora REAL:** `ts_request_phone_code` envía el código por WhatsApp
+  (`net.http_post` → `wa-code`) cuando `phone_mode='real'` (ya activado en `ts_settings.security`).
+  ⚠️ Para clientes FRÍOS (sin mensaje previo en 24 h) Meta rechaza el texto libre (131047) hasta crear
+  plantilla de autenticación + método de pago (pendiente manual).
+- **Sistema de referidos IMPLEMENTADO** (antes: funciones inexistentes, código vacío):
+  - `ts_gen_referral_code()`: código único 6 chars (sin O/0/I/1/L).
+  - Trigger `ts_profiles_set_referral` (BEFORE INSERT): genera el código al crear el cliente.
+  - Tabla `ts_referrals` (referrer_id, referred_id único, status pendiente/calificado) + RLS.
+  - `ts_my_referral()`: devuelve `{code, exitosos, limite_anual:10, disponibles}` (para la tarjeta).
+  - `ts_redeem_referral(p_code)`: registra el referido al registrarse con el código.
+  - Trigger `ts_orders_referral_qualify`: al entregar el pedido del invitado → marca calificado y
+    da cupón 10% (`ts_promos` kind='cupon', name 'Referido 10%') al que invitó.
+  - Backfill: 4 perfiles `null` recibieron código; verificado 0 sin código, 0 duplicados.
+  - Migración: `supabase/migrations/20261210_phone_real_referidos.sql`.
+
 ## Pendientes inmediatos (próxima sesión)
 
 1. **Ventas/Caja** (alcance definido 2026-12-09): **caja completa** = apertura/cierre de caja
