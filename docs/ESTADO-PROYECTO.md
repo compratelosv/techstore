@@ -893,6 +893,10 @@ Hallazgos clave para la tienda:
   reciben el código por WhatsApp (caen al correo de respaldo).
 - Se corrigió `ROLES` en `staff.html`: tenía `manager`/`superadmin` (no existen en el enum
   `ts_staff_role`) y faltaban `operador`/`contador`/`community_manager`.
+- **Recuperación cliente — enlace roto corregido (2026-12-09):** el enlace iba a `auth.html` viejo (404).
+  Causa: Supabase Site URL era `https://compratelosv.github.io/auth.html`. Fix: `account.js` redirectTo→
+  `/cuenta.html`; Supabase URL Configuration Site URL→`https://compratelosv.com/` + Redirect URLs
+  `cuenta.html`/`reset.html`; `404.html` rehecho con la paleta de la tienda (antes tenía la brutalista vieja).
 
 ## Correo del dominio (@compratelosv.com) — OPERATIVO ✅ (2026-12-09)
 
