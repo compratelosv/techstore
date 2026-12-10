@@ -4001,6 +4001,17 @@ $('#usrSearch')?.addEventListener('input', (e) => {
   pintarUsuarios();
 });
 
+$('#btnClearUsers')?.addEventListener('click', () => {
+  USERS.q = '';
+  USERS.role = 'all';
+  USERS.active = 'all';
+  saveUsersPrefs();
+  const s = document.getElementById('usrSearch');
+  if (s) s.value = '';
+  pintarUsuarios();
+  toast('Filtros limpiados', 'ok');
+});
+
 $('#usersTable')?.querySelector('thead')?.addEventListener('click', (e) => {
   if (e.target.closest('.th-sel')) return; // el desplegable filtra, no ordena
   const th = e.target.closest('th[data-sort]');

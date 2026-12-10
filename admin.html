@@ -379,7 +379,10 @@
       <div class="panel" style="margin-bottom:.8rem">
         <div class="row wrap" style="gap:.5rem;align-items:center">
           <div class="usr-chips" id="usrRoleChips"></div>
-          <input id="usrSearch" placeholder="Buscar por nombre o correo" style="max-width:230px;margin-left:auto" aria-label="Buscar usuario">
+          <div style="margin-left:auto;display:flex;gap:.4rem;align-items:center">
+            <input id="usrSearch" placeholder="Buscar por nombre o correo" style="max-width:230px" aria-label="Buscar usuario">
+            <button type="button" class="btn sm ghost" id="btnClearUsers" title="Limpiar búsqueda y filtros">✕ Limpiar</button>
+          </div>
         </div>
       </div>
 
@@ -854,7 +857,7 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=9026a46a"></script>
+<script type="module" src="js/admin.js?v=1d8da011"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>
