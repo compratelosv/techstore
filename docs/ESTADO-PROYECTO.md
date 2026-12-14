@@ -1054,5 +1054,11 @@ toca hashes de 6+ hex). Resultado: un visitante con el JS viejo en caché podía
 Se quitó el `?v=1` y ahora todos llevan hash de contenido real (`pos-page.js?v=2971100e`, etc.).
 Verificado en vivo contra `https://compratelosv.com/`.
 
+**Redirect del cajero corregido (mismo día).** `staff.html` mandaba al rol `cajero` a
+`admin.html#pos` (POS incrustado viejo, sin arqueo ni reporte); ahora entra directo a `pos.html`
+(una línea: `if (role === 'cajero') return 'pos.html'`). Verificado en vivo. Queda como
+observación: el rol `vendedor` sigue cayendo en `admin.html` (vista `#pos` vieja) — si se quiere
+igual al cajero, es el mismo cambio de una línea.
+
 **Nota:** quedó commiteado `docs/SEGURIDAD-AUDITORIA.md` (plan de auditoría, sin secretos, hecho
 por una sesión anterior) que estaba sin commitear; se espeja al sitio público como el resto de `docs/`.
