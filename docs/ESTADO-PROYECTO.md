@@ -982,9 +982,9 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 
 ## Pendientes inmediatos (próxima sesión)
 
-1. **Ventas/Caja** (alcance definido 2026-12-09): **caja completa** = apertura/cierre de caja
-   (con arqueo) + ventas de mostrador (POS) + reporte de ventas del día. Arrancar inspeccionando
-   el POS existente (`admin.html#pos`, `css/pos.css`). Después de Ventas/Caja: **Bodega y Gerencia**.
+1. ~~Ventas/Caja~~ **HECHO (2026-12-14): caja completa en el POS** — cierre con arqueo por
+   denominación + reporte de ventas del día (el panel ya tenía caja y ventas). Siguiente frente:
+   **Bodega y Gerencia** (los paneles que faltan construir).
 2. Los 12 pedidos dicen "Entregados" con fechas vacías: son datos de prueba, no un fallo.
 
 **Regla de fichas cerradas (2026-12-09)**
@@ -1030,3 +1030,29 @@ Objetivo: mostrar las últimas fotos de Instagram (cuenta Business/Creator) en l
 4. Pegar ambos en Panel → Configuración → Redes y APIs → Instagram → Guardar.
 
 **Pendiente técnico:** el token de larga duración vence a los 60 días (Meta no lo renueva solo); para permanencia real hay que pasar a un **System User** de Business Manager (token permanente). El código ya es agnóstico al token.
+
+---
+
+## Caja completa en el POS + cache-busting (2026-12-14)
+
+**Caja en el mostrador terminada.** El panel (`admin.html`) ya tenía caja con arqueo y reporte
+de ventas; lo que faltaba era completar la caja en la **página POS** (`pos.html`), donde opera
+el cajero desde el teléfono:
+
+- **Arqueo por denominación en el cierre.** El cierre de caja del POS pedía un solo número de
+  efectivo; ahora cuenta por denominación (billetes $100→$1 y monedas, la misma lista que el
+  panel), muestra el total contado y la **diferencia en vivo** (cuadra / sobrante / faltante) y
+  envía `p_breakdown` a `ts_cash_close` (la base ya lo guardaba en `counted_breakdown`).
+- **Reporte de ventas del día.** Botón **Reporte** en la barra del POS → modal con ingresos de
+  hoy, pedidos, ticket promedio, unidades y desglose por forma de pago. Reusa
+  `ts_sales_summary(p_days=1)`.
+- Archivos: `js/pos-page.js`, `pos.html`, `css/pos.css`.
+
+**Cache-busting corregido.** `pos.html`, `rastreo.html`, `reemplazo.html` y `sticker-repl.html`
+tenían referencias con `?v=1` literal, que `tools/stamp_assets.py` no versionaba (su regex solo
+toca hashes de 6+ hex). Resultado: un visitante con el JS viejo en caché podía no ver el cambio.
+Se quitó el `?v=1` y ahora todos llevan hash de contenido real (`pos-page.js?v=2971100e`, etc.).
+Verificado en vivo contra `https://compratelosv.com/`.
+
+**Nota:** quedó commiteado `docs/SEGURIDAD-AUDITORIA.md` (plan de auditoría, sin secretos, hecho
+por una sesión anterior) que estaba sin commitear; se espeja al sitio público como el resto de `docs/`.
