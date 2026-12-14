@@ -63,3 +63,17 @@ body.pos-page{
 
 /* aviso de guardado / error, legible en el sol del mostrador */
 .pos-main .small.muted{line-height:1.35}
+
+/* arqueo: conteo por denominación en el cierre de caja */
+.bill-row{display:flex;align-items:center;gap:.5rem;padding:.22rem 0}
+.bill-row > span:first-child{flex:1}
+.bill-row input{width:64px;text-align:right}
+.bill-row .bill-sub{width:78px;text-align:right}
+
+/* reporte de ventas del día */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.report-cell{
+  background:var(--bg-2);border:1px solid var(--line);border-radius:10px;
+  padding:.6rem;display:flex;flex-direction:column;gap:.2rem;
+}
+.report-cell b{font-size:1.05rem}

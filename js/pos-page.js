@@ -52,6 +52,7 @@ let ocupado = false;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) cargarCaja(); });
 
   $('#cajaBtn').onclick = () => (caja ? modalCerrar() : modalAbrir());
+  $('#cajaReportBtn').onclick = modalReporte;
 })();
 
 function cada(ms, fn) {
@@ -152,22 +153,59 @@ function modalAbrir() {
   });
 }
 
+const BILLS = [
+  [100, 'Billete $100'], [50, 'Billete $50'], [20, 'Billete $20'],
+  [10, 'Billete $10'], [5, 'Billete $5'], [2, 'Billete $2'], [1, 'Billete $1'],
+  [0.5, 'Moneda 50¢'], [0.25, 'Moneda 25¢'], [0.1, 'Moneda 10¢'],
+  [0.05, 'Moneda 5¢'], [0.01, 'Moneda 1¢'],
+];
+
+// suma el conteo por denominación y devuelve { total, breakdown }
+function recalcBills() {
+  let total = 0;
+  const breakdown = {};
+  document.querySelectorAll('#cjBills [data-bill]').forEach((el) => {
+    const v = Number(el.dataset.bill);
+    const n = Math.max(0, Math.floor(Number(el.value) || 0));
+    el.value = n;
+    breakdown[v] = n;
+    total += n * v;
+    const sub = el.closest('.bill-row')?.querySelector('[data-sub]');
+    if (sub) sub.textContent = n ? money(n * v) : '—';
+  });
+  total = Math.round(total * 100) / 100;
+  const ct = $('#cjCountedTotal');
+  if (ct) ct.textContent = money(total);
+  return { total, breakdown };
+}
+
 function modalCerrar() {
   const sum = caja?.summary || {};
+  const esperado = Number(sum.expected || 0);
   abrirModal({
     titulo: `Cerrar caja ${caja?.session?.code || ''}`,
-    pista: `Ventas ${money(sum.sales_total || 0)} · efectivo esperado ${money(sum.expected || 0)}. Contá el efectivo y escribí el total.`,
+    pista: `Ventas ${money(sum.sales_total || 0)} · efectivo esperado ${money(esperado)}. Contá por denominación.`,
     cuerpo: `
-      <div class="field"><label for="cjContado">Efectivo contado *</label>
-        <input id="cjContado" inputmode="decimal" placeholder="0.00"></div>
+      <div class="field"><label>Conteo por denominación</label>
+        <div id="cjBills">
+          ${BILLS.map(([v, label]) => `
+            <div class="bill-row">
+              <span class="small">${label}</span>
+              <input type="number" min="0" step="1" value="0" data-bill="${v}" inputmode="numeric" aria-label="${label}">
+              <span class="small muted bill-sub" data-sub="${v}">—</span>
+            </div>`).join('')}
+        </div>
+        <div class="pos-total" style="margin-top:.5rem"><span>Total contado</span><span id="cjCountedTotal">$0.00</span></div>
+        <div class="small" id="cjDiff" style="margin-top:.3rem"></div>
+      </div>
       <div class="field"><label for="cjNota">Nota (opcional)</label>
         <input id="cjNota" placeholder="Faltó cambio, etc."></div>`,
     textoOk: 'Cerrar caja',
     onOk: async () => {
-      const contado = Number(String($('#cjContado').value || '').replace(',', '.'));
-      if (!Number.isFinite(contado) || contado < 0) return toast('Escribí el efectivo contado', 'err'), false;
+      const { total, breakdown } = recalcBills();
       const { data, error } = await sb.rpc('ts_cash_close', {
-        p_counted: contado,
+        p_counted: total,
+        p_breakdown: breakdown,
         p_notes: $('#cjNota').value.trim() || null,
       });
       if (error) return toast(errMessage(error), 'err'), false;
@@ -176,6 +214,51 @@ function modalCerrar() {
       await cargarCaja();
     },
   });
+
+  // diferencia en vivo mientras el cajero cuenta
+  const upd = () => {
+    const { total } = recalcBills();
+    const d = Math.round((total - esperado) * 100) / 100;
+    const el = $('#cjDiff');
+    if (el) el.innerHTML = d === 0
+      ? '<span style="color:var(--ok,#4ec9a5)">Cuadra exacto ✓</span>'
+      : `<span style="color:${d > 0 ? 'var(--warn,#e3b341)' : 'var(--bad,#f06b6b)'}">${d > 0 ? 'Sobrante' : 'Faltante'} de ${money(Math.abs(d))}</span>`;
+  };
+  $('#cjBills').addEventListener('input', upd);
+  upd();
+}
+
+// reporte de ventas del día (hoy) en el mostrador
+async function modalReporte() {
+  abrirModal({
+    titulo: 'Ventas de hoy',
+    pista: new Date().toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long' }),
+    cuerpo: '<div class="small muted" style="padding:1rem 0;text-align:center">Cargando…</div>',
+    textoOk: 'Cerrar',
+    onOk: () => true,
+  });
+  const { data, error } = await sb.rpc('ts_sales_summary', { p_days: 1 });
+  if (error) {
+    $('#cajaModalBody').innerHTML = `<p class="small muted">${esc(errMessage(error))}</p>`;
+    return;
+  }
+  const t = data.totals || {};
+  const pay = data.by_payment || [];
+  $('#cajaModalBody').innerHTML = `
+    <div class="report-grid">
+      <div class="report-cell"><span class="small muted">Ingresos</span><b>${money(t.revenue)}</b></div>
+      <div class="report-cell"><span class="small muted">Pedidos</span><b>${t.orders || 0}</b></div>
+      <div class="report-cell"><span class="small muted">Ticket prom.</span><b>${money(t.avg_ticket)}</b></div>
+      <div class="report-cell"><span class="small muted">Unidades</span><b>${t.units || 0}</b></div>
+    </div>
+    <div class="small muted" style="margin:.7rem 0 .3rem">Por forma de pago</div>
+    ${pay.length
+      ? pay.map((p) => `
+          <div class="line" style="grid-template-columns:1fr auto;padding:.35rem 0">
+            <span>${esc(String(p.provider))}</span><b>${money(p.revenue)}</b>
+          </div>`).join('')
+      : '<p class="small muted">Sin pagos registrados hoy.</p>'}
+  `;
 }
 
 /* ---------- movimientos de caja (ingreso, retiro, egreso) ---------- */
