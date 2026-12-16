@@ -60,6 +60,7 @@
     <nav class="side-nav" id="sideNav">
       <div class="nav-group">
         <div class="nav-group-title">Operación</div>
+        <button data-view="gerencia" id="navGerencia">📋 Gerencia</button>
         <button data-view="orders" class="active">📦 Pedidos</button>
         <!-- MENÚ -->
         <button data-view="reagendas" id="navReagendas">🔁 Reagendas</button>
@@ -145,6 +146,28 @@
         </div>
         <div id="ordersGrouped" hidden></div>
         <p class="empty small muted" id="ordersEmpty" hidden>No hay pedidos con ese filtro.</p>
+      </div>
+    </section>
+
+    <!-- GERENCIA -->
+    <section id="view-gerencia" class="hidden">
+      <div class="kpis" id="gerenciaKpis"></div>
+
+      <div class="panel">
+        <h3>Pipeline de pedidos</h3>
+        <div class="kpis" id="gerenciaPipeline"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Inventario</h3>
+        <div class="kpis" id="gerenciaInventario"></div>
+        <div class="small muted" style="margin:.7rem 0 .35rem">Bajo stock (1 a 3 unidades)</div>
+        <div id="gerenciaLowStock"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Avisos pendientes</h3>
+        <div id="gerenciaAvisos"></div>
       </div>
     </section>
 
@@ -857,7 +880,7 @@
 <script src="vendor/zxing-library.min.js"></script>
 <script src="vendor/zxing-browser.min.js"></script>
 <script src="vendor/jsbarcode.min.js"></script>
-<script type="module" src="js/admin.js?v=2fe8a8af"></script>
+<script type="module" src="js/admin.js?v=41445693"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>

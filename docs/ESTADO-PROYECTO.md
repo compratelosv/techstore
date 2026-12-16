@@ -1062,3 +1062,30 @@ igual al cajero, es el mismo cambio de una línea.
 
 **Nota:** quedó commiteado `docs/SEGURIDAD-AUDITORIA.md` (plan de auditoría, sin secretos, hecho
 por una sesión anterior) que estaba sin commitear; se espeja al sitio público como el resto de `docs/`.
+
+---
+
+## Simulación empresarial continua (2026-12-15)
+
+Proyecto nuevo: someter la empresa virtual (TechStore SV) a operaciones prolongadas y escenarios
+realistas para descubrir problemas funcionales, tecnológicos, administrativos, operativos y de
+comunicación. Ver skill `business-simulation`.
+
+**Clave de arquitectura (confirmada por Leo):** los "empleados" **no son agentes de Hermes**, son
+las 6 cuentas de staff reales en `ts_profiles` (admin, operador, cajero, vendedor, transportista,
+contador) + 8 clientes. La simulación se autentica como cada rol (credenciales del `.env`) y opera
+con sus permisos reales (RLS/RPC). NO se crean empleados nuevos ni una empresa nueva.
+
+**Estado:** Fase 1 (fundación) terminada y validada. Skill `business-simulation` creada con
+`references/{empleados,clientes,config}.json` + `scripts/auth.py` (login por rol + sonda de solo
+lectura).
+
+**Hallazgo real (ciclo 0):** 4 de 6 empleados no autentican — `admin` y `transportista` con
+contraseña desactualizada en `.env`; `cajero` y `contador` sin credenciales. Solo `operador` y
+`vendedor` operan. RLS de `ts_secrets` correcta (ningún staff la ve). Quedó registrado como
+`REQ-SIM-001` (requisición de acceso, **pendiente de autorización humana** — no se resetearon
+contraseñas).
+
+**Pendiente:** decidir el reset de credenciales (autorización de Leo) → luego `scripts/ciclo.py`,
+tabla `ts_requisiciones` (el sistema viejo fue retirado 2026-12-09), `ts_sim_*` de registro y los
+10 informes.

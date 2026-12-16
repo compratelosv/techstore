@@ -155,6 +155,7 @@ async function boot() {
   $('#navSuppliers').classList.toggle('hidden', !isAdmin);
   $('#navSettings').classList.toggle('hidden', !isAdmin);
   $('#navInventory')?.classList.toggle('hidden', !isAdmin);
+  $('#navGerencia')?.classList.toggle('hidden', !isAdmin);
   $('#navReagendas')?.classList.toggle('hidden',
     !['admin', 'operador', 'vendedor', 'cajero'].includes(state.profile?.role));
   $('#navIncidents')?.classList.toggle('hidden',
@@ -268,6 +269,7 @@ $('#sideNav').addEventListener('click', (e) => {
 });
 
 const TITLES = {
+  gerencia: ['Gerencia', 'Vista general: ventas, caja, pedidos, inventario y avisos'],
   orders: ['Pedidos', 'Todo lo que entró por la tienda y por el punto de venta'],
   reagendas: ['Reagendas', 'Reemplazos y reprogramaciones: motivo, código y cierre'],
   pos: ['Punto de venta', 'Venta presencial: descuenta inventario al cobrar'],
@@ -285,6 +287,7 @@ const TITLES = {
 
 // enlaces directos: admin.html#pedidos, #preparacion, #pos, #ventas, #usuarios, #configuracion, #inventario
 const HASH_TO_VIEW = {
+  gerencia: 'gerencia',
   pedidos: 'orders', orders: 'orders',
   pos: 'pos',
   caja: 'cash', cash: 'cash',
@@ -300,6 +303,7 @@ const HASH_TO_VIEW = {
   facturacion: 'fiscal', fiscal: 'fiscal',
 };
 const VIEW_TO_HASH = {
+  gerencia: 'gerencia',
   orders: 'pedidos', pos: 'pos', cash: 'caja',
   promos: 'promos',
   reagendas: 'reagendas',
@@ -324,7 +328,7 @@ function setView(view, { syncHash = true } = {}) {
   // Solo el CEO entra a inventario, promos, proveedores, usuarios y configuración,
   // aunque escriba el hash a mano. Facturación también la consulta el contador.
   const rolActual = state.profile?.role;
-  const soloAdmin = ['inventory', 'promos', 'suppliers', 'users', 'settings'];
+  const soloAdmin = ['inventory', 'promos', 'suppliers', 'users', 'settings', 'gerencia'];
   const fiscalOk = rolActual === 'admin' || rolActual === 'contador';
   if (view === 'reagendas' && !['admin', 'operador', 'vendedor', 'cajero'].includes(rolActual)) {
     view = 'orders';
@@ -353,7 +357,7 @@ function setView(view, { syncHash = true } = {}) {
   if (hKey && HASH_TO_VIEW[hKey] === view) { /* el hash ya es válido: conserva sub-pestaña */ }
   else history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
   $$('#sideNav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  ['orders', 'reagendas', 'pos', 'cash', 'promos', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'incidents', 'fiscal'].forEach((v) => {
+  ['gerencia', 'orders', 'reagendas', 'pos', 'cash', 'promos', 'customers', 'suppliers', 'sales', 'users', 'settings', 'inventory', 'incidents', 'fiscal'].forEach((v) => {
     const sec = $(`#view-${v}`);
     if (sec) sec.classList.toggle('hidden', v !== view);
   });
@@ -363,6 +367,7 @@ function setView(view, { syncHash = true } = {}) {
     history.replaceState(null, '', `#${VIEW_TO_HASH[view]}`);
   }
   closeMobileMenu();
+  if (view === 'gerencia') renderGerencia();
   if (view === 'orders') { renderOrders(); }
   if (view === 'reagendas') renderReagendas();
   if (view === 'inventory') renderInventory();
@@ -4654,6 +4659,92 @@ $('#salesExport').addEventListener('click', () => {
   URL.revokeObjectURL(url);
   toast('CSV descargado');
 });
+
+/* ---------------- Gerencia (vista general del negocio) ---------------- */
+async function renderGerencia() {
+  const K = $('#gerenciaKpis');
+  K.innerHTML = '<div class="kpi"><span>Ventas</span><b>…</b></div>';
+
+  if (!state.products || !state.products.length) await loadProducts();
+
+  const activos = ['pendiente_pago', 'pagado', 'en_preparacion', 'listo', 'en_ruta'];
+  const desde30 = new Date(Date.now() - 30 * 864e5).toISOString();
+
+  const [hoy, semana, caja, avisos, incidencias, enCurso, entregados, cancelados] = await Promise.all([
+    sb.rpc('ts_sales_summary', { p_days: 1 }),
+    sb.rpc('ts_sales_summary', { p_days: 7 }),
+    sb.rpc('ts_cash_current'),
+    sb.rpc('ts_admin_alerts_list', { p_limit: 10 }),
+    sb.rpc('ts_admin_incidents', { p_scope: 'abiertos' }),
+    sb.from('ts_orders').select('status').in('status', activos),
+    sb.from('ts_orders').select('id', { count: 'exact', head: true }).eq('status', 'entregado').gte('created_at', desde30),
+    sb.from('ts_orders').select('id', { count: 'exact', head: true }).eq('status', 'cancelado').gte('created_at', desde30),
+  ]);
+
+  if (hoy.error) return toast(errMessage(hoy.error), 'err');
+
+  const h = hoy.data?.totals || {};
+  const s = semana.data?.totals || {};
+  const prev = semana.data?.previous || {};
+  const cajaAbierta = !caja.error && !!caja.data;
+  const cajaEsperado = cajaAbierta ? caja.data.summary?.expected : null;
+
+  const statuses = enCurso.data || [];
+  const cuenta = (st) => statuses.filter((r) => r.status === st).length;
+  const delta7 = pct(Number(s.revenue) || 0, Number(prev.revenue) || 0);
+
+  K.innerHTML = `
+    <div class="kpi"><span>Ventas hoy</span><b>${money(h.revenue)}</b><span class="k-sub">${h.orders || 0} pedidos · ticket ${money(h.avg_ticket)}</span></div>
+    <div class="kpi"><span>Ventas 7 días</span><b>${money(s.revenue)}</b>${deltaBadge(delta7)}</div>
+    <div class="kpi"><span>Caja abierta</span><b>${cajaAbierta ? money(cajaEsperado) : '—'}</b><span class="k-sub">${cajaAbierta ? 'debería haber' : 'sin turno abierto'}</span></div>
+    <div class="kpi"><span>Pedidos en curso</span><b>${statuses.length}</b><span class="k-sub">sin entregar</span></div>
+    <div class="kpi"><span>Incidencias abiertas</span><b>${(incidencias.data || []).length}</b></div>
+    <div class="kpi"><span>Avisos</span><b>${(avisos.data || []).length}</b></div>
+  `;
+
+  const filas = [
+    ['Pendiente de pago', 'pendiente_pago', cuenta('pendiente_pago'), 'var(--bad,#f06b6b)'],
+    ['Pagado', 'pagado', cuenta('pagado'), 'var(--ok,#4ec9a5)'],
+    ['En preparación', 'en_preparacion', cuenta('en_preparacion'), 'var(--accent,#6ea8fe)'],
+    ['Listo', 'listo', cuenta('listo'), 'var(--accent,#6ea8fe)'],
+    ['En ruta', 'en_ruta', cuenta('en_ruta'), 'var(--accent,#6ea8fe)'],
+    ['Entregado (30d)', 'entregado', entregados.count || 0, 'var(--ok,#4ec9a5)'],
+    ['Cancelado (30d)', 'cancelado', cancelados.count || 0, 'var(--muted,#888)'],
+  ];
+  $('#gerenciaPipeline').innerHTML = filas.map(([label, , n, color]) =>
+    `<div class="kpi"><span>${label}</span><b style="color:${color}">${n}</b></div>`).join('');
+
+  const prods = state.products || [];
+  const unidades = prods.reduce((n, p) => n + Number(p.stock || 0), 0);
+  const valorPrecio = prods.reduce((n, p) => n + Number(p.stock || 0) * Number(p.price || 0), 0);
+  const valorCosto = prods.reduce((n, p) => n + Number(p.stock || 0) * Number(p.cost || 0), 0);
+  const bajo = prods.filter((p) => Number(p.stock) > 0 && Number(p.stock) <= 3)
+    .sort((a, b) => Number(a.stock) - Number(b.stock));
+
+  $('#gerenciaInventario').innerHTML = `
+    <div class="kpi"><span>Productos</span><b>${prods.length}</b></div>
+    <div class="kpi"><span>Unidades</span><b>${unidades}</b></div>
+    <div class="kpi"><span>Valor a precio</span><b>${money(valorPrecio)}</b></div>
+    <div class="kpi"><span>Valor a costo</span><b>${money(valorCosto)}</b><span class="k-sub">margen potencial ${money(valorPrecio - valorCosto)}</span></div>
+  `;
+
+  $('#gerenciaLowStock').innerHTML = bajo.length
+    ? bajo.map((p) => `<div class="line" style="grid-template-columns:1fr auto auto;gap:.5rem">
+        <div class="tl-name">${esc(p.name)}</div>
+        <div class="mono small">${esc(p.sku || '')}</div>
+        <b style="color:var(--bad,#f06b6b)">${p.stock}</b>
+      </div>`).join('')
+    : '<p class="small muted">Nada con stock crítico.</p>';
+
+  const icono = { efectivo: '💵', transferencia: '🏦', tarjeta: '💳', reagenda: '📅', cancelacion: '❌' };
+  const avs = avisos.data || [];
+  $('#gerenciaAvisos').innerHTML = avs.length
+    ? avs.slice(0, 6).map((a) => `<div class="line" style="grid-template-columns:auto 1fr;gap:.6rem;align-items:start">
+        <span>${icono[a.kind] || '•'}</span>
+        <div><div class="tl-name">${esc(a.title || 'Aviso')}</div><div class="tl-sub">${esc(a.body || '')}</div>${a.order_code ? `<div class="small mono">Pedido ${esc(a.order_code)}</div>` : ''}</div>
+      </div>`).join('')
+    : '<p class="small muted">Sin avisos pendientes.</p>';
+}
 
 /* ---------------- alta y edición de productos ---------------- */
 function ean13(base12) {
