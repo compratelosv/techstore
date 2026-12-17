@@ -1103,12 +1103,18 @@ async function openOrder(id) {
 
       <div class="panel">
         <h3>Historial</h3>
-        ${(events || []).map((ev) => `
+        ${(events || []).map((ev) => {
+          const to = ev.to_status ? (STATUS_LABEL[ev.to_status] || ev.to_status) : 'Nota';
+          const from = (ev.from_status && ev.from_status !== ev.to_status)
+            ? (STATUS_LABEL[ev.from_status] || ev.from_status)
+            : '';
+          return `
           <div class="evline">
-            <b>${STATUS_LABEL[ev.to_status] || ev.to_status}</b>
-            ${ev.from_status ? ` ← ${STATUS_LABEL[ev.from_status]}` : ''}
+            <b>${to}</b>
+            ${from ? ` ← ${from}` : ''}
             <div>${esc(ev.note || '')} · ${fmtDate(ev.created_at)}</div>
-          </div>`).join('') || '<p class="small muted">Sin eventos.</p>'}
+          </div>`;
+        }).join('') || '<p class="small muted">Sin eventos.</p>'}
       </div>`,
     foot: `
       ${['en_preparacion', 'listo', 'en_ruta', 'entregado'].includes(order.status)

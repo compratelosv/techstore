@@ -290,6 +290,9 @@ function pintarParada(o) {
   $('pCode').textContent = o.code;
   const st = STATUS_LABEL[o.status] || o.status;
   $('pEstado').textContent = st;
+  // el escaneo/validación de bultos (retiro de bodega) solo existe una vez que
+  // bodega terminó de embalar y marcó el pedido "listo" (o ya va en ruta).
+  const operativo = ['listo', 'en_ruta'].includes(o.status);
 
   const tel = (o.phone || '').replace(/[^\d+]/g, '');
   const wa = tel.replace(/\D/g, '');
@@ -343,7 +346,7 @@ function pintarParada(o) {
         <span class="val">Total ${money(o.total)}${saldo > 0 ? `<small>Cobrar en la entrega: ${money(saldo)}</small>` : '<small>Ya pagado</small>'}</span></div>
     </div>
 
-    ${(o.packages || []).length ? `<div class="bloque">
+    ${operativo && (o.packages || []).length ? `<div class="bloque">
       <h3>Bultos</h3>
       ${o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
         <span class="est ${p.scanned ? 'si' : 'no'}">${p.scanned ? 'escaneado' : 'pendiente'}</span></div>`).join('')}
@@ -352,7 +355,7 @@ function pintarParada(o) {
         <input id="codigoManual" placeholder="TEC-... / código del QR" autocapitalize="characters">
       </div>
       <button class="btn" id="btnManual">Validar código</button>
-    </div>` : ''}
+    </div>` : (!operativo ? `<p class="nota-cierre">⏳ Este pedido aún no está listo para entrega. Cuando bodega lo marque «listo», se habilita el escaneo de los bultos.</p>` : '')}
   `;
 
   if ($('btnManual')) {
