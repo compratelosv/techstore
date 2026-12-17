@@ -1200,3 +1200,31 @@ hace aparecer el escaneo sin recargar.
 
 **Verificado:** `node --check` OK; publicado (`portal.js?v=10`, 200); en producción `operativo` x3,
 aviso x1 y condicional `operativo && o.packages` x1.
+
+## Flujo secuencial bodega → cliente (2026-12-17)
+
+**Regla:** el transportista no debe ver «Salí hacia el cliente» antes de escanear el bulto de retiro.
+Orden obligatorio: escanear bulto (retiro) → «Salí» → «Entregar» con un **segundo escaneo** de la
+etiqueta + foto de prueba.
+
+**Problema:** `ts_courier_scan` auto-promovía a `en_ruta` al escanear el último bulto de carga, lo que
+hacía redundante el botón «Salí» (y `ts_courier_set_status` fallaba porque el pedido ya no estaba `listo`).
+Además el modal «Confirmar entrega» no tenía escaneo de etiqueta ni foto visible.
+
+**Solución (backend + frontend):**
+- `ts_courier_scan`: ya **no** cambia el estado; solo registra el bulto en la fase que corresponda
+  (`carga` si `listo`, `entrega` si `en_ruta`). La salida a ruta la hace `ts_courier_set_status`.
+- `ts_courier_deliver_full`: exige que el escaneo de la fase `entrega` esté completo antes de marcar
+  `entregado` (falla con «Faltan bultos por escanear al entregar»).
+- `ts_courier_stop`: `packages[].scanned` ahora es por fase `carga`, y devuelve `scan_carga` + `scan_entrega`.
+- `portal.js`: `pintarAcciones` muestra en `listo` solo «Escanear bulto»; al completar la carga aparece
+  «Salí hacia el cliente»; en `en_ruta` aparece «Entregar». El modal de entrega ahora pide escanear la
+  etiqueta (cámara o manual) + foto de prueba obligatoria, además de firma y quién recibe.
+
+**Verificado:** `node --check` OK; funciones SQL aplicadas y comprobadas
+(`scan_aun_autopromueve=false`, `deliver_valida_escaneo_entrega=true`, `stop_devuelve_scan_carga/entrega=true`);
+publicado `portal.js?v=11` / `portal.css?v=10` / `index.html` (200); en producción marcadores
+`abrirModalEntrega`, `pintarScanEntrega`, `cargaCompleta`, `scan_carga`, `scan_entrega` y `btnScanEntrega` presentes.
+
+**Pendiente:** prueba punta a punta con la sesión real del transportista (bloqueada por credencial de
+prueba desactualizada); la lógica se validó por SQL y revisión de código.
