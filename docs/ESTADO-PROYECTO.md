@@ -1181,3 +1181,22 @@ entrega en tiempo real; solo se actualizaba al cambiar de pestaña o al cerrar u
 abierto y ver que un cambio aparece sin recargar). El mecanismo es el mismo que `admin.js` (ya probado
 en producción); falta la prueba con una sesión de transportista autenticada, que requiere resetear la
 contraseña del staff (pendiente de autorización — no se tocó).
+
+## Gating del escaneo de bultos por estado (2026-12-17)
+
+**Regla de negocio:** la opción de escanear/ingresar el código de bulto (retiro de bodega) debe aparecer
+SOLO cuando el pedido está `listo` o `en_ruta`. El disparador es el cambio `en_preparacion → listo`.
+
+**Problema:** en `transporte/portal.js`, la ficha del pedido (`pintarParada`) mostraba el bloque "Bultos"
+con el campo "Validar código" siempre que el pedido tuviera bultos, **sin mirar el estado**. Así, un
+pedido todavía en `en_preparacion` (con bultos ya cargados en el sistema) le ofrecía al transportista
+validar el código antes de que bodega lo diera por listo.
+
+**Solución:** en `pintarParada` se añadió `const operativo = ['listo','en_ruta'].includes(o.status)` y se
+condicionó el bloque "Bultos" a `operativo`; cuando no está operativo se muestra el aviso "Este pedido aún
+no está listo para entrega…". Los botones grandes (`pintarAcciones`) ya estaban correctos (solo muestran
+escanear/entregar en `listo`/`en_ruta`). Combinado con el realtime del cambio anterior, el paso a `listo`
+hace aparecer el escaneo sin recargar.
+
+**Verificado:** `node --check` OK; publicado (`portal.js?v=10`, 200); en producción `operativo` x3,
+aviso x1 y condicional `operativo && o.packages` x1.
