@@ -450,8 +450,12 @@ function pintarAcciones(o, saldo) {
     partes.push('<button class="btn ok full" id="accEntregar">✅ Entregar</button>');
   }
 
-  if (saldo > 0) partes.push('<button class="btn warn" id="accCobrar">💵 Cobrar ' + money(saldo) + '</button>');
-  partes.push('<button class="btn bad" id="accReagendar">📅 No estaba</button>');
+  // "Cobrar" y "No estaba" solo después de recoger el bulto (carga completa) o ya en ruta
+  const recogido = o.status === 'en_ruta' || cargaCompleta;
+  if (recogido) {
+    if (saldo > 0) partes.push('<button class="btn warn" id="accCobrar">💵 Cobrar ' + money(saldo) + '</button>');
+    partes.push('<button class="btn bad" id="accReagendar">📅 No estaba</button>');
+  }
 
   a.innerHTML = partes.join('');
   a.classList.add('on');
