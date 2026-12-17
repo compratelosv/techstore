@@ -1147,3 +1147,37 @@ Frontend verificado con `node --check` (core.js y admin.js limpios).
 
 Pendiente menor: en la vista de reagendas, el filtro de "cerradas" (`entregado`/`cancelado`) aún no
 incluye `devuelto`; caso poco frecuente, se cierra cuando se toque esa pantalla.
+
+## Tiempo real en el portal de transporte (2026-12-17)
+
+**Problema:** el portal del transportista (`/transporte/`) no recibía los cambios de las fichas de
+entrega en tiempo real; solo se actualizaba al cambiar de pestaña o al cerrar una parada.
+
+**Causa raíz (doble):**
+1. `transporte/portal.js` no se suscribía a Supabase Realtime (solo `admin.js` lo hacía).
+2. Aunque se suscribiera, no habría recibido nada: la política `ts_orders_read` cubre
+   `user_id = auth.uid() OR ts_is_manager() OR ts_is_cashier()`, **no al transportista**. Realtime
+   filtra los eventos por RLS, así que un rol que no puede `select` la fila no recibe su evento
+   (aunque el canal diga `SUBSCRIBED`). El portal "funcionaba" con recarga manual porque sus RPCs
+   (`ts_courier_route`, `ts_courier_stop`) son SECURITY DEFINER, pero esas RPCs no habilitan Realtime.
+
+**Solución:**
+- Migración `supabase/migrations/20261217_realtime_transporte.sql`: política
+  `ts_orders_courier_read` (`for select to authenticated using (courier_id = auth.uid() and ts_is_courier())`).
+  El transportista puede leer SOLO los pedidos que le están asignados.
+- `transporte/portal.js`: suscripción al canal `transporte-vivo` sobre `ts_orders` (evento `*`),
+  con debounce de 600 ms → `cargar()` + refresco de la parada abierta (si no hay modal encima),
+  reintento con backoff, re-sync al volver a la pestaña (`visibilitychange`) y `__rtTransporte()` de diagnóstico.
+- Indicador de conexión en vivo (punto `#rtDot` en la cabecera) + bump de `portal.js`/`portal.css` a `?v=9`.
+
+**Verificado:**
+- Política aplicada y correcta: `ts_orders_courier_read` = `((courier_id = auth.uid()) AND ts_is_courier())`.
+- Simulación RLS con claims reales: el transportista (`repartidor@techstore.test`) ve sus 2 pedidos
+  (antes de la política veía **0**); un cliente sigue viendo solo lo suyo y `ts_is_courier()` le da `false`.
+- `ts_orders` confirmada en `supabase_realtime`.
+- Publicado y servido en vivo: `transporte/index.html`, `portal.js` y `portal.css` en 200 con `?v=9`.
+
+**Pendiente de confirmar en vivo:** el repintado real en el teléfono del repartidor (dejar el portal
+abierto y ver que un cambio aparece sin recargar). El mecanismo es el mismo que `admin.js` (ya probado
+en producción); falta la prueba con una sesión de transportista autenticada, que requiere resetear la
+contraseña del staff (pendiente de autorización — no se tocó).
