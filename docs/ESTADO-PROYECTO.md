@@ -1218,8 +1218,9 @@ Además el modal «Confirmar entrega» no tenía escaneo de etiqueta ni foto vis
   `entregado` (falla con «Faltan bultos por escanear al entregar»).
 - `ts_courier_stop`: `packages[].scanned` ahora es por fase `carga`, y devuelve `scan_carga` + `scan_entrega`.
 - `portal.js`: `pintarAcciones` muestra en `listo` solo «Escanear bulto»; al completar la carga aparece
-  «Salí hacia el cliente»; en `en_ruta` aparece «Entregar». El modal de entrega ahora pide escanear la
-  etiqueta (cámara o manual) + foto de prueba obligatoria, además de firma y quién recibe.
+  «Salí hacia el cliente»; en `en_ruta` aparece «Entregar». «No estaba» y «Cobrar» solo aparecen tras
+  recoger el bulto (carga completa) o en `en_ruta`. El modal de entrega ahora pide escanear la etiqueta
+  (cámara o manual) + foto de prueba obligatoria, además de firma y quién recibe.
 
 **Verificado:** `node --check` OK; funciones SQL aplicadas y comprobadas
 (`scan_aun_autopromueve=false`, `deliver_valida_escaneo_entrega=true`, `stop_devuelve_scan_carga/entrega=true`);
