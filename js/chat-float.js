@@ -40,7 +40,9 @@ function crearDom() {
 
 function abrir(order) {
   const frame = $('#cf-frame');
+  const bubble = $('#cf-bubble');
   $('#cf-drawer').hidden = false;
+  if (bubble) bubble.hidden = true; // en el teléfono el panel es pantalla completa: no solapa el botón de enviar
   if (order || !frameCargado) {
     frame.src = CHAT_URL + '?embed=1' + (order ? '&order=' + encodeURIComponent(order) : '');
     frameCargado = true;
@@ -49,7 +51,9 @@ function abrir(order) {
 
 function cerrar() {
   const d = $('#cf-drawer');
+  const bubble = $('#cf-bubble');
   if (d) d.hidden = true;
+  if (bubble) bubble.hidden = false;
 }
 
 /* no-leídos = suma de unread de todas las conversaciones visibles */

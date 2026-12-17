@@ -33,6 +33,7 @@
 }
 .cf-bubble:hover { transform: scale(1.06); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42); }
 .cf-bubble:active { transform: scale(0.95); }
+.cf-bubble[hidden] { display: none; }
 
 .cf-badge {
   position: absolute;
