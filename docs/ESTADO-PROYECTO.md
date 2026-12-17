@@ -1117,3 +1117,33 @@ contraseñas).
 **Pendiente:** decidir el reset de credenciales (autorización de Leo) → luego `scripts/ciclo.py`,
 tabla `ts_requisiciones` (el sistema viejo fue retirado 2026-12-09), `ts_sim_*` de registro y los
 10 informes.
+
+---
+
+## Trazabilidad del ciclo de producto — cierre de 3 huecos (2026-12-17)
+
+Al mapear el ciclo de vida del producto (adquisición → ingreso → venta → extracción → embalaje →
+entrega → devolución → avería) se detectaron 3 huecos de trazabilidad. Cerrados:
+
+1. **Ubicación física en bodega.** Nueva tabla `ts_storage_locations` (código, nombre, zona) con
+   RLS (staff lee, manager/admin escribe) + columna `ts_products.location_id` (FK, `on delete set
+   null`). Seed con A1, A2, B1. En el panel: selector "Ubicación en bodega" en el editor de producto
+   y badge 📍 en la lista de inventario. `loadLocations()` en ambos `Promise.all` de init/refresh.
+
+2. **Estado de pedido `devuelto`.** Nuevo valor del enum `ts_order_status` (tras `reembolsado`).
+   `ts_set_order_status` ampliado: pagado/en_preparacion/listo/en_ruta/entregado → `devuelto`, y
+   devuelto → reembolsado. Al marcar devuelto se reingresa stock con motivo `devolucion` y se graba
+   `returned_at` (columna nueva en `ts_orders`). Todas las listas de "pedido cerrado" ahora incluyen
+   `devuelto`. Frontend: label en `STATUS_LABEL`, pestaña "Devueltos", orden de grupos, botón
+   "Devolver" en el detalle del pedido entregado, y "Reembolsar" disponible desde `devuelto`.
+
+3. **Motivo `averia`.** Nuevo valor del enum `ts_movement_reason` (tras `devolucion`). La
+   sustitución por contingencia en `ts_incident_resolve` descuenta ahora con motivo `averia` en vez
+   de `ajuste`, dejando rastro distinguible del descuento por daño.
+
+Migraciones locales: `supabase/migrations/20261217_ubicacion_bodega.sql` y
+`20261217_estado_devuelto_y_averia.sql` (ambas aplicadas y verificadas en la base).
+Frontend verificado con `node --check` (core.js y admin.js limpios).
+
+Pendiente menor: en la vista de reagendas, el filtro de "cerradas" (`entregado`/`cancelado`) aún no
+incluye `devuelto`; caso poco frecuente, se cierra cuando se toque esa pantalla.

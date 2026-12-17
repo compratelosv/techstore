@@ -1,5 +1,5 @@
 /* checkout.js — crea el pedido (pendiente_pago) con cupón, cita y aceptación de términos */
-import { esPersonal, sb, money, esc, toast, mountHeader, getProfile, requireLogin, errMessage } from './core.js?v=765845e7';
+import { esPersonal, sb, money, esc, toast, mountHeader, getProfile, requireLogin, errMessage } from './core.js?v=d22a67b6';
 import { getCart, cartTotal, clearCart } from './cart.js?v=213c08d9';
 
 const items = getCart();

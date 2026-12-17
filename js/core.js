@@ -175,6 +175,7 @@ export const STATUS_LABEL = {
   no_show: 'No se presentó',
   cancelado: 'Cancelado',
   reembolsado: 'Reembolsado',
+  devuelto: 'Devuelto',
 };
 
 /* ---------- sesión ---------- */

@@ -1,5 +1,5 @@
 /* ticket.js — ticket de 80 mm del documento emitido en caja */
-import { sb, money, esc, errMessage } from './core.js?v=765845e7';
+import { sb, money, esc, errMessage } from './core.js?v=d22a67b6';
 
 const el = document.getElementById('ticket');
 const docId = new URLSearchParams(location.search).get('d');

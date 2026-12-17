@@ -1,5 +1,5 @@
 /* cart-page.js — carrito con stock en vivo */
-import { sb, money, esc, toast, mountHeader, setCartCount, errMessage, esPersonal } from './core.js?v=765845e7';
+import { sb, money, esc, toast, mountHeader, setCartCount, errMessage, esPersonal } from './core.js?v=d22a67b6';
 import { getCart, setQty, removeItem, clearCart, cartTotal, cartCount } from './cart.js?v=213c08d9';
 
 const linesEl = document.getElementById('cartLines');

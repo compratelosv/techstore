@@ -1,5 +1,5 @@
 /* ficha-entrega.js — constancia de entrega de paquetes al transportista (bodega -> courier) */
-import { sb, esc, getUser, fmtDate, toast } from './core.js?v=765845e7';
+import { sb, esc, getUser, fmtDate, toast } from './core.js?v=d22a67b6';
 
 const qs = new URLSearchParams(location.search);
 const todayISO = () => {

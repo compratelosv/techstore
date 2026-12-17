@@ -1,5 +1,5 @@
 /* incidents.js — contingencias por daño antes de la entrega */
-import { sb, money, esc, toast, errMessage, fmtDate, getUser, openDrawerUI, closeDrawerUI } from './core.js?v=765845e7';
+import { sb, money, esc, toast, errMessage, fmtDate, getUser, openDrawerUI, closeDrawerUI } from './core.js?v=d22a67b6';
 
 export const SEV = {
   leve: 'Leve (solo estético)',

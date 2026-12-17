@@ -1,6 +1,6 @@
 /* admin.js — shell del panel: pedidos, preparación e inventario */
 import { sb, money, esc, toast, fmtDate, errMessage, STATUS_LABEL, getUser, loadCurrency, loadTheme, applyTheme, getCurrency, openDrawerUI, closeDrawerUI, initDrawerDismiss,
-  citaDia, citaRango } from './core.js?v=765845e7';
+  citaDia, citaRango } from './core.js?v=d22a67b6';
 import { initPos, scanOnce, scanStream, stopScan, scanFeedback } from './pos.js?v=c562ce47';
 import { Scanner } from './scanner.js?v=90ef2e67';
 import { initIncidents, loadIncidents, renderIncidents, openDamageForm, openIncident } from './incidents.js?v=8aed185a';
@@ -35,6 +35,7 @@ const state = {
   delFilter: 'today',
   cash: null,
   promos: [],
+  locations: [],
 };
 
 const $ = (s) => document.querySelector(s);
@@ -144,7 +145,7 @@ async function boot() {
     if (lnk) lnk.hidden = true;
     await loadSettings();
     loadOrderPrefs();
-    await Promise.all([loadOrders(), loadProducts(), loadCategories()]);
+    await Promise.all([loadOrders(), loadProducts(), loadCategories(), loadLocations()]);
     renderOrders();
     const t0 = viewFromHash();
     setView(allowed.includes(t0) ? t0 : 'orders');
@@ -394,7 +395,7 @@ function setView(view, { syncHash = true } = {}) {
 window.addEventListener('hashchange', () => setView(viewFromHash(), { syncHash: false }));
 
 async function refreshAll() {
-  await Promise.all([loadOrders(), loadProducts(), loadCategories()]);
+  await Promise.all([loadOrders(), loadProducts(), loadCategories(), loadLocations()]);
   await loadCouriers();
   renderOrders();
   renderInventory();
@@ -431,10 +432,16 @@ async function loadProducts() {
     const { data: costs } = await sb.from('ts_product_costs').select('product_id, cost');
     const map = new Map((costs || []).map((c) => [c.product_id, c.cost]));
     state.products.forEach((p) => { p.cost = map.has(p.id) ? map.get(p.id) : null; });
-  }
-}
+    }
+    }
 
-/* ---------------- preferencias de la tabla de pedidos ---------------- */
+    async function loadLocations() {
+    const { data, error } = await sb.from('ts_storage_locations').select('*').order('code');
+    if (error) return toast(errMessage(error), 'err');
+    state.locations = data || [];
+    }
+
+    /* ---------------- preferencias de la tabla de pedidos ---------------- */
 const ORDER_PREFS = 'ts.orders.prefs';
 function saveOrderPrefs() {
   try {
@@ -489,6 +496,7 @@ function renderOrders() {
     ['listo', 'Listos'],
     ['entregado', 'Entregados'],
     ['cancelado', 'Cancelados'],
+    ['devuelto', 'Devueltos'],
   ];
   $('#statusTabs').innerHTML = tabs
     .map(([k, label]) => {
@@ -556,7 +564,7 @@ function renderOrders() {
       if (!grupos.has(o.status)) grupos.set(o.status, []);
       grupos.get(o.status).push(o);
     });
-    const ORDEN = ['pendiente_pago', 'pagado', 'en_preparacion', 'listo', 'en_ruta', 'entregado', 'no_show', 'cancelado', 'reembolsado'];
+    const ORDEN = ['pendiente_pago', 'pagado', 'en_preparacion', 'listo', 'en_ruta', 'entregado', 'no_show', 'cancelado', 'reembolsado', 'devuelto'];
     const claves = Array.from(grupos.keys())
       .sort((a, b) => (ORDEN.indexOf(a) + 1 || 99) - (ORDEN.indexOf(b) + 1 || 99));
     agrupado.innerHTML = claves.map((k) => {
@@ -1059,7 +1067,7 @@ async function openOrder(id) {
               <td>${esc(i.name)}</td>
               <td class="num">×${i.qty}</td>
               <td class="num">${money(i.line_total)}</td>
-              <td class="num">${['entregado', 'reembolsado', 'cancelado'].includes(order.status)
+              <td class="num">${['entregado', 'reembolsado', 'cancelado', 'devuelto'].includes(order.status)
                 ? '<span class="small muted" title="El pedido ya se cerró: no se puede reportar una incidencia">—</span>'
                 : `<button class="btn sm ghost" title="Reportar daño antes de entregar"
                 data-damage="${i.id}" data-sku="${esc(i.sku)}" data-name="${esc(i.name)}">⚠</button>`}</td>
@@ -1123,7 +1131,13 @@ async function openOrder(id) {
           return `<button class="btn danger" data-cancel>Cancelar pedido${devuelve && unidades ? ` · devuelve ${unidades} al stock` : ''}</button>`;
         }
         if (order.status === 'entregado') {
-          return `<button class="btn danger" data-refund>Reembolsar${unidades ? ` · devuelve ${unidades} al stock` : ''}</button>`;
+          return `<div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <button class="btn danger" data-refund>Reembolsar${unidades ? ` · devuelve ${unidades} al stock` : ''}</button>
+            <button class="btn" data-return>Devolver · devuelve ${unidades || 0} al stock</button>
+          </div>`;
+        }
+        if (order.status === 'devuelto') {
+          return `<button class="btn danger" data-refund>Reembolsar</button>`;
         }
         return '';
       })()}
@@ -1180,27 +1194,29 @@ async function openOrder(id) {
     }
 
     const refund = e.target.closest('[data-refund]');
+    const ret = e.target.closest('[data-return]');
 
-    if (cancel || refund) {
-      const devuelve = ['pagado', 'en_preparacion', 'listo', 'en_ruta'].includes(order.status);
+    if (cancel || refund || ret) {
+      const devuelve = ['pagado', 'en_preparacion', 'listo', 'en_ruta', 'entregado'].includes(order.status);
       const unidades = items.reduce((a, i) => a + Number(i.qty || 0), 0);
       const detalle = devuelve && unidades
         ? `\n\nSe devolverán ${unidades} unidad(es) al inventario y quedará el movimiento registrado.`
         : '\n\nEste pedido no descontó inventario: no hay unidades que devolver.';
-      const accion = refund ? 'Reembolsar' : 'Cancelar';
+      const accion = ret ? 'Devolver' : refund ? 'Reembolsar' : 'Cancelar';
+      const estadoFinal = ret ? 'devuelto' : refund ? 'reembolsado' : 'cancelado';
       if (!confirm(`¿${accion} el pedido ${order.code}?` + detalle)) return;
       const b2 = e.target;
       b2.disabled = true;
       const { error } = await sb.rpc('ts_set_order_status', {
         p_order_id: order.id,
-        p_status: refund ? 'reembolsado' : 'cancelado',
+        p_status: estadoFinal,
         p_note: `${accion} desde el panel`,
       });
       b2.disabled = false;
       if (error) return toast(errMessage(error), 'err');
       toast(devuelve && unidades
-        ? `Pedido ${refund ? 'reembolsado' : 'cancelado'} · ${unidades} unidad(es) devueltas al stock`
-        : `Pedido ${refund ? 'reembolsado' : 'cancelado'}`);
+        ? `Pedido ${estadoFinal} · ${unidades} unidad(es) devueltas al stock`
+        : `Pedido ${estadoFinal}`);
       await loadOrders();
       renderOrders();
       renderKanban();
@@ -2225,6 +2241,11 @@ $('#btnCloseCash').addEventListener('click', () => {
 });
 
 /* ---------------- inventario ---------------- */
+function storageLocLabel(id) {
+  const l = state.locations.find((x) => x.id === id);
+  return l ? `${l.code} · ${l.name}` : '';
+}
+
 function renderInventory() {
   const prods = state.products;
   const low = prods.filter((p) => p.stock > 0 && p.stock <= p.low_stock);
@@ -2247,7 +2268,7 @@ function renderInventory() {
       <tr>
         <td data-label="Foto"><img class="inv-thumb" src="${esc(p.image_url || 'assets/img/placeholder.svg')}" alt=""></td>
         <td class="mono small">${esc(p.sku)}</td>
-        <td>${esc(p.name)}</td>
+        <td>${esc(p.name)}${storageLocLabel(p.location_id) ? `<div class="small muted">📍 ${esc(storageLocLabel(p.location_id))}</div>` : ''}</td>
         <td class="small muted">${esc(p.brand || '')}</td>
         <td class="num">${money(p.price)}</td>
         <td class="num" style="color:${p.stock === 0 ? 'var(--bad)' : p.stock <= p.low_stock ? 'var(--warn)' : 'inherit'}">${p.stock}</td>
@@ -4952,6 +4973,10 @@ function openProductEditor(p = null) {
     .map((c) => `<option value="${c.id}" ${p?.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`)
     .join('') + '<option value="__new">＋ Nueva categoría…</option>';
 
+  const locOptions = state.locations
+    .map((l) => `<option value="${l.id}" ${p?.location_id === l.id ? 'selected' : ''}>${esc(l.code)} — ${esc(l.name)}</option>`)
+    .join('');
+
   openDrawer({
     title: p ? p.sku : 'Nuevo producto',
     subtitle: p ? 'Editar producto' : 'Alta de producto en el inventario',
@@ -4976,6 +5001,10 @@ function openProductEditor(p = null) {
         <div class="field">
           <label for="fCat">Categoría</label>
           <select id="fCat"><option value="">— sin categoría —</option>${catOptions}</select>
+        </div>
+        <div class="field">
+          <label for="fLoc">Ubicación en bodega</label>
+          <select id="fLoc"><option value="">— sin ubicación —</option>${locOptions}</select>
         </div>
         <div class="row" style="gap:.6rem">
           <div class="field" style="flex:1">
@@ -5267,6 +5296,7 @@ function openProductEditor(p = null) {
       name: document.getElementById('fName').value.trim(),
       brand: document.getElementById('fBrand').value.trim() || null,
       category_id: document.getElementById('fCat').value || null,
+      location_id: document.getElementById('fLoc')?.value || null,
       price: Number(document.getElementById('fPrice').value),
       stock: Number(document.getElementById('fStock').value || 0),
       low_stock: Number(document.getElementById('fLow').value || 0),

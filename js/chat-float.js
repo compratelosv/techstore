@@ -2,7 +2,7 @@
  * Se monta solo para personal (cualquier rol distinto de cliente).
  * El hilo se carga dentro de un iframe a chat.html?embed=1, reusando todo
  * el chat existente (tiempo real, fotos, directos, avisos push). */
-import { sb, getUser, getProfile } from './core.js?v=765845e7';
+import { sb, getUser, getProfile } from './core.js?v=d22a67b6';
 
 const ES_SUBDIR = location.pathname.includes('/transporte/');
 const CHAT_URL = (ES_SUBDIR ? '../' : '') + 'chat.html';
