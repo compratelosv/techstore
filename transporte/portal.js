@@ -314,17 +314,32 @@ function pintarParada(o) {
   const saldo = Math.max(0, Number(o.cod_amount || 0) - Number(o.cobrado || 0));
 
   // bultos por fase: en "listo" se escanean (retiro de bodega); en "en_ruta" ya van cargados
+  const puedeCamara = ('BarcodeDetector' in window) && ('mediaDevices' in navigator);
+  const scanCarga = o.scan_carga || {};
+  const reqCarga = Number(scanCarga.required || 0) || (o.packages || []).length;
+  const doneCarga = Number(scanCarga.scanned || 0) || (o.packages || []).filter((p) => p.scanned).length;
+  const cargaCompleta = reqCarga > 0 && doneCarga >= reqCarga;
+
   let bloqueBultos = '';
   if (o.status === 'listo' && (o.packages || []).length) {
+    const filas = o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
+      <span class="est ${p.scanned ? 'si' : 'no'}">${p.scanned ? 'escaneado' : 'pendiente'}</span></div>`).join('');
+    // el campo manual es solo fallback cuando la cámara no puede leer el QR
+    const manual = (!puedeCamara && !cargaCompleta)
+      ? `<div class="campo" style="margin-top:12px">
+          <label>Código del bulto (si la cámara no lee)</label>
+          <input id="codigoManual" placeholder="TEC-... / código del QR" autocapitalize="characters">
+        </div>
+        <button class="btn" id="btnManual">Validar código</button>`
+      : '';
+    const completado = cargaCompleta
+      ? `<div style="margin-top:10px; padding:9px 12px; border-radius:10px; background:var(--ok-bg); color:var(--ok-tx); font-size:13px; font-weight:600">✅ Retiro completado: todos los bultos escaneados.</div>`
+      : '';
     bloqueBultos = `<div class="bloque">
       <h3>Bultos</h3>
-      ${o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
-        <span class="est ${p.scanned ? 'si' : 'no'}">${p.scanned ? 'escaneado' : 'pendiente'}</span></div>`).join('')}
-      <div class="campo" style="margin-top:12px">
-        <label>Código del bulto (si la cámara no lee)</label>
-        <input id="codigoManual" placeholder="TEC-... / código del QR" autocapitalize="characters">
-      </div>
-      <button class="btn" id="btnManual">Validar código</button>
+      ${filas}
+      ${manual}
+      ${completado}
     </div>`;
   } else if (o.status === 'en_ruta' && (o.packages || []).length) {
     bloqueBultos = `<div class="bloque">
