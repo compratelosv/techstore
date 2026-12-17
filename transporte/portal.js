@@ -3,7 +3,7 @@
  */
 import { sb, money, esc, toast, getProfile, STATUS_LABEL } from '../js/core.js';
 
-const S = { scope: 'today', ordenes: [], parada: null, slot: null, stream: null, loop: null, ordenando: false, me: null };
+const S = { scope: 'today', ordenes: [], parada: null, slot: null, stream: null, loop: null, ordenando: false, me: null, scanEntrega: null, modoScan: 'carga' };
 const TEMA_CLAVE = 'ts_tema';
 
 const $ = (id) => document.getElementById(id);
@@ -58,6 +58,11 @@ function alternarTema() {
   $('btnCobroCancel').onclick = () => $('mCobro').classList.remove('on');
   $('btnReagendaCancel').onclick = () => $('mReagenda').classList.remove('on');
   $('btnEntregaOk').onclick = registrarEntrega;
+  $('btnScanEntrega').onclick = () => {
+    const c = ($('eCodigoManual').value || '').trim();
+    if (c) { escanear(c, 'entrega'); $('eCodigoManual').value = ''; }
+    else abrirScanner('entrega');
+  };
   $('btnCobroOk').onclick = registrarCobro;
   $('btnReagendaOk').onclick = confirmarReagenda;
   $('scCerrar').onclick = cerrarScanner;
@@ -308,6 +313,29 @@ function pintarParada(o) {
 
   const saldo = Math.max(0, Number(o.cod_amount || 0) - Number(o.cobrado || 0));
 
+  // bultos por fase: en "listo" se escanean (retiro de bodega); en "en_ruta" ya van cargados
+  let bloqueBultos = '';
+  if (o.status === 'listo' && (o.packages || []).length) {
+    bloqueBultos = `<div class="bloque">
+      <h3>Bultos</h3>
+      ${o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
+        <span class="est ${p.scanned ? 'si' : 'no'}">${p.scanned ? 'escaneado' : 'pendiente'}</span></div>`).join('')}
+      <div class="campo" style="margin-top:12px">
+        <label>Código del bulto (si la cámara no lee)</label>
+        <input id="codigoManual" placeholder="TEC-... / código del QR" autocapitalize="characters">
+      </div>
+      <button class="btn" id="btnManual">Validar código</button>
+    </div>`;
+  } else if (o.status === 'en_ruta' && (o.packages || []).length) {
+    bloqueBultos = `<div class="bloque">
+      <h3>Bultos cargados</h3>
+      ${o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
+        <span class="est si">cargado</span></div>`).join('')}
+    </div>`;
+  } else if (!operativo) {
+    bloqueBultos = `<p class="nota-cierre">⏳ Este pedido aún no está listo para entrega. Cuando bodega lo marque «listo», se habilita el escaneo de los bultos.</p>`;
+  }
+
   $('pBody').innerHTML = `
     ${punto ? `<div class="punto">
       <span class="tag">Punto de entrega elegido por el cliente</span>
@@ -346,26 +374,53 @@ function pintarParada(o) {
         <span class="val">Total ${money(o.total)}${saldo > 0 ? `<small>Cobrar en la entrega: ${money(saldo)}</small>` : '<small>Ya pagado</small>'}</span></div>
     </div>
 
-    ${operativo && (o.packages || []).length ? `<div class="bloque">
-      <h3>Bultos</h3>
-      ${o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
-        <span class="est ${p.scanned ? 'si' : 'no'}">${p.scanned ? 'escaneado' : 'pendiente'}</span></div>`).join('')}
-      <div class="campo" style="margin-top:12px">
-        <label>Código del bulto (si la cámara no lee)</label>
-        <input id="codigoManual" placeholder="TEC-... / código del QR" autocapitalize="characters">
-      </div>
-      <button class="btn" id="btnManual">Validar código</button>
-    </div>` : (!operativo ? `<p class="nota-cierre">⏳ Este pedido aún no está listo para entrega. Cuando bodega lo marque «listo», se habilita el escaneo de los bultos.</p>` : '')}
+    ${bloqueBultos}
   `;
 
   if ($('btnManual')) {
     $('btnManual').onclick = () => {
       const c = ($('codigoManual').value || '').trim();
-      if (c) escanear(c);
+      if (c) escanear(c, 'carga');
     };
   }
 
   pintarAcciones(o, saldo);
+}
+
+function abrirModalEntrega() {
+  const o = S.parada; if (!o) return;
+  const scan = o.scan_entrega || {};
+  S.scanEntrega = {
+    required: Number(scan.required || 0) || (o.packages || []).length,
+    scanned: Number(scan.scanned || 0),
+  };
+
+  $('eRecibio').value = '';
+  $('eDoc').value = '';
+  $('eFoto').value = '';
+  $('eCodigoManual').value = '';
+  $('eNota').value = '';
+  $('eConforme').checked = true;
+  const extra = document.querySelector('#mEntrega details');
+  if (extra) extra.removeAttribute('open');
+  limpiarFirma(false);
+  avisoEntrega('', '');
+  pintarScanEntrega();
+  $('mEntrega').classList.add('on');
+  $('mEntrega .caja').scrollTop = 0;
+  prepararFirma();
+}
+
+function pintarScanEntrega() {
+  const el = $('eScanEstado');
+  const b = $('btnScanEntrega');
+  if (!el) return;
+  const r = S.scanEntrega?.required || 0;
+  const s = S.scanEntrega?.scanned || 0;
+  const ok = r > 0 && s >= r;
+  el.textContent = ok ? `Escaneados ${s}/${r} bultos ✓` : (r > 0 ? `Escaneados ${s}/${r} bultos` : 'Sin bultos para escanear');
+  el.dataset.ok = ok ? '1' : '0';
+  if (b) b.textContent = ok ? '✅ Bultos escaneados' : '📷 Escanear bulto';
 }
 
 function pintarAcciones(o, saldo) {
@@ -379,19 +434,22 @@ function pintarAcciones(o, saldo) {
     return;
   }
 
-  if (o.status === 'entregado') {
-    a.innerHTML = '<button class="btn ghost full" id="accCerrar">Volver a la lista</button>';
-    a.classList.add('on');
-    $('accCerrar').onclick = cerrarParada;
-    return;
-  }
+  // progreso del retiro de bodega (fase 'carga')
+  const scanCarga = o.scan_carga || {};
+  const req = Number(scanCarga.required || 0) || (o.packages || []).length;
+  const done = Number(scanCarga.scanned || 0) || (o.packages || []).filter((p) => p.scanned).length;
+  const cargaCompleta = req > 0 && done >= req;
 
   const partes = [];
   if (o.status === 'listo') {
-    partes.push('<button class="btn acc full" id="accSalir">🚚 Salí hacia el cliente</button>');
+    // primero siempre escanear el bulto; recién con todo escaneado aparece "Salí"
+    partes.push(cargaCompleta
+      ? '<button class="btn acc full" id="accSalir">🚚 Salí hacia el cliente</button>'
+      : '<button class="btn acc full" id="accScan">📷 Escanear bulto</button>');
+  } else if (o.status === 'en_ruta') {
+    partes.push('<button class="btn ok full" id="accEntregar">✅ Entregar</button>');
   }
-  partes.push('<button class="btn" id="accScan">📷 Escanear bulto</button>');
-  partes.push('<button class="btn ok" id="accEntregar">✅ Entregar</button>');
+
   if (saldo > 0) partes.push('<button class="btn warn" id="accCobrar">💵 Cobrar ' + money(saldo) + '</button>');
   partes.push('<button class="btn bad" id="accReagendar">📅 No estaba</button>');
 
@@ -399,23 +457,10 @@ function pintarAcciones(o, saldo) {
   a.classList.add('on');
 
   if ($('accSalir')) $('accSalir').onclick = salir;
-  $('accScan').onclick = abrirScanner;
-  if ($('accEntregar')) $('accEntregar').onclick = () => {
-    $('eRecibio').value = '';
-    $('eDoc').value = '';
-    $('eFoto').value = '';
-    $('eNota').value = '';
-    $('eConforme').checked = true;
-    const extra = document.querySelector('#mEntrega details');
-    if (extra) extra.removeAttribute('open');
-    limpiarFirma(false);
-    avisoEntrega('', '');
-    $('mEntrega').classList.add('on');
-    $('mEntrega .caja').scrollTop = 0;
-    prepararFirma();
-  };
+  if ($('accScan')) $('accScan').onclick = () => abrirScanner('carga');
+  if ($('accEntregar')) $('accEntregar').onclick = abrirModalEntrega;
   if ($('accCobrar')) $('accCobrar').onclick = () => abrirCobro(saldo);
-  $('accReagendar').onclick = abrirReagenda;
+  if ($('accReagendar')) $('accReagendar').onclick = abrirReagenda;
 }
 
 function cerrarParada() {
@@ -437,17 +482,21 @@ async function salir() {
   await abrirParada(S.parada.id);
 }
 
-async function escanear(code) {
+async function escanear(code, modo) {
   if (!S.parada) return;
   const { data, error } = await sb.rpc('ts_courier_scan', { p_order_id: S.parada.id, p_code: code.trim() });
   if (error) { toast(error.message, 'err'); return; }
-  toast('Bulto validado ✓');
-  const id = S.parada.id;
-  const paso = S.parada.status;
-  await abrirParada(id);
-  // el estado puede haber cambiado al escanear el último bulto
-  if (S.parada && S.parada.status !== paso) { /* refrescado */ }
-  void data;
+
+  if (modo === 'entrega') {
+    S.scanEntrega = { required: Number(data.required || 0), scanned: Number(data.scanned || 0) };
+    pintarScanEntrega();
+    toast(data.result === 'duplicate' ? 'Ese bulto ya estaba escaneado' : 'Bulto escaneado ✓');
+    return;
+  }
+
+  // retiro de bodega (fase 'carga'): recargar para ver bultos y el botón "Salí"
+  toast(data.complete ? 'Todos los bultos listos. Ya podés salir a ruta.' : 'Bulto validado ✓');
+  await abrirParada(S.parada.id);
 }
 
 async function registrarEntrega() {
@@ -456,6 +505,21 @@ async function registrarEntrega() {
   if (recibio.length < 3) { avisoEntrega('Escribí quién recibió el pedido (nombre y apellido).', 'err'); $('eRecibio').focus(); return; }
   if (!F.hay) { avisoEntrega('Falta la firma: pedile al cliente que firme en el recuadro.', 'err'); $('eFirma').scrollIntoView({ block: 'center' }); return; }
   const foto = $('eFoto').files && $('eFoto').files[0];
+
+  // escaneo de la etiqueta al entregar (fase 'entrega')
+  const scanReq = S.scanEntrega?.required || 0;
+  const scanHecho = S.scanEntrega?.scanned || 0;
+  if (scanReq > 0 && scanHecho < scanReq) {
+    avisoEntrega('Falta escanear los bultos al entregar.', 'err');
+    $('eScanEstado').scrollIntoView({ block: 'center' });
+    return;
+  }
+  // foto de prueba obligatoria
+  if (!foto) {
+    avisoEntrega('Falta la foto de la entrega (prueba).', 'err');
+    $('eFoto').scrollIntoView({ block: 'center' });
+    return;
+  }
 
   const btn = $('btnEntregaOk');
   btn.disabled = true; btn.textContent = 'Guardando…';
@@ -467,7 +531,7 @@ async function registrarEntrega() {
     if (!png) throw new Error('La firma salió vacía. Pedile que firme otra vez.');
     const sigPath = await subirABucket('ts_entregas', `${o.id}/firma-${Date.now()}.png`, png, 'image/png');
 
-    // 2) foto (opcional, comprimida para que suba rápido)
+    // 2) foto de prueba (obligatoria, comprimida para que suba rápido)
     let photo_path = null;
     if (foto) {
       avisoEntrega('Subiendo foto…', 'info');
@@ -653,11 +717,16 @@ async function confirmarReagenda() {
 }
 
 /* ---------------- escáner QR ---------------- */
-async function abrirScanner() {
-  if (!('mediaDevices' in navigator)) { toast('Este teléfono no abre la cámara aquí; escribí el código', 'err'); return; }
+async function abrirScanner(modo) {
+  S.modoScan = modo || 'carga';
+  if (!('mediaDevices' in navigator)) {
+    toast('Este teléfono no abre la cámara aquí; escribí el código', 'err');
+    (S.modoScan === 'entrega' ? $('eCodigoManual') : $('codigoManual'))?.focus();
+    return;
+  }
   if (!('BarcodeDetector' in window)) {
-    toast('Tu navegador no lee QR. Escribí el código del bulto abajo.', 'err');
-    $('codigoManual')?.focus();
+    toast('Tu navegador no lee QR. Escribí el código del bulto.', 'err');
+    (S.modoScan === 'entrega' ? $('eCodigoManual') : $('codigoManual'))?.focus();
     return;
   }
   try {
@@ -678,7 +747,7 @@ async function abrirScanner() {
       if (found && found.length) {
         const code = found[0].rawValue;
         cerrarScanner();
-        escanear(code);
+        escanear(code, S.modoScan);
       }
     } catch { /* frames sin código */ }
   }, 350);
