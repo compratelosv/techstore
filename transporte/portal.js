@@ -65,6 +65,7 @@ function alternarTema() {
   prepararFirma();
 
   await cargar();
+  rtIniciar();
 })();
 
 async function cerrarSesion() {
@@ -73,6 +74,61 @@ async function cerrarSesion() {
   try { await sb.auth.signOut(); } catch { /* seguimos igual */ }
   location.replace('../staff.html');
 }
+
+/* ---------------- tiempo real: la lista se actualiza sola ---------------- */
+const RT = { canal: null, timer: null, conectado: false };
+
+function rtProgramar() {
+  if (RT.timer) return;
+  RT.timer = setTimeout(async () => {
+    RT.timer = null;
+    await cargar();
+    // si hay una parada abierta y ningún modal encima, refrescarla también
+    if (S.parada && !document.querySelector('.modal.on, #scanner.on')) {
+      abrirParada(S.parada.id);
+    }
+  }, 600);
+}
+
+function rtPintar(activo) {
+  const el = $('rtDot');
+  if (!el) return;
+  el.dataset.estado = activo ? 'vivo' : 'caido';
+  el.title = activo ? 'En vivo: los cambios llegan solos' : 'Sin conexión en vivo · recargá';
+}
+
+function rtIniciar() {
+  if (RT.canal) return;
+  RT.canal = sb
+    .channel('transporte-vivo')
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'ts_orders' },
+      () => rtProgramar())
+    .subscribe((estado) => {
+      if (estado === 'SUBSCRIBED') { RT.conectado = true; rtPintar(true); return; }
+      if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') {
+        RT.conectado = false; rtPintar(false);
+        setTimeout(() => { rtDetener(); rtIniciar(); }, 5000);
+      }
+    });
+}
+
+function rtDetener() {
+  if (RT.canal) { try { sb.removeChannel(RT.canal); } catch { /* ya cerrado */ } RT.canal = null; RT.conectado = false; }
+}
+
+/* Diagnóstico desde la consola: __rtTransporte() */
+window.__rtTransporte = () => ({
+  conectado: RT.conectado,
+  estadoCanal: RT.canal ? RT.canal.state : null,
+});
+
+/* Al volver a la pestaña, sincronizar por si se perdieron avisos. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (!RT.conectado) { rtDetener(); rtIniciar(); }
+  rtProgramar();
+});
 
 /* ---------------- lista ---------------- */
 async function ruta(scope) {
