@@ -381,6 +381,18 @@ para eso hace falta push (PWA + service worker) o WhatsApp (sigue bloqueado por 
 **Pendiente**: adjuntos desde la interfaz, directos entre personas (el tipo `directo`
 existe y la UI lo pinta, pero falta el botón para abrirlos), y notificaciones push.
 
+**Actualización 2026-12-17 — chat como widget flotante (estilo Messenger):** el chat dejó
+de ser una página del menú lateral. Ahora es un widget flotante (burbuja + panel
+deslizante) montado en `admin.html`, `pos.html` y `transporte/index.html`; el hilo se
+carga en un iframe a `chat.html?embed=1`, reusando todo el chat existente (tiempo real,
+fotos, directos, push). Archivos nuevos `css/chat-float.css` y `js/chat-float.js` (expone
+`window.TSChatFloat` con `open()` y `openConversation(order)` para los botones «Escribir al
+cliente» del panel y «Chat tienda» de transporte). Solo se monta para personal
+(`role !== 'cliente'`); el cliente conserva su página. El badge de la burbuja suma los
+no-leídos de `ts_chat_list()`. Verificado E2E con sesión real de operador: monta, abre,
+carga el chat embebido (✕ cierra por `postMessage`), `openConversation` apunta al pedido,
+0 errores de consola.
+
 ---
 
 ## Chat: fotos adjuntas y chats directos — 2026-12-02
@@ -563,6 +575,15 @@ Consultado contra la API de Meta con las credenciales guardadas:
 Falta un solo dato para que funcione: un **token permanente**, generado con un usuario del
 sistema en Meta (permiso `whatsapp_business_messaging`). Guía completa en
 `docs/WHATSAPP-CONECTAR.md`.
+
+**Actualización 2026-12-16 — conexión operativa, banner = falsa alarma:** verificado contra la
+API de Meta con las credenciales de `ts_secrets`: número `+503 6689 9129` ("Compratelosv"),
+estado `CONNECTED`, `code_verification_status: VERIFIED`, calidad `GREEN`. El banner naranja
+"Faltan las credenciales de Meta" en `wa.html` lo disparaba **un solo** mensaje viejo del
+2026-12-01 (`template: prueba`, estado `sin_configurar`, anterior a cargar el token) que nunca se
+limpió; borrado y verificado (0 pendientes). Pendiente opcional (no bloquea): `whatsapp_app_secret`
+(firma del webhook) y aprobar la plantilla `otp_verificacion` en Meta (el OTP funciona igual por
+texto libre).
 
 ---
 
@@ -985,6 +1006,13 @@ DNS en **Cloudflare** (NS `maisie`/`melnicoff.ns.cloudflare.com`), configurado v
 1. ~~Ventas/Caja~~ **HECHO (2026-12-14): caja completa en el POS** — cierre con arqueo por
    denominación + reporte de ventas del día (el panel ya tenía caja y ventas). Siguiente frente:
    **Bodega y Gerencia** (los paneles que faltan construir).
+   → **Gerencia HECHO (2026-12-16):** vista `gerencia` (solo admin) — KPIs (ventas hoy/7d, caja
+   abierta, pedidos en curso, incidencias abiertas, avisos), pipeline por estado, inventario (valor a
+   precio/costo, margen, bajo stock ≤3) y avisos pendientes. Reusa RPCs existentes
+   (`ts_sales_summary`, `ts_cash_current`, `ts_admin_alerts_list`, `ts_admin_incidents`), sin
+   migraciones. Verificado E2E (Playwright, admin real) en móvil y escritorio, 0 errores de consola.
+   Publicado (admin.html + js/admin.js).
+   → **Bodega** queda como frente siguiente.
 2. Los 12 pedidos dicen "Entregados" con fechas vacías: son datos de prueba, no un fallo.
 
 **Regla de fichas cerradas (2026-12-09)**

@@ -26,8 +26,21 @@ async function arrancar() {
   S.perfil = await getProfile();
 
   const esCliente = S.perfil?.role === 'cliente';
-  $('#volver').href = esCliente ? 'cuenta.html' : 'admin.html';
-  $('#volver').textContent = esCliente ? '← Mi cuenta' : '← Panel';
+  const embed = new URLSearchParams(location.search).has('embed');
+  if (embed) {
+    // dentro del widget flotante: el enlace de "volver" se vuelve "✕ Cerrar"
+    document.body.classList.add('embed');
+    $('#volver').removeAttribute('href');
+    $('#volver').textContent = '✕';
+    $('#volver').title = 'Cerrar chat';
+    $('#volver').onclick = (e) => {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'ts-chat-close' }, '*');
+    };
+  } else {
+    $('#volver').href = esCliente ? 'cuenta.html' : 'admin.html';
+    $('#volver').textContent = esCliente ? '← Mi cuenta' : '← Panel';
+  }
   $('#titulo').textContent = esCliente ? 'Hablar con la tienda' : 'Chat del equipo';
 
   const { data, error } = await sb.rpc('ts_chat_bootstrap');

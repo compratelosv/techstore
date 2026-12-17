@@ -1,0 +1,95 @@
+/* chat-float.css — chat del equipo como widget flotante (estilo Messenger).
+ * Se carga en las páginas de personal: admin.html, pos.html y transporte/.
+ * La burbuja abre un panel con chat.html?embed=1 embebido en un iframe. */
+
+.cf-root {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 150; /* por encima del drawer del panel (90) y bajo el toast (200) */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+/* ---- burbuja ---- */
+.cf-bubble {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: #5b7cfa;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cf-bubble:hover { transform: scale(1.06); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42); }
+.cf-bubble:active { transform: scale(0.95); }
+
+.cf-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.cf-badge[hidden] { display: none; }
+
+/* ---- panel flotante ---- */
+.cf-drawer {
+  width: min(400px, calc(100vw - 28px));
+  height: min(600px, calc(100vh - 96px));
+  background: #0b1020;
+  border: 1px solid #253150;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  animation: cf-in 0.18s ease;
+}
+.cf-drawer[hidden] { display: none; }
+.cf-drawer iframe {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #0b1020;
+}
+
+@keyframes cf-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* En el teléfono el panel ocupa toda la pantalla (como Messenger). */
+@media (max-width: 640px) {
+  .cf-root { right: 12px; bottom: 12px; }
+  .cf-drawer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}

@@ -1020,7 +1020,7 @@ async function openOrder(id) {
     body: `
       <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
         <a class="btn sm ghost" href="acta.html?order=${order.id}" target="_blank" rel="noopener">📄 Acta de entrega</a>
-        <a class="btn sm ghost" href="chat.html?order=${order.id}">💬 Escribir al cliente</a>
+        <button class="btn sm ghost" type="button" onclick="window.TSChatFloat && TSChatFloat.openConversation('${order.id}')">💬 Escribir al cliente</button>
       </div>
       <div class="panel" style="margin-bottom:.8rem">
         <h3>Cliente</h3>

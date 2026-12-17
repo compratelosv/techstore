@@ -274,7 +274,7 @@ function pintarParada(o) {
         <a class="btn" href="${tel ? 'tel:' + tel : '#'}" ${tel ? '' : 'disabled'}>📞 Llamar</a>
         <a class="btn" href="${wa ? 'https://wa.me/503' + wa.replace(/^503/, '') : '#'}" target="_blank" rel="noopener">💬 WhatsApp</a>
         <a class="btn" href="${maps}" target="_blank" rel="noopener">🗺️ Mapa</a>
-        <a class="btn" href="../chat.html" target="_blank" rel="noopener">🗨️ Chat tienda</a>
+        <button class="btn" type="button" onclick="window.TSChatFloat && TSChatFloat.open()">🗨️ Chat tienda</button>
       </div>
     </div>
 

@@ -89,6 +89,8 @@
   .send button:disabled{opacity:.5;cursor:default}
   .aviso{flex:1;display:grid;place-items:center;color:var(--mut);font-size:.9rem;padding:2rem;text-align:center;line-height:1.6}
   .aviso a{color:var(--acc)}
+  /* embebido en el widget flotante: sin pie legal (la cabecera con ✕ se mantiene) */
+  body.embed footer.wrap{display:none}
   @media (max-width:760px){
     aside.col{width:100%;flex:1 1 auto}
     section.hilo{position:fixed;inset:0;z-index:20;display:none}
@@ -147,7 +149,7 @@
 </div>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/chat.js?v=ddbdfa28"></script>
+<script type="module" src="js/chat.js?v=6e80e25c"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>
