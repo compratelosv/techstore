@@ -524,10 +524,18 @@ function pintarAcciones(o, saldo) {
 
   const partes = [];
   if (o.status === 'listo') {
-    // primero siempre escanear el bulto; recién con todo escaneado aparece "Salí"
-    partes.push(cargaCompleta
-      ? '<button class="btn acc full" id="accSalir">🚚 Salí hacia el cliente</button>'
-      : '<button class="btn acc full" id="accScan">📷 Escanear bulto</button>');
+    // primero siempre escanear el bulto; con todo escaneado, "Salí" solo si el cliente confirmó
+    if (cargaCompleta) {
+      if (o.client_confirm === 'confirmado') {
+        partes.push('<button class="btn acc full" id="accSalir">🚚 Salí hacia el cliente</button>');
+      } else if (o.client_confirm === 'no_asiste') {
+        partes.push('<div style="padding:10px 12px;border-radius:10px;background:#3a1c1c;color:#e9a3a3;font-size:13px;text-align:center">🚫 El cliente avisó que no podrá asistir. Reagendá la entrega.</div>');
+      } else {
+        partes.push('<div style="padding:10px 12px;border-radius:10px;background:#3a331c;color:#e9d78a;font-size:13px;text-align:center">⏳ Esperando que el cliente confirme asistencia por WhatsApp…</div>');
+      }
+    } else {
+      partes.push('<button class="btn acc full" id="accScan">📷 Escanear bulto</button>');
+    }
   } else if (o.status === 'en_ruta') {
     partes.push('<button class="btn ok full" id="accEntregar">✅ Entregar</button>');
   }

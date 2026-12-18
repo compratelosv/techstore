@@ -58,7 +58,7 @@ const EVENTOS: Record<string, { plantilla: string; variables: (o: any) => string
     plantilla: "pedido_entregado_resena",
     resumen: "Entrega confirmada por el transportista",
     variables: (o) => [primerNombre(o.customer_name), codigo(o)],
-    texto: (o) => `Hola ${primerNombre(o.customer_name)}, confirmamos la entrega de tu pedido *${codigo(o)}*. ¡Gracias por comprar en Compratelosv! Si querés contarnos cómo te fue, respondé este mensaje.`,
+    texto: (o) => `Hola ${primerNombre(o.customer_name)}, confirmamos la entrega de tu pedido *${codigo(o)}* por $${dinero(o)}. ¡Gracias por comprar en Compratelosv! Si querés contarnos cómo te fue, respondé este mensaje.`,
   },
   en_camino: {
     plantilla: "en_camino",
