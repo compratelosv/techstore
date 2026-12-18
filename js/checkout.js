@@ -309,19 +309,23 @@ form.addEventListener('submit', async (e) => {
 
   const fac = datosFactura();
   if (fac.tipo === 'ccf') {
+    const esEmpresa = !!fac.nit; // con NIT se factura a nombre de una empresa (sin DUI)
     const faltan = [];
-    if (!fac.nombre) faltan.push('nombre completo según DUI');
-    if (!fac.dui) faltan.push('DUI');
+    if (!fac.nombre) faltan.push(esEmpresa ? 'razón social' : 'nombre según DUI');
     if (!fac.nrc) faltan.push('NRC');
-    if (!fac.direccion) faltan.push('dirección según DUI');
+    if (!fac.direccion) faltan.push('dirección');
+    if (!fac.dui && !fac.nit) faltan.push('DUI o NIT (uno de los dos)');
     if (faltan.length) {
       factBox.hidden = false;
       const m = document.getElementById('factMsg');
       if (m) { m.textContent = 'Para emitir la factura hace falta: ' + faltan.join(', ') + '.'; m.className = 'fact-msg show err'; }
       return toast('Completá los datos de la factura', 'err');
     }
-    if (!/^\d{8}-?\d$/.test(fac.dui.replace(/\s/g, ''))) {
+    if (fac.dui && !/^\d{8}-?\d$/.test(fac.dui.replace(/\s/g, ''))) {
       return toast('El DUI debe tener el formato 00000000-0', 'err');
+    }
+    if (fac.nit && !/^\d{4}-\d{6}-\d{3}-\d{1}$/.test(fac.nit.replace(/\s/g, ''))) {
+      return toast('El NIT debe tener el formato 0614-000000-000-0', 'err');
     }
   }
 
@@ -468,7 +472,8 @@ window.addEventListener('pageshow', () => {
   }
   function paso4Ok() {
     if (val('cFact') !== 'ccf') return true;
-    return !!(val('cFactName') && val('cDui') && val('cNrc') && val('cFactAddr'));
+    const dui = val('cDui'), nit = val('cNit');
+    return !!(val('cFactName') && val('cNrc') && val('cFactAddr') && (dui || nit));
   }
 
   function avanzar(n) {
