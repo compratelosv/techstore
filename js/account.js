@@ -15,6 +15,9 @@ let modo = 'login';
 let fase = 1;
 let telefonoVerificado = '';   // teléfono confirmado en el paso 2
 let telefonoToken = '';        // token de un solo uso de esa verificación
+let otpDeadline = 0;           // timestamp (ms) en que vence el código
+let otpTick = null;            // intervalo del cronómetro
+let fallosCodigo = 0;          // intentos fallidos seguidos
 
 function mostrarFase(n) {
   fase = n;
@@ -59,6 +62,60 @@ const telefonoSV = (t) => {
   return d;
 };
 
+/* --- cronómetro de validez del código --- */
+function pararTimer() {
+  if (otpTick) { clearInterval(otpTick); otpTick = null; }
+  const t = document.getElementById('sTimer');
+  if (t) t.style.display = 'none';
+}
+
+function pintarTimer() {
+  const t = document.getElementById('sTimer');
+  if (!t) return;
+  const restante = otpDeadline - Date.now();
+  if (restante <= 0) {
+    t.textContent = 'Código vencido — pedí uno nuevo';
+    t.style.color = 'var(--err,#e33)';
+    document.getElementById('sCode').disabled = true;
+    document.getElementById('f2Verify').disabled = true;
+    pararTimer();
+    return;
+  }
+  const s = Math.ceil(restante / 1000);
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  t.textContent = `Vence en ${mm}:${ss}`;
+  t.style.color = s <= 60 ? 'var(--warn,#e3b341)' : 'var(--muted)';
+}
+
+function arrancarTimer(ttlSeconds) {
+  pararTimer();
+  otpDeadline = Date.now() + (Number(ttlSeconds) || 180) * 1000;
+  const t = document.getElementById('sTimer');
+  if (t) t.style.display = '';
+  document.getElementById('sCode').disabled = false;
+  document.getElementById('f2Verify').disabled = false;
+  pintarTimer();
+  otpTick = setInterval(pintarTimer, 1000);
+}
+
+/* --- ayuda personalizada tras 3 fallos seguidos --- */
+function mostrarAyuda() {
+  const h = document.getElementById('sHelp');
+  if (h) h.hidden = false;
+  const wa = ((window.TS_CONFIG && window.TS_CONFIG.WHATSAPP) || '').replace(/[^0-9]/g, '');
+  const a = document.getElementById('sHelpWa');
+  if (a) {
+    if (wa) {
+      a.href = 'https://wa.me/' + wa + '?text=' +
+        encodeURIComponent('Hola, estoy intentando crear mi cuenta y no me llega el código de verificación.');
+      a.hidden = false;
+    } else {
+      a.hidden = true;
+    }
+  }
+}
+
 document.getElementById('f2Send').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const d = telefonoSV(document.getElementById('sPhone').value);
@@ -80,6 +137,9 @@ document.getElementById('f2Send').addEventListener('click', async (e) => {
       : 'Te lo enviamos por WhatsApp';
     mode.style.color = data.mode === 'demo' ? 'var(--warn,#e3b341)' : 'var(--muted)';
     if (data.mode === 'demo') document.getElementById('sCode').value = data.demo_code;
+    fallosCodigo = 0;
+    document.getElementById('sHelp').hidden = true;
+    arrancarTimer(data.ttl_seconds);
     toast('Código enviado');
   } catch (err) {
     toast(errMessage(err) || 'No se pudo enviar', 'err');
@@ -99,7 +159,16 @@ document.getElementById('f2Verify').addEventListener('click', async (e) => {
   btn.textContent = 'Verificando…';
   try {
     const { data, error } = await sb.rpc('ts_phone_otp_verify', { p_phone: d, p_code: code });
-    if (error) { toast(errMessage(error), 'err'); return; }
+    if (error) {
+      const msg = errMessage(error) || '';
+      if (/incorrecto|intentos/i.test(msg)) fallosCodigo += 1;
+      toast(msg || 'Código incorrecto', 'err');
+      if (fallosCodigo >= 3) mostrarAyuda();
+      return;
+    }
+    fallosCodigo = 0;
+    pararTimer();
+    document.getElementById('sHelp').hidden = true;
     telefonoVerificado = data.phone;
     telefonoToken = data.token;
     toast('¡WhatsApp verificado!');

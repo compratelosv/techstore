@@ -138,7 +138,9 @@ Acepta tres casos (el resto se rechaza con 42501):
   enviado por WhatsApp; sin confirmarlo no se pasa al paso 3 (crear cuenta). Flujo anónimo de
   pre-registro: tabla `ts_phone_otp` + RPCs `ts_phone_otp_send` / `ts_phone_otp_verify` (emiten un
   token de un solo uso); `ts_handle_new_user` reclama el teléfono al crear la cuenta y marca
-  `phone_verified=true`. Migración: `supabase/migrations/20261218_otp_pre_registro.sql`.
+  `phone_verified=true`. Código con validez de **3 min** (cronómetro visible; al vencer se bloquea y
+  pide reenvío) y, tras **3 fallos seguidos**, bloque de ayuda con WhatsApp de atención (+503 6689 9129).
+  Migración: `supabase/migrations/20261218_otp_pre_registro.sql`.
 - **Vista de cupones del cliente (2026-12-09):** `ts_my_coupons` ya **no** lista los cupones de
   **bienvenida** (se aplican solos en el checkout, sin mostrarse en la cuenta) ni los ya **usados**.
   En la cuenta solo aparecen los asignados por el admin (`kind='cupon'`) o por referidos

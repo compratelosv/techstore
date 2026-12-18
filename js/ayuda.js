@@ -10,8 +10,7 @@
 import { sb, fmtDate, STATUS_LABEL } from './core.js?v=d22a67b6';
 
 const CFG = {
-  // Pendiente: número real de atención al cliente.
-  whatsapp: '',
+  whatsapp: '503 6689 9129',
   maxMensajes: 40,
   // Respaldo: solo se usa si la agenda no se puede leer de la base.
   dias: 'miércoles y sábado',

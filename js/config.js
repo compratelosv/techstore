@@ -9,5 +9,5 @@ window.TS_CONFIG = {
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhucGprYWl5bGliam5ycWdmaWt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNjEzOTgsImV4cCI6MjEwODYzNzM5OH0.IN0Bg85dtFtib0_gYw1RvKI_wJj6oIBjo8msGaRo71c',
   CURRENCY: 'USD',
   STORE_NAME: 'TechStore SV',
-  WHATSAPP: '',
+  WHATSAPP: '50366899129',
 };

@@ -86,10 +86,19 @@
             <div class="field">
               <label for="sCode">Código de confirmación</label>
               <input id="sCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+              <span class="hint" id="sTimer" style="display:none"></span>
               <span class="hint" id="sMode"></span>
             </div>
             <button class="btn primary block" id="f2Verify" type="button">Verificar y continuar</button>
             <button class="btn ghost block" id="f2Resend" type="button" style="margin-top:.4rem">Reenviar código</button>
+            <div id="sHelp" hidden style="margin-top:.8rem;padding:.75rem;border:1px solid rgba(150,150,150,.4);border-radius:8px">
+              <p class="hint" style="margin:0 0 .4rem"><b>¿No te está llegando el código?</b></p>
+              <ul class="hint" style="margin:0 0 .6rem;padding-left:1.1rem">
+                <li>Revisá que el número esté bien escrito.</li>
+                <li>Esperá unos segundos y pedí un código nuevo.</li>
+              </ul>
+              <a class="btn ghost block" id="sHelpWa" href="#" target="_blank" rel="noopener" hidden>💬 Escribinos por WhatsApp</a>
+            </div>
           </div>
         </div>
 
@@ -362,8 +371,8 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=63e124e1"></script>
-<script type="module" src="js/ayuda.js?v=6ca87a30"></script>
+<script type="module" src="js/account.js?v=7c5ec186"></script>
+<script type="module" src="js/ayuda.js?v=804c0d09"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>

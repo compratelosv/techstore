@@ -75,6 +75,7 @@ begin
 
   return jsonb_build_object(
     'sent', true, 'phone', v_digits, 'mode', v_mode,
+    'ttl_seconds', v_ttl * 60,
     'message', case when v_mode = 'demo'
                     then 'Modo prueba: el código se muestra en pantalla.'
                     else 'Te enviamos un código por WhatsApp al ' || v_digits end,
@@ -160,3 +161,11 @@ end $function$;
 -- ============================================================
 grant execute on function public.ts_phone_otp_send(text) to public;
 grant execute on function public.ts_phone_otp_verify(text, text) to public;
+
+-- ============================================================
+-- 6) Validez del código: 3 minutos (el frontend muestra cronómetro)
+-- ============================================================
+insert into ts_settings (key, value)
+values ('security', '{"phone_mode":"real","code_ttl_minutes":3}'::jsonb)
+on conflict (key) do update
+  set value = ts_settings.value || '{"code_ttl_minutes":3}'::jsonb;
