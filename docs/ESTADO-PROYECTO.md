@@ -215,6 +215,8 @@ Confirmación de asistencia del cliente el día de entrega, con reagenda obligat
 - **Reagenda:** botón «No podré asistir» → `client_confirm = no_asiste` + lista de horarios → selección → `reschedule_count = 1`, slot 19-dic 09:00 → 09:30 (cupo transferido), evento «Reagendado por WhatsApp». ✅
 - **Bug corregido en el camino:** el webhook recibía el teléfono con prefijo E.164 (`50376527809`) pero la BD guarda el local (`76527809`); `pedidoPendienteReagenda`/`pedidoDelDia` no encontraban el pedido y la selección de horario fallaba en silencio. Fix: `telLocal()` + búsqueda directa por `ts_orders.customer_phone` (evita los 6 perfiles de prueba con el mismo teléfono). `wa-webhook` re-desplegado.
 
+**Reset a cero 2026-12-18 (autorizado por Leo):** sistema limpiado — pedidos, clientes (8 perfiles + sus `auth.users`), productos (27), promos, mensajes WhatsApp/chat, verificaciones y caja, todo a cero. Conservados: 6 empleados, configuración (categorías, puntos de entrega, `ts_secrets`, series fiscales) y grilla de slots (792, `booked=0`). Respaldo previo en `C:\mysoftware\backups\compratelosv-reset-2026-12-18.json`. Queda 1 `auth.user` huérfano preexistente (`fractalconstructora.sv@gmail.com`, cuenta de Leo, sin perfil).
+
 ## Pendientes
 
 > ⚠️ **Seguridad (pendiente):** el sitio público (`compratelosv.github.io`) expone por `git archive` en `tools/publicar.py` directorios internos: `supabase/` (migraciones + código de edge functions), `docs/` (incluye este archivo), `db/` (esquema DDL), `tools/`, `package.json`, `README.md`. No hay datos de clientes en `db/` (es solo DDL), pero conviene ocultarlos (p.ej. `.gitattributes export-ignore` o filtrar en `espejar()`).
