@@ -229,7 +229,7 @@ Confirmación de asistencia del cliente el día de entrega, con reagenda obligat
 
 ## Pendientes
 
-> ⚠️ **Seguridad (pendiente):** el sitio público (`compratelosv.github.io`) expone por `git archive` en `tools/publicar.py` directorios internos: `supabase/` (migraciones + código de edge functions), `docs/` (incluye este archivo), `db/` (esquema DDL), `tools/`, `package.json`, `README.md`. No hay datos de clientes en `db/` (es solo DDL), pero conviene ocultarlos (p.ej. `.gitattributes export-ignore` o filtrar en `espejar()`).
+> ✅ **Seguridad (RESUELTO 2026-12-18):** el sitio público ya **no** expone directorios internos. Se añadió `.gitattributes` con `export-ignore` para `/docs/**`, `/supabase/**`, `/db/**`, `/tools/**`, `/serve.mjs`, `/README.md`, `/package.json`, `/package-lock.json` y `/.gitignore`; el `git archive` de `tools/publicar.py` los respeta. Verificado en producción: `docs/`, `db/`, `tools/`, `package.json`, `README.md` y `supabase/migrations/…` devuelven **404**. ⚠️ Residual (bajo): el historial de Git del repo público `compratelosv.github.io` conserva los archivos viejos (sin secretos ni datos de clientes, solo DDL/código interno); borrarlos del historial exige reescribirlo con force-push, pendiente de autorización.
 
 1. Registrar cuenta bancaria en Wompi y activar el comercio (bloquea cobrar de verdad).
 2. Decidir cómo cobrar montos > $1,000.
