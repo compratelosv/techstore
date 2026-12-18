@@ -1,7 +1,7 @@
 # Estado del proyecto — TechStore SV
 
 > Documento de traspaso. Si abrís una sesión nueva con el agente, **leé esto primero**.
-> Última actualización: 2026-12-17
+> Última actualización: 2026-12-18
 
 ## Limpieza 2026-12-09 (lo viejo fuera)
 
@@ -208,7 +208,12 @@ Confirmación de asistencia del cliente el día de entrega, con reagenda obligat
 - `ts_courier_route` y `ts_courier_stop` exponen `client_confirm` / `client_confirmed_at` (migraciones `20261217_confirmacion_route` y `_stop`).
 - `transporte/portal.js` (v=14): pill por pedido (✓ Confirmó / ✗ No asiste / … Sin responder), estado en el detalle de la parada, y banner de jornada con `ts_jornada_resumen` (bloque actual mañana/tarde) → «🟢 SALIR a repartir» / «🔴 NO salir».
 
-**Commits:** `92d3a25` (BD + edge functions), `2556c44` (Fase 3 frontend), `5eda67a` (sync wa-factura). Publicado a producción.
+**Commits:** `92d3a25` (BD + edge functions), `2556c44` (Fase 3 frontend), `5eda67a` (sync wa-factura), `18ae458` (fix teléfono). Publicado a producción.
+
+**Prueba en vivo 2026-12-18 (verificada punta a punta en WhatsApp):**
+- **Confirmación:** botón «Confirmo que llegaré» → `client_confirm = confirmado`; `ts_jornada_resumen` → `decision = sale` con 1 confirmado. ✅
+- **Reagenda:** botón «No podré asistir» → `client_confirm = no_asiste` + lista de horarios → selección → `reschedule_count = 1`, slot 19-dic 09:00 → 09:30 (cupo transferido), evento «Reagendado por WhatsApp». ✅
+- **Bug corregido en el camino:** el webhook recibía el teléfono con prefijo E.164 (`50376527809`) pero la BD guarda el local (`76527809`); `pedidoPendienteReagenda`/`pedidoDelDia` no encontraban el pedido y la selección de horario fallaba en silencio. Fix: `telLocal()` + búsqueda directa por `ts_orders.customer_phone` (evita los 6 perfiles de prueba con el mismo teléfono). `wa-webhook` re-desplegado.
 
 ## Pendientes
 
