@@ -144,6 +144,14 @@ async function boot() {
   if (stateEl) stateEl.textContent = '';
   window.__profile = profile;
 
+  // Precargar los datos fiscales del perfil (CCF): se llenan una vez en la cuenta
+  const prefillF = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+  prefillF('cFactName', profile?.billing_name || profile?.full_name || '');
+  prefillF('cDui', profile?.dui || '');
+  prefillF('cNrc', profile?.nrc || '');
+  prefillF('cFactAddr', profile?.address || '');
+  prefillF('cNit', profile?.nit || '');
+
   if (profile?.phone_verified) {
     document.getElementById('waBlock')?.remove();
     submitBtn.disabled = false;
