@@ -1,0 +1,15 @@
+# No publicar en el sitio (compratelosv.com): el `git archive` de
+# tools/publicar.py respeta estas reglas al espejar el árbol al repo raíz.
+# Lo interno (docs, migraciones, esquema, scripts) queda solo en el repo de
+# trabajo (techstore), nunca en GitHub Pages.
+
+/docs/**            export-ignore
+/supabase/**        export-ignore
+/db/**              export-ignore
+/tools/**           export-ignore
+
+/serve.mjs          export-ignore
+/README.md          export-ignore
+/package.json       export-ignore
+/package-lock.json  export-ignore
+/.gitignore         export-ignore
