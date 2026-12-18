@@ -62,8 +62,11 @@ begin
         perform net.http_post(
           url := v_url,
           headers := jsonb_build_object('Content-Type','application/json','x-wa-secret',v_secret),
-          body := jsonb_build_object('to', v_digits,
-            'texto', 'Tu código de verificación de Compratelosv es ' || v_code || '. Vence en ' || v_ttl || ' minutos.'),
+          body := jsonb_build_object(
+            'to', v_digits,
+            'codigo', v_code,
+            'template', 'otp_verificacion',
+            'texto_fallback', 'Tu código de verificación de Compratelosv es ' || v_code || '. Vence en ' || v_ttl || ' minutos.'),
           timeout_milliseconds := 4000);
       exception when others then null; -- best-effort: el código ya quedó guardado
       end;
