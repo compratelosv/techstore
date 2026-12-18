@@ -390,8 +390,8 @@ function pintarParada(o) {
   if (o.status === 'listo' && (o.packages || []).length) {
     const filas = o.packages.map((p) => `<div class="bulto"><span>📦 ${esc(p.label)}</span>
       <span class="est ${p.scanned ? 'si' : 'no'}">${p.scanned ? 'escaneado' : 'pendiente'}</span></div>`).join('');
-    // el campo manual es solo fallback cuando la cámara no puede leer el QR
-    const manual = (!puedeCamara && !cargaCompleta)
+    // el campo manual siempre visible como respaldo (aunque haya cámara)
+    const manual = (!cargaCompleta)
       ? `<div class="campo" style="margin-top:12px">
           <label>Código del bulto (si la cámara no lee)</label>
           <input id="codigoManual" placeholder="TEC-... / código del QR" autocapitalize="characters">
