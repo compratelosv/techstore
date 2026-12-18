@@ -1,7 +1,7 @@
 # Estado del proyecto — TechStore SV
 
 > Documento de traspaso. Si abrís una sesión nueva con el agente, **leé esto primero**.
-> Última actualización: 2026-12-09
+> Última actualización: 2026-12-17
 
 ## Limpieza 2026-12-09 (lo viejo fuera)
 
@@ -182,6 +182,31 @@ Los archivos temporales para `node` deben ir en ruta nativa (`C:/...`), no en `/
 - Datos: `C:\mysoftware\backups\techstore_2026-11-25\` — 69 tablas, 740 filas, exportadas por PostgREST
   con la service_role.
 - **Falta el esquema** (DDL de tablas, funciones, triggers y políticas). Sin él, restaurar es incompleto.
+
+## Flujo de confirmación de entrega por WhatsApp — BD + backend (2026-12-17)
+
+Confirmación de asistencia del cliente el día de entrega, con reagenda obligatoria y regla de salida del transportista.
+
+**Regla de negocio (congelada):** a la hora fija (7 a.m. mañana / 12 m. tarde) el sistema envía a cada cliente de la jornada un mensaje con dos botones. Si **al menos 1 confirma** que llegará → el transportista **sale**. Si **ninguno contesta** → **NO sale** esa jornada. "No podré asistir" obliga a reagendar al siguiente día de entrega con cupo.
+
+**Implementado y verificado en la BD (`techstore`):**
+- `ts_orders.client_confirm` (`confirmado`/`no_asiste`/null) + `client_confirmed_at` + CHECK.
+- `ts_client_confirm(order_id, respuesta)` — registra la respuesta (llamada solo por el webhook).
+- `ts_reschedule_from_wa(order_id, slot_id)` — reagenda, libera el slot viejo, reserva el nuevo, `reschedule_count+1`, resetea `client_confirm`.
+- `ts_slots_reagenda_wa(order_id)` — próximos 8 slots con cupo del mismo punto (solo miércoles/sábado).
+- `ts_jornada_resumen(courier, fecha, bloque)` — total/confirmados/no_asisten/sin_responder + `decision` (`sale` si ≥1 confirmado, si no `no_sale`). Valida `auth.uid()` = courier o staff.
+- `ts_wa_confirmaciones(bloque)` — envía la confirmación solo a pedidos `listo`/`en_ruta` con escaneo de fase `carga` hecho (transportista ya registró su jornada), dedupe diario por `template='confirmacion'`.
+- Cron `wa-confirmar-manana` (`0 13 * * *`, 7 a.m. SV) y `wa-confirmar-tarde` (`0 18 * * *`, 12 m. SV).
+- **Seguridad:** revocado `EXECUTE` público de las RPC de WhatsApp (solo `service_role`); `ts_jornada_resumen` solo `authenticated`+staff.
+
+**Backend (desplegado 2026-12-17):**
+- `wa-avisos` evento `confirmacion` → mensaje interactivo con botones `conf_<id>` / `reag_<id>` (fallback texto libre numerado).
+- `wa-webhook` → procesa `button_reply` (confirmo / reagendar), `list_reply` (elige horario) y texto `1`/`2`/`N` de fallback. Confirma con `ts_client_confirm`, reagenda con `ts_slots_reagenda_wa` + `ts_reschedule_from_wa`.
+- 2º mensaje "ya va en camino de la mano de Repartidor #1" = evento `en_camino` ya existente (al salir de verdad).
+
+**Commit:** `92d3a25` (migraciones `20261217_confirmacion_cliente*` + edge functions).
+
+**Pendiente (Fase 3):** frontend del portal de transporte (`transporte/portal.js`) — vista por jornada con estado por cliente (✓ confirmado / ✗ no asiste / … sin responder) y resumen "X de Y confirmados → SALE / sin confirmaciones → NO SALE".
 
 ## Pendientes
 
