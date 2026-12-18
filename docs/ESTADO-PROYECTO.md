@@ -142,6 +142,7 @@ Acepta tres casos (el resto se rechaza con 42501):
   pide reenvío) y, tras **3 fallos seguidos**, bloque de ayuda con WhatsApp de atención (+503 6689 9129);
   el backend frena a los **3 intentos** por código (bloquea el campo y fuerza reenvío).
   Migración: `supabase/migrations/20261218_otp_pre_registro.sql`.
+- **Referido como paso 4 + correo no bloqueante (2026-12-18):** el alta tiene 4 pasos: 1) nombres, 2) WhatsApp (OTP obligatorio), 3) correo + contraseña, 4) ¿Alguien te invitó? (Sí/No). El correo ya no bloquea la cuenta (se auto-confirma en `ts_handle_new_user`); se puede verificar y editar después desde la cuenta. En el paso 4, al ingresar el código de una amiga se registra la invitación (`ts_redeem_referral`) y se otorga el cupón **Invitada 10%** (30 días, precio regular, no combinable) vía `ts_grant_referral_coupon`. Migraciones: `20261218_referido_cupon_y_email.sql` y `20261218_email_no_bloqueante.sql`.
 - **Vista de cupones del cliente (2026-12-09):** `ts_my_coupons` ya **no** lista los cupones de
   **bienvenida** (se aplican solos en el checkout, sin mostrarse en la cuenta) ni los ya **usados**.
   En la cuenta solo aparecen los asignados por el admin (`kind='cupon'`) o por referidos

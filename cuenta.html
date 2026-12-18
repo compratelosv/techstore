@@ -57,11 +57,11 @@
       <!-- CREAR CUENTA, por pasos -->
       <form id="signupForm" hidden>
         <div class="steps" id="signupSteps">
-          <span class="step on"></span><span class="step"></span><span class="step"></span>
+          <span class="step on"></span><span class="step"></span><span class="step"></span><span class="step"></span>
         </div>
 
         <div class="fase" data-fase="1">
-          <p class="fase-lbl">Paso 1 de 3 · ¿Cómo te llamás?</p>
+          <p class="fase-lbl">Paso 1 de 4 · ¿Cómo te llamás?</p>
           <div class="field">
             <label for="sNombres">Nombres</label>
             <input id="sNombres" autocomplete="given-name" placeholder="María José">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="fase" data-fase="2" hidden>
-          <p class="fase-lbl">Paso 2 de 3 · Tu WhatsApp</p>
+          <p class="fase-lbl">Paso 2 de 4 · Tu WhatsApp</p>
           <div class="field">
             <label for="sPhone">Número de WhatsApp</label>
             <input id="sPhone" inputmode="tel" autocomplete="tel" placeholder="7123 4567">
@@ -103,22 +103,43 @@
         </div>
 
         <div class="fase" data-fase="3" hidden>
-          <p class="fase-lbl">Paso 3 de 3 · Tu acceso</p>
+          <p class="fase-lbl">Paso 3 de 4 · Tu acceso</p>
           <div class="field">
             <label for="sEmail">Correo</label>
             <input id="sEmail" type="email" autocomplete="email">
+            <span class="hint">Lo usás para entrar. Podés verificarlo y editarlo después desde tu cuenta.</span>
           </div>
           <div class="field">
             <label for="sPass">Contraseña</label>
             <input id="sPass" type="password" minlength="8" autocomplete="new-password">
             <span class="hint">Mínimo 8 caracteres.</span>
           </div>
-          <div class="field">
-            <label for="sRef">¿Alguien te invitó? <span class="muted">(opcional)</span></label>
-            <input id="sRef" placeholder="INVITA-XXXXX" style="text-transform:uppercase">
-            <span class="hint">Si te recomendó un cliente, escribí su código. Los dos ganan.</span>
-          </div>
           <button class="btn primary block" id="signupBtn" type="submit">Crear cuenta</button>
+        </div>
+
+        <div class="fase" data-fase="4" hidden>
+          <p class="fase-lbl">Paso 4 de 4 · ¿Alguien te invitó?</p>
+          <p class="hint">Si una amiga te pasó su código, ganás un cupón de <b>10%</b> para tu próxima compra.</p>
+          <div class="row" style="gap:.5rem">
+            <button class="btn primary" id="refSi" type="button" style="flex:1">Sí, me invitaron</button>
+            <button class="btn ghost" id="refNo" type="button" style="flex:1">No</button>
+          </div>
+          <div id="refCodeBox" hidden style="margin-top:.8rem">
+            <div class="field">
+              <label for="sRefCode">Código de tu amiga</label>
+              <input id="sRefCode" placeholder="INVITA-XXXXX" style="text-transform:uppercase" autocomplete="off">
+            </div>
+            <button class="btn primary block" id="refFinish" type="button">Aplicar y entrar</button>
+            <button class="btn ghost block" id="refSkip" type="button" style="margin-top:.4rem">Saltar este paso</button>
+          </div>
+          <p class="hint" style="margin-top:.8rem">Tu cupón por ser referida:
+            <ul class="hint" style="margin:.2rem 0 0;padding-left:1.1rem">
+              <li>Vale <b>30 días</b> desde que creás tu cuenta.</li>
+              <li>Solo en productos a <b>precio regular</b>, sin otras promos.</li>
+              <li>No se combina con otros cupones.</li>
+              <li>El de <b>bienvenida</b> ya quedó para tu primera compra.</li>
+            </ul>
+          </p>
         </div>
 
         <button class="btn ghost block" id="goLogin" type="button" style="margin-top:.6rem">← Volver a ingresar</button>
@@ -272,7 +293,8 @@
             </div>
             <div class="field" style="margin-bottom:.6rem">
               <label for="pEmailView">Correo</label>
-              <input id="pEmailView" readonly tabindex="-1">
+              <input id="pEmailView" type="email" autocomplete="email">
+              <span class="hint">Si lo cambiás, te enviamos un enlace para confirmarlo.</span>
             </div>
             <div class="row" style="gap:.5rem">
               <button class="btn ghost" id="pCancel" type="button" style="flex:1">Cancelar</button>
@@ -371,7 +393,7 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/account.js?v=6710ed5c"></script>
+<script type="module" src="js/account.js?v=36c965e8"></script>
 <script type="module" src="js/ayuda.js?v=804c0d09"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>

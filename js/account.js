@@ -388,7 +388,6 @@ signupForm.addEventListener('submit', async (e) => {
   const apellidos = document.getElementById('sApellidos').value.trim();
   const email = document.getElementById('sEmail').value.trim();
   const password = document.getElementById('sPass').value;
-  const codigoInvita = document.getElementById('sRef').value.trim();
   const fullName = `${nombres} ${apellidos}`.trim();
 
   if (!nombres || !apellidos) { toast('Faltan tus nombres o apellidos', 'err'); return mostrarFase(1); }
@@ -433,20 +432,18 @@ signupForm.addEventListener('submit', async (e) => {
     // El teléfono ya quedó verificado en el paso 2: el trigger de la cuenta
     // (ts_handle_new_user) reclamó el OTP y marcó phone_verified = true.
 
-    if (codigoInvita && data.session) {
-      try {
-        const r = await sb.rpc('ts_redeem_referral', { p_code: codigoInvita });
-        if (r.error) toast('No pudimos registrar tu invitación: ' + errMessage(r.error), 'err');
-      } catch {}
-    }
-
+    // El correo se puede verificar después: si el alta no devolvió sesión directa,
+    // probamos entrar (el trigger ya auto-confirmó el correo en la BD).
     if (!data.session) {
-      mostrarPendiente(email);
-      return;
+      const si = await sb.auth.signInWithPassword({ email, password });
+      if (si.error || !si.data.session) {
+        mostrarPendiente(email);
+        return;
+      }
     }
 
-    toast('Cuenta creada. ¡Bienvenido!');
-    await render();
+    // sigue el paso 4: referido (ya hay sesión iniciada)
+    mostrarFase(4);
   } catch (err) {
     toast(errMessage(err), 'err');
   } finally {
@@ -454,6 +451,46 @@ signupForm.addEventListener('submit', async (e) => {
     signupBtn.textContent = 'Crear cuenta';
   }
 });
+
+/* --- paso 4: referido (¿alguien te invitó?) --- */
+async function finalizarAlta(codigo) {
+  if (codigo) {
+    const btnFinish = document.getElementById('refFinish');
+    const btnSkip = document.getElementById('refSkip');
+    if (btnFinish) { btnFinish.disabled = true; btnFinish.textContent = 'Aplicando…'; }
+    if (btnSkip) btnSkip.disabled = true;
+    const r = await sb.rpc('ts_redeem_referral', { p_code: codigo });
+    if (btnFinish) { btnFinish.disabled = false; btnFinish.textContent = 'Aplicar y entrar'; }
+    if (btnSkip) btnSkip.disabled = false;
+    if (r.error) {
+      const msg = String(r.error?.message || '');
+      const amable = /propio|ya_referido/i.test(msg)
+        ? msg
+        : /codigo_invalido|sin_codigo/i.test(msg)
+          ? 'Ese código no existe. Revisalo o pedíselo de nuevo a tu amiga.'
+          : 'No pudimos registrar tu invitación: ' + msg;
+      toast(amable, 'err');
+      return; // permite reintentar o saltar
+    }
+    const cupon = r.data && r.data.cupon;
+    toast(cupon
+      ? `¡Listo! Tu cupón por referida: ${cupon} · 10% · 30 días`
+      : 'Invitación registrada');
+  }
+  await render();
+}
+
+document.getElementById('refSi')?.addEventListener('click', () => {
+  document.getElementById('refCodeBox').hidden = false;
+  document.getElementById('sRefCode').focus();
+});
+document.getElementById('refNo')?.addEventListener('click', () => finalizarAlta(null));
+document.getElementById('refFinish')?.addEventListener('click', () => {
+  const code = document.getElementById('sRefCode').value.trim();
+  if (!code) { toast('Escribí el código o elegí "Saltar este paso"', 'err'); document.getElementById('sRefCode').focus(); return; }
+  finalizarAlta(code);
+});
+document.getElementById('refSkip')?.addEventListener('click', () => finalizarAlta(null));
 
 document.getElementById('logoutBtn').addEventListener('click', async () => {
   await sb.auth.signOut();
@@ -485,6 +522,16 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
   if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
   if (error) return toast(errMessage(error), 'err');
 
+  // correo editable: si cambió, pedimos el cambio en Auth (envía confirmación al nuevo)
+  const nuevoEmail = document.getElementById('pEmailView').value.trim();
+  let correoMsg = '';
+  if (nuevoEmail && nuevoEmail.toLowerCase() !== (user.email || '').toLowerCase()) {
+    const { error: eEmail } = await sb.auth.updateUser({ email: nuevoEmail });
+    correoMsg = eEmail
+      ? 'No pudimos cambiar el correo: ' + errMessage(eEmail)
+      : 'Te enviamos un enlace para confirmar el nuevo correo.';
+  }
+
   cerrarEdicion();
   await render();
 
@@ -497,7 +544,7 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
     document.getElementById('whatsapp')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => document.getElementById('vPhone')?.focus(), 400);
   } else {
-    toast('Datos actualizados');
+    toast(correoMsg || 'Datos actualizados');
   }
 
   // si vino desde el checkout, lo devolvemos a terminar la compra
