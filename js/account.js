@@ -545,6 +545,8 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
     const form = document.getElementById('waForm');
     if (done) done.hidden = true;
     if (form) form.hidden = false;
+    const panel = document.getElementById('dataPanel');
+    if (panel) panel.open = true;
     document.getElementById('whatsapp')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => document.getElementById('vPhone')?.focus(), 400);
   } else {

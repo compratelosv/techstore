@@ -312,6 +312,38 @@ html[data-theme="dark"] body{background:#0b1020;color:#e2e8f0}
 .acc-row span{color:var(--muted,#6b6b6b);flex:0 0 auto}
 .acc-row b{font-weight:600;text-align:right;word-break:break-word;min-width:0}
 
+/* franja de invitacion: visible arriba, sin tarjeta suelta */
+.invite-strip{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.9rem 1.1rem;margin:0 0 1rem}
+.invite-strip-main{display:flex;gap:.75rem;align-items:center;min-width:0}
+.invite-strip-ico{font-size:1.35rem;line-height:1;flex:0 0 auto}
+.invite-strip h2{margin:0 0 .1rem;font-size:1rem}
+.invite-strip p{margin:0}
+.invite-strip-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.invite-code-row{display:flex;gap:.4rem;align-items:stretch}
+.invite-code-row input{width:9.5rem;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;background:var(--card);color:var(--ink);font-weight:600;letter-spacing:.5px}
+.invite-stats{flex-basis:100%;margin:.15rem 0 0}
+@media (max-width:860px){
+  .invite-strip{align-items:stretch;padding:.85rem .9rem}
+  .invite-strip-actions{width:100%}
+  .invite-code-row{flex:1 1 100%}
+  .invite-code-row input{flex:1;width:auto}
+  .invite-strip-actions .btn{flex:1}
+}
+
+/* bloque desplegable de datos del cliente */
+.acc-details{padding:0}
+.acc-summary{cursor:pointer;display:flex;flex-direction:column;gap:.1rem;padding:1rem 1.1rem;list-style:none}
+.acc-summary::-webkit-details-marker{display:none}
+.acc-summary::after{content:'▸';position:absolute;right:1.1rem;top:1.15rem;font-size:.9rem;color:var(--muted,#6b6b6b);transition:transform .15s}
+.acc-details{position:relative}
+.acc-details[open] .acc-summary::after{transform:rotate(90deg)}
+.acc-summary span:first-child{font-weight:700;font-size:1rem}
+.acc-summary-hint{font-size:.78rem;color:var(--muted,#6b6b6b)}
+.acc-section{padding:1rem 1.1rem;border-top:1px solid var(--line)}
+.acc-section h3{font-size:.95rem;margin:0 0 .55rem}
+.acc-details .acc-section h3{margin-top:0}
+@media (max-width:860px){.acc-summary{padding:.85rem .9rem}.acc-section{padding:.85rem .9rem}}
+
 /* zona de baja de cuenta */
 .danger-zone summary{
   cursor:pointer;font-weight:600;font-size:.92rem;color:#c0392b;
