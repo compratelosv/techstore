@@ -212,6 +212,8 @@ Confirmación de asistencia del cliente el día de entrega, con reagenda obligat
 
 ## Pendientes
 
+> ⚠️ **Seguridad (pendiente):** el sitio público (`compratelosv.github.io`) expone por `git archive` en `tools/publicar.py` directorios internos: `supabase/` (migraciones + código de edge functions), `docs/` (incluye este archivo), `db/` (esquema DDL), `tools/`, `package.json`, `README.md`. No hay datos de clientes en `db/` (es solo DDL), pero conviene ocultarlos (p.ej. `.gitattributes export-ignore` o filtrar en `espejar()`).
+
 1. Registrar cuenta bancaria en Wompi y activar el comercio (bloquea cobrar de verdad).
 2. Decidir cómo cobrar montos > $1,000.
 3. Backup del **esquema** en `.sql`.
