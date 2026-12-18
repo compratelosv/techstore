@@ -850,6 +850,20 @@ Verificado con `TEC-001079`: `CF-00000001`, base $30.97 + IVA $4.03 = $35.00, en
 Pendiente para completar el membrete: razón social, giro y dirección del emisor (se cargan en
 `ts_secrets` como `fiscal_nombre`, `fiscal_giro`, `fiscal_direccion`; NIT, NRC y resolución ya están).
 
+### Datos fiscales del cliente — NIT homologado con DUI (2026-12-18)
+
+Por el art. 4 inc. 2 de la LRCECF (Decreto Legislativo No. 94, 2024), el NIT de una persona
+natural salvadoreña mayor de edad se homologa con su DUI (9 dígitos). Corrección aplicada:
+
+- **Backend**: `ts_update_my_fiscal` ahora acepta NIT de **9 dígitos** (DUI, se guarda `00000000-0`)
+  o **14 dígitos** (empresa/extranjero, `0614-000000-000-0`). Migración
+  `supabase/migrations/20261218_nit_homologado_dui.sql` aplicada y verificada en la base.
+- **Checkout**: se **quitó el campo DUI** (redundante). Queda un solo campo "NIT o DUI" obligatorio
+  para CCF, con validación 9/14 dígitos y precarga desde el perfil (`nit || dui`).
+- **Perfil** (`cuenta.html`): el NIT indica que la persona natural pone su DUI.
+- Recordatorio legal: la persona natural solo está obligada a dar DUI en compras > $25,000 o para
+  deducir gastos de renta; en el resto, el NIT homologado alcanza.
+
 ### Chat interno — membresía y borrado por persona (2026-12-08)
 
 - `ts_conversation_members` suma `hidden_at` y `cleared_at`: borrar es **por persona**, nunca global.
