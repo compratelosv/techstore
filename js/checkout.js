@@ -147,10 +147,9 @@ async function boot() {
   // Precargar los datos fiscales del perfil (CCF): se llenan una vez en la cuenta
   const prefillF = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
   prefillF('cFactName', profile?.billing_name || profile?.full_name || '');
-  prefillF('cDui', profile?.dui || '');
   prefillF('cNrc', profile?.nrc || '');
   prefillF('cFactAddr', profile?.address || '');
-  prefillF('cNit', profile?.nit || '');
+  prefillF('cNit', profile?.nit || profile?.dui || '');
 
   if (profile?.phone_verified) {
     document.getElementById('waBlock')?.remove();
@@ -286,7 +285,6 @@ function datosFactura() {
   return {
     tipo: cFact?.value || 'ninguna',
     nombre: v('cFactName'),
-    dui: v('cDui'),
     nrc: v('cNrc'),
     direccion: v('cFactAddr'),
     nit: v('cNit'),
@@ -309,23 +307,20 @@ form.addEventListener('submit', async (e) => {
 
   const fac = datosFactura();
   if (fac.tipo === 'ccf') {
-    const esEmpresa = !!fac.nit; // con NIT se factura a nombre de una empresa (sin DUI)
     const faltan = [];
-    if (!fac.nombre) faltan.push(esEmpresa ? 'razón social' : 'nombre según DUI');
+    if (!fac.nombre) faltan.push('nombre o razón social');
     if (!fac.nrc) faltan.push('NRC');
     if (!fac.direccion) faltan.push('dirección');
-    if (!fac.dui && !fac.nit) faltan.push('DUI o NIT (uno de los dos)');
+    if (!fac.nit) faltan.push('NIT o DUI');
     if (faltan.length) {
       factBox.hidden = false;
       const m = document.getElementById('factMsg');
       if (m) { m.textContent = 'Para emitir la factura hace falta: ' + faltan.join(', ') + '.'; m.className = 'fact-msg show err'; }
       return toast('Completá los datos de la factura', 'err');
     }
-    if (fac.dui && !/^\d{8}-?\d$/.test(fac.dui.replace(/\s/g, ''))) {
-      return toast('El DUI debe tener el formato 00000000-0', 'err');
-    }
-    if (fac.nit && !/^\d{4}-\d{6}-\d{3}-\d{1}$/.test(fac.nit.replace(/\s/g, ''))) {
-      return toast('El NIT debe tener el formato 0614-000000-000-0', 'err');
+    const d = fac.nit.replace(/\D/g, '');
+    if (d.length !== 9 && d.length !== 14) {
+      return toast('El NIT o DUI debe tener 9 dígitos (DUI) o 14 dígitos (NIT de empresa)', 'err');
     }
   }
 
@@ -343,7 +338,6 @@ form.addEventListener('submit', async (e) => {
       terms: true,
       nit: fac.tipo === 'ccf' ? (fac.nit || null) : null,
       nrc: fac.tipo === 'ccf' ? fac.nrc : null,
-      dui: fac.tipo === 'ccf' ? fac.dui : null,
       address: fac.tipo === 'ccf' ? fac.direccion : null,
     },
     p_shipping: pickup
@@ -472,8 +466,7 @@ window.addEventListener('pageshow', () => {
   }
   function paso4Ok() {
     if (val('cFact') !== 'ccf') return true;
-    const dui = val('cDui'), nit = val('cNit');
-    return !!(val('cFactName') && val('cNrc') && val('cFactAddr') && (dui || nit));
+    return !!(val('cFactName') && val('cNrc') && val('cFactAddr') && val('cNit'));
   }
 
   function avanzar(n) {

@@ -137,8 +137,9 @@
           <input id="cFactName" autocomplete="name">
         </div>
         <div class="field">
-          <label for="cDui">DUI <span class="muted">(si sos persona natural)</span></label>
-          <input id="cDui" inputmode="numeric" placeholder="00000000-0" autocomplete="off">
+          <label for="cNit">NIT o DUI <span class="muted">(obligatorio para CCF)</span></label>
+          <input id="cNit" inputmode="numeric" placeholder="00000000-0 o 0614-000000-000-0" autocomplete="off">
+          <p class="hint" style="margin:.2rem 0 0">Persona natural: tu DUI (9 dígitos). Empresa: tu NIT (14 dígitos).</p>
         </div>
         <div class="field">
           <label for="cNrc">NRC <span class="muted">(obligatorio para CCF)</span></label>
@@ -147,10 +148,6 @@
         <div class="field">
           <label for="cFactAddr">Dirección</label>
           <input id="cFactAddr" autocomplete="street-address">
-        </div>
-        <div class="field">
-          <label for="cNit">NIT <span class="muted">(si facturás a nombre de una empresa)</span></label>
-          <input id="cNit" inputmode="numeric" placeholder="0614-000000-000-0" autocomplete="off">
         </div>
         <div class="fact-msg" id="factMsg"></div>
       </div>
@@ -182,7 +179,7 @@
 </main>
 
 <script src="vendor/supabase.js"></script>
-<script type="module" src="js/checkout.js?v=8acd3e2f"></script>
+<script type="module" src="js/checkout.js?v=1995315c"></script>
 <footer class="wrap" style="padding:2rem 1.25rem;color:var(--ink-3);font-size:.8rem;border-top:1px solid var(--line)">
   <p style="margin:.35rem 0 0">Compratelosv es un nombre comercial de <strong>PORTILLO GUTIERREZ, GUILLERMO LEONEL</strong> · NIT 0614-180189-109-2 · El Salvador.</p>
 </footer>
