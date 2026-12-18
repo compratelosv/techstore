@@ -462,16 +462,20 @@ async function finalizarAlta(codigo) {
     const r = await sb.rpc('ts_redeem_referral', { p_code: codigo });
     if (btnFinish) { btnFinish.disabled = false; btnFinish.textContent = 'Aplicar y entrar'; }
     if (btnSkip) btnSkip.disabled = false;
-    if (r.error) {
-      const msg = String(r.error?.message || '');
-      const amable = /propio|ya_referido/i.test(msg)
-        ? msg
-        : /codigo_invalido|sin_codigo/i.test(msg)
-          ? 'Ese código no existe. Revisalo o pedíselo de nuevo a tu amiga.'
-          : 'No pudimos registrar tu invitación: ' + msg;
-      toast(amable, 'err');
+
+    // fallo suave (JSON ok:false) o excepción (r.error)
+    const motivo = (r.data && r.data.ok === false && r.data.reason) || (r.error && String(r.error.message || '')) || '';
+    if (motivo) {
+      const textos = {
+        sin_codigo: 'Escribí el código de tu amiga.',
+        codigo_invalido: 'Ese código no existe. Revisalo o pedíselo de nuevo a tu amiga.',
+        propio_codigo: 'Ese es tu propio código. Pedí el de tu amiga.',
+        ya_referido: 'Ya tenés una invitación registrada.',
+      };
+      toast(textos[motivo] || 'No pudimos registrar tu invitación: ' + motivo, 'err');
       return; // permite reintentar o saltar
     }
+
     const cupon = r.data && r.data.cupon;
     toast(cupon
       ? `¡Listo! Tu cupón por referida: ${cupon} · 10% · 30 días`
