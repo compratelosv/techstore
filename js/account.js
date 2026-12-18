@@ -13,7 +13,8 @@ const signupBtn = document.getElementById('signupBtn');
 
 let modo = 'login';
 let fase = 1;
-let telPendiente = '';
+let telefonoVerificado = '';   // teléfono confirmado en el paso 2
+let telefonoToken = '';        // token de un solo uso de esa verificación
 
 function mostrarFase(n) {
   fase = n;
@@ -50,7 +51,7 @@ document.getElementById('f1Next').addEventListener('click', () => {
   mostrarFase(2);
 });
 
-/* --- paso 2: WhatsApp --- */
+/* --- paso 2: WhatsApp (obligatorio, con verificación por código) --- */
 const soloDigitos = (t) => String(t || '').replace(/[^0-9]/g, '');
 const telefonoSV = (t) => {
   let d = soloDigitos(t);
@@ -58,20 +59,69 @@ const telefonoSV = (t) => {
   return d;
 };
 
-document.getElementById('f2Next').addEventListener('click', () => {
+document.getElementById('f2Send').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
   const d = telefonoSV(document.getElementById('sPhone').value);
   if (d.length !== 8) {
     toast('Escribí un número de 8 dígitos (ej. 7123 4567)', 'err');
     document.getElementById('sPhone').focus();
     return;
   }
-  telPendiente = d;
-  mostrarFase(3);
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = 'Enviando…';
+  try {
+    const { data, error } = await sb.rpc('ts_phone_otp_send', { p_phone: d });
+    if (error) { toast(errMessage(error), 'err'); return; }
+    document.getElementById('sCodeBox').hidden = false;
+    const mode = document.getElementById('sMode');
+    mode.textContent = data.mode === 'demo'
+      ? `Modo prueba: tu código es ${data.demo_code}`
+      : 'Te lo enviamos por WhatsApp';
+    mode.style.color = data.mode === 'demo' ? 'var(--warn,#e3b341)' : 'var(--muted)';
+    if (data.mode === 'demo') document.getElementById('sCode').value = data.demo_code;
+    toast('Código enviado');
+  } catch (err) {
+    toast(errMessage(err) || 'No se pudo enviar', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
 });
 
-document.getElementById('f2Skip').addEventListener('click', () => {
-  telPendiente = '';
-  mostrarFase(3);
+document.getElementById('f2Verify').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const d = telefonoSV(document.getElementById('sPhone').value);
+  const code = document.getElementById('sCode').value.trim();
+  if (d.length !== 8) { toast('Revisá el número', 'err'); document.getElementById('sPhone').focus(); return; }
+  if (!code) { toast('Escribí el código que te llegó', 'err'); document.getElementById('sCode').focus(); return; }
+  btn.disabled = true;
+  btn.textContent = 'Verificando…';
+  try {
+    const { data, error } = await sb.rpc('ts_phone_otp_verify', { p_phone: d, p_code: code });
+    if (error) { toast(errMessage(error), 'err'); return; }
+    telefonoVerificado = data.phone;
+    telefonoToken = data.token;
+    toast('¡WhatsApp verificado!');
+    mostrarFase(3);
+  } catch (err) {
+    toast(errMessage(err) || 'No se pudo verificar', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Verificar y continuar';
+  }
+});
+
+document.getElementById('f2Resend').addEventListener('click', () => {
+  document.getElementById('f2Send').click();
+});
+
+// Enter en el número → enviar; Enter en el código → verificar
+document.getElementById('sPhone').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('f2Send').click(); }
+});
+document.getElementById('sCode').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('f2Verify').click(); }
 });
 
 /* --- ingresar --- */
@@ -271,6 +321,12 @@ signupForm.addEventListener('submit', async (e) => {
     document.getElementById('sPass').focus(); return;
   }
 
+  // El WhatsApp se verifica obligatoriamente en el paso 2: sin token no se crea la cuenta.
+  if (!telefonoVerificado || !telefonoToken) {
+    toast('Verificá tu WhatsApp antes de continuar', 'err');
+    return mostrarFase(2);
+  }
+
   signupBtn.disabled = true;
   signupBtn.textContent = 'Creando…';
   try {
@@ -283,7 +339,8 @@ signupForm.addEventListener('submit', async (e) => {
           full_name: fullName,
           nombres,
           apellidos,
-          phone: telPendiente || null,
+          phone: telefonoVerificado || null,
+          phone_token: telefonoToken || null,
         },
         emailRedirectTo: `${homeUrl}cuenta.html`,
       },
@@ -296,17 +353,8 @@ signupForm.addEventListener('submit', async (e) => {
       return setMode('login');
     }
 
-    // Con sesión activa: guardamos el teléfono y disparamos la verificación.
-    if (data.session && telPendiente) {
-      try {
-        await sb.rpc('ts_update_my_profile', {
-          p_full_name: fullName,
-          p_phone: telPendiente,
-        });
-        const { data: env } = await sb.rpc('ts_request_phone_code', { p_phone: telPendiente });
-        if (env?.code_demo) toast(`Código de prueba: ${env.code_demo}`);
-      } catch { /* la verificación también se puede hacer desde Mi cuenta */ }
-    }
+    // El teléfono ya quedó verificado en el paso 2: el trigger de la cuenta
+    // (ts_handle_new_user) reclamó el OTP y marcó phone_verified = true.
 
     if (codigoInvita && data.session) {
       try {

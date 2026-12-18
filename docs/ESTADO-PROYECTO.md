@@ -133,6 +133,12 @@ Acepta tres casos (el resto se rechaza con 42501):
 - **Cupones**: el servidor calcula el descuento desde `ts_products.price` (el navegador no puede inflarlo).
   Tope **20% por compra**. Bienvenida 10%, vence a los **30 días** (trigger `trg_promo_welcome_30d`).
   Un WhatsApp verificado = una cuenta.
+- **Registro — WhatsApp obligatorio (2026-12-18):** el paso 2 del alta ya no se puede saltar
+  (botón "Prefiero agregarlo después" eliminado). El número se verifica ahí mismo con un código OTP
+  enviado por WhatsApp; sin confirmarlo no se pasa al paso 3 (crear cuenta). Flujo anónimo de
+  pre-registro: tabla `ts_phone_otp` + RPCs `ts_phone_otp_send` / `ts_phone_otp_verify` (emiten un
+  token de un solo uso); `ts_handle_new_user` reclama el teléfono al crear la cuenta y marca
+  `phone_verified=true`. Migración: `supabase/migrations/20261218_otp_pre_registro.sql`.
 - **Vista de cupones del cliente (2026-12-09):** `ts_my_coupons` ya **no** lista los cupones de
   **bienvenida** (se aplican solos en el checkout, sin mostrarse en la cuenta) ni los ya **usados**.
   En la cuenta solo aparecen los asignados por el admin (`kind='cupon'`) o por referidos
