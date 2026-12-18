@@ -183,7 +183,7 @@ Los archivos temporales para `node` deben ir en ruta nativa (`C:/...`), no en `/
   con la service_role.
 - **Falta el esquema** (DDL de tablas, funciones, triggers y políticas). Sin él, restaurar es incompleto.
 
-## Flujo de confirmación de entrega por WhatsApp — BD + backend (2026-12-17)
+## Flujo de confirmación de entrega por WhatsApp — BD + backend + frontend (2026-12-17)
 
 Confirmación de asistencia del cliente el día de entrega, con reagenda obligatoria y regla de salida del transportista.
 
@@ -204,9 +204,11 @@ Confirmación de asistencia del cliente el día de entrega, con reagenda obligat
 - `wa-webhook` → procesa `button_reply` (confirmo / reagendar), `list_reply` (elige horario) y texto `1`/`2`/`N` de fallback. Confirma con `ts_client_confirm`, reagenda con `ts_slots_reagenda_wa` + `ts_reschedule_from_wa`.
 - 2º mensaje "ya va en camino de la mano de Repartidor #1" = evento `en_camino` ya existente (al salir de verdad).
 
-**Commit:** `92d3a25` (migraciones `20261217_confirmacion_cliente*` + edge functions).
+**Frontend (desplegado 2026-12-17):**
+- `ts_courier_route` y `ts_courier_stop` exponen `client_confirm` / `client_confirmed_at` (migraciones `20261217_confirmacion_route` y `_stop`).
+- `transporte/portal.js` (v=14): pill por pedido (✓ Confirmó / ✗ No asiste / … Sin responder), estado en el detalle de la parada, y banner de jornada con `ts_jornada_resumen` (bloque actual mañana/tarde) → «🟢 SALIR a repartir» / «🔴 NO salir».
 
-**Pendiente (Fase 3):** frontend del portal de transporte (`transporte/portal.js`) — vista por jornada con estado por cliente (✓ confirmado / ✗ no asiste / … sin responder) y resumen "X de Y confirmados → SALE / sin confirmaciones → NO SALE".
+**Commits:** `92d3a25` (BD + edge functions), `2556c44` (Fase 3 frontend), `5eda67a` (sync wa-factura). Publicado a producción.
 
 ## Pendientes
 
