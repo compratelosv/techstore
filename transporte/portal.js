@@ -153,6 +153,7 @@ async function cargar() {
   S.ordenes = data || [];
   pintarLista();
   refrescarContadores();
+  refrescarJornada();
 }
 
 function pintarLista() {
@@ -169,6 +170,11 @@ function pintarLista() {
       : `<span class="pill">${esc(etiqueta)}</span>`;
     const bultos = (o.packages || []).length;
     const escaneados = (o.packages || []).filter((p) => p.scanned).length;
+    const pillConfirm = o.client_confirm === 'confirmado'
+      ? '<span class="pill ok">✓ Confirmó</span>'
+      : o.client_confirm === 'no_asiste'
+        ? '<span class="pill bad">✗ No asiste</span>'
+        : '<span class="pill">… Sin responder</span>';
     return `<button class="parada" data-id="${o.id}">
       <div class="fila"><span class="code">${esc(o.code)}</span>
         <span class="hora">${esc(o.fecha || '')} ${esc(o.hora || '')}</span></div>
@@ -176,7 +182,7 @@ function pintarLista() {
       <div class="dir">${o.pickup_point?.name
         ? '📦 ' + esc(o.pickup_point.name)
         : esc(o.ship_line1 || '') + (o.ship_city ? ' · ' + esc(o.ship_city) : '')}</div>
-      <div class="pills">${pillEstado}
+      <div class="pills">${pillEstado}${pillConfirm}
         ${o.pickup_point?.name ? '<span class="pill ruta">punto de entrega</span>' : ''}
         ${cobrar > 0 ? `<span class="pill cobro">cobrar ${money(cobrar)}</span>` : '<span class="pill ok">Pagado</span>'}
         ${bultos ? `<span class="pill">${escaneados}/${bultos} bultos</span>` : ''}
@@ -198,6 +204,61 @@ async function refrescarContadores() {
   $('nPend').textContent = p.length;
   $('nRuta').textContent = h.filter((o) => o.status === 'en_ruta').length;
   $('nDone').textContent = d.length;
+}
+
+/* ---------------- jornada: regla de salida ---------------- */
+function bloqueActual() {
+  return new Date().getHours() < 12 ? 'manana' : 'tarde';
+}
+
+function hoySV() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${dd}`;
+}
+
+async function refrescarJornada() {
+  const el = $('jornada');
+  if (!el) return;
+  if (S.scope !== 'today') { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<div class="vacio">Calculando jornada…</div>';
+
+  const { data, error } = await sb.rpc('ts_jornada_resumen', {
+    p_courier_id: S.me.id,
+    p_fecha: hoySV(),
+    p_bloque: bloqueActual(),
+  });
+  if (error) {
+    el.innerHTML = `<div class="vacio">${esc(error.message)}</div>`;
+    return;
+  }
+  pintarJornada(data || {});
+}
+
+function pintarJornada(res) {
+  const el = $('jornada');
+  if (!el) return;
+  const total = Number(res.total || 0);
+  const conf = Number(res.confirmados || 0);
+  const no = Number(res.no_asisten || 0);
+  const sin = Number(res.sin_responder || 0);
+  const sale = res.decision === 'sale';
+  const bloque = bloqueActual();
+
+  if (!total) { el.style.display = 'none'; return; }
+
+  el.style.display = 'block';
+  el.className = 'jornada ' + (sale ? 'sale' : 'nosale');
+  el.innerHTML = `
+    <div class="j-head">
+      <span class="j-titulo">Jornada de hoy · ${bloque === 'manana' ? 'mañana' : 'tarde'}</span>
+      <span class="j-decision">${sale ? '🟢 SALIR a repartir' : '🔴 NO salir'}</span>
+    </div>
+    <div class="j-detalle"><b>${conf}</b> de <b>${total}</b> confirmaron · <b>${no}</b> no asisten · <b>${sin}</b> sin responder</div>
+    <div class="j-regla">Regla: el transportista sale si al menos 1 cliente confirma que llegará. Si nadie contesta, no sale.</div>
+  `;
 }
 
 /* ---------------- parada ---------------- */
@@ -313,6 +374,11 @@ function pintarParada(o) {
 
   const saldo = Math.max(0, Number(o.cod_amount || 0) - Number(o.cobrado || 0));
 
+  const confirmIco = o.client_confirm === 'confirmado' ? '✅' : o.client_confirm === 'no_asiste' ? '🚫' : '⏳';
+  const confirmTxt = o.client_confirm === 'confirmado' ? 'Confirmó que llegará'
+    : o.client_confirm === 'no_asiste' ? 'No podrá asistir (reagendando)'
+    : 'Aún no responde';
+
   // bultos por fase: en "listo" se escanean (retiro de bodega); en "en_ruta" ya van cargados
   const puedeCamara = ('BarcodeDetector' in window) && ('mediaDevices' in navigator);
   const scanCarga = o.scan_carga || {};
@@ -367,6 +433,7 @@ function pintarParada(o) {
     <div class="bloque">
       <h3>Cliente</h3>
       <div class="nombre">${esc(o.customer_name || 'Cliente')}</div>
+      <div class="dato"><span class="ico">${confirmIco}</span><span class="val">${esc(confirmTxt)}<small>Asistencia (WhatsApp)</small></span></div>
       <div class="dato"><span class="ico">📞</span><span class="val">${esc(o.phone || 'sin teléfono')}</span></div>
       <div class="dato"><span class="ico">📍</span><span class="val">${esc(dir || 'sin dirección')}
         <small>${punto ? 'Dirección de contacto (no es el lugar de entrega)' : 'Dirección de entrega'}</small>
