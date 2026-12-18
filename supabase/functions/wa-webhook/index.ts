@@ -66,6 +66,140 @@ const ESTADOS: Record<string, string> = {
   deleted: "error",
 };
 
+// ===== Flujo de confirmación de asistencia =====
+// El transportista escanea su jornada; el cron dispara wa-avisos con evento
+// 'confirmacion' (botones). Aquí se recibe la respuesta del cliente y se
+// registra / reagenda en la base.
+
+async function credencialesWA(): Promise<{ tok: string; pn: string } | null> {
+  const tok = (await sb.from("ts_secrets").select("value").eq("key", "whatsapp_token").maybeSingle()).data?.value ?? "";
+  const pn = (await sb.from("ts_secrets").select("value").eq("key", "whatsapp_phone_id").maybeSingle()).data?.value ?? "";
+  return tok && pn ? { tok, pn } : null;
+}
+
+async function enviarWA(cuerpo: unknown) {
+  const c = await credencialesWA();
+  if (!c) return { ok: false as const, error: "sin credenciales de WhatsApp" };
+  const r = await fetch(`https://graph.facebook.com/v20.0/${c.pn}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${c.tok}`, "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) return { ok: true as const, id: j?.messages?.[0]?.id as string };
+  return { ok: false as const, error: `${j?.error?.code ?? r.status} ${j?.error?.message ?? ""}`.slice(0, 200) };
+}
+
+async function confirmarLlegada(order_id: string, tel: string) {
+  const { error } = await sb.rpc("ts_client_confirm", { p_order_id: order_id, p_respuesta: "confirmado" });
+  if (error) return { ok: false as const, error: error.message };
+  await enviarWA({ messaging_product: "whatsapp", to: tel, type: "text",
+    text: { body: "¡Gracias por confirmar! 🚚 Te esperamos en tu horario de entrega." } });
+  return { ok: true as const };
+}
+
+async function enviarListaHorarios(tel: string, slots: any[]) {
+  const r = await enviarWA({
+    messaging_product: "whatsapp", to: tel, type: "interactive",
+    interactive: {
+      type: "list",
+      body: { text: "Elegí un nuevo horario para tu entrega:" },
+      action: {
+        button: "Ver horarios",
+        sections: [{ title: "Próximas entregas", rows: slots.map((s) => ({
+          id: String(s.id), title: `${s.date} ${s.start}`, description: s.point_name ?? "",
+        })) }],
+      },
+    },
+  });
+  if (!r.ok) {
+    const lineas = slots.map((s: any, i: number) => `${i + 1}. ${s.date} ${s.start} · ${s.point_name}`).join("\n");
+    await enviarWA({ messaging_product: "whatsapp", to: tel, type: "text",
+      text: { body: `Elegí un horario (respondé con el número):\n${lineas}` } });
+  }
+}
+
+async function marcarNoAsiste(order_id: string, tel: string) {
+  const { error } = await sb.rpc("ts_client_confirm", { p_order_id: order_id, p_respuesta: "no_asiste" });
+  if (error) return { ok: false as const, error: error.message };
+
+  const { data: slots } = await sb.rpc("ts_slots_reagenda_wa", { p_order_id: order_id });
+  const lista = Array.isArray(slots) ? slots : [];
+  if (!lista.length) {
+    await enviarWA({ messaging_product: "whatsapp", to: tel, type: "text",
+      text: { body: "Por ahora no hay cupos. Te avisamos para reagendar tu entrega." } });
+    return { ok: true as const };
+  }
+  await enviarListaHorarios(tel, lista);
+  return { ok: true as const };
+}
+
+async function pedidoDelDia(tel: string): Promise<string | null> {
+  const { data: perfil } = await sb.from("ts_profiles").select("id").eq("phone", tel).maybeSingle();
+  if (!perfil?.id) return null;
+  const { data: pedido } = await sb.from("ts_orders").select("id")
+    .eq("user_id", perfil.id).in("status", ["pagado","en_preparacion","listo","en_ruta"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return pedido?.id ?? null;
+}
+
+async function pedidoPendienteReagenda(tel: string): Promise<string | null> {
+  const { data: perfil } = await sb.from("ts_profiles").select("id").eq("phone", tel).maybeSingle();
+  if (!perfil?.id) return null;
+  const { data: pedido } = await sb.from("ts_orders").select("id")
+    .eq("user_id", perfil.id).eq("client_confirm", "no_asiste")
+    .in("status", ["pagado","en_preparacion","listo","en_ruta"])
+    .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  return pedido?.id ?? null;
+}
+
+async function procesarSeleccionSlot(slot_id: string, tel: string) {
+  const pid = await pedidoPendienteReagenda(tel);
+  if (!pid) return { ok: false as const, error: "pedido pendiente no encontrado" };
+
+  const { data, error } = await sb.rpc("ts_reschedule_from_wa", { p_order_id: pid, p_slot_id: slot_id });
+  if (error) {
+    await enviarWA({ messaging_product: "whatsapp", to: tel, type: "text",
+      text: { body: "Ese horario ya no está disponible, elegí otro por favor." } });
+    await marcarNoAsiste(pid, tel);
+    return { ok: false as const, error: error.message };
+  }
+  const d = (data ?? {}) as any;
+  await enviarWA({ messaging_product: "whatsapp", to: tel, type: "text",
+    text: { body: `¡Listo! Reagendamos tu entrega para el ${d.fecha ?? ""} a las ${d.hora ?? ""}${d.punto ? " en " + d.punto : ""}. Gracias.` } });
+  return { ok: true as const };
+}
+
+async function despacharRespuesta(m: any, de: string) {
+  const br = m.interactive?.button_reply?.id as string | undefined;
+  const lr = m.interactive?.list_reply?.id as string | undefined;
+  const txt = (m.text?.body ?? "").trim();
+
+  if (br) {
+    if (br.startsWith("conf_")) return confirmarLlegada(br.slice(5), de);
+    if (br.startsWith("reag_")) return marcarNoAsiste(br.slice(5), de);
+    return { ok: false as const, error: "botón desconocido" };
+  }
+  if (lr) return procesarSeleccionSlot(lr, de);
+
+  if (/^[12]$/.test(txt)) {
+    const pid = await pedidoDelDia(de);
+    if (!pid) return { ok: false as const, error: "sin pedido" };
+    if (txt === "1") return confirmarLlegada(pid, de);
+    return marcarNoAsiste(pid, de);
+  }
+  if (/^\d+$/.test(txt) && Number(txt) >= 3) {
+    const pid = await pedidoPendienteReagenda(de);
+    if (!pid) return { ok: false as const, error: "sin pedido pendiente" };
+    const { data: slots } = await sb.rpc("ts_slots_reagenda_wa", { p_order_id: pid });
+    const lista = Array.isArray(slots) ? slots : [];
+    const idx = Number(txt) - 1;
+    if (lista[idx]) return procesarSeleccionSlot(String(lista[idx].id), de);
+    return { ok: false as const, error: "opción inválida" };
+  }
+  return { ok: true as const };
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
 
@@ -142,6 +276,9 @@ Deno.serve(async (req) => {
           if (error && !String(error.message).includes("duplicate")) {
             console.error("no se pudo guardar el entrante", error.message);
           }
+
+          // Flujo de confirmación: respuestas de botones / lista / texto.
+          await despacharRespuesta(m, de).catch((e) => console.error("despacho de respuesta", e));
         }
 
         // b) Estados de entrega de lo que enviamos

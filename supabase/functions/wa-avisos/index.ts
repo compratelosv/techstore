@@ -7,7 +7,8 @@
 // - Los avisos usan plantilla aprobada; si Meta todavía no la aprobó (132001)
 //   caen a texto libre (solo válido dentro de la ventana de 24 h).
 // - 'ticket' arma un PDF interno (sin valor fiscal), lo guarda en el bucket
-//   privado ts-documentos y lo envía como documento.
+//   privado ts-documentos y lo envía como enlace firmado en plantilla (el adjunto
+//   directo lo rechaza Meta con 131047 fuera de la ventana de 24 h).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 
@@ -173,28 +174,113 @@ async function enviarTicket(o: any, c: { tok: string; pn: string }, tel: string)
   });
   if (up.error) { console.error("no se pudo subir el ticket", up.error.message); return { ok: false as const, error: up.error.message }; }
 
-  const firmada = await sb.storage.from("ts-documentos").createSignedUrl(ruta, 3600);
+  const firmada = await sb.storage.from("ts-documentos").createSignedUrl(ruta, 30 * 86400);
   if (firmada.error || !firmada.data?.signedUrl) return { ok: false as const, error: "no se pudo firmar la URL" };
+  const link = firmada.data.signedUrl;
 
-  const res = await enviar({
-    messaging_product: "whatsapp",
-    to: tel,
-    type: "document",
-    document: {
-      link: firmada.data.signedUrl,
-      filename: `Ticket-Compratelosv-${codigo(o)}.pdf`,
-      caption: `Ticket de compra · pedido ${codigo(o)}`,
+  // Enlace firmado en plantilla 'comprobante_link' (el adjunto directo lo rebota Meta con 131047).
+  const nombre = primerNombre(o.customer_name);
+  const esErrorPlantilla = (code: number | undefined) =>
+    code === 132001 || code === 132000 || code === 132005 || code === 131047;
+
+  let res = await enviar({
+    messaging_product: "whatsapp", to: tel, type: "template",
+    template: {
+      name: "comprobante_link", language: { code: "es" },
+      components: [{ type: "body", parameters: [
+        { type: "text", text: nombre },
+        { type: "text", text: codigo(o) },
+        { type: "text", text: link },
+      ] }],
     },
   }, c);
 
+  let via = "plantilla";
+  let plantillaUsada: string | null = "comprobante_link";
+
+  if (!res.ok && esErrorPlantilla(res.code)) {
+    // fallback 1: documento_pedido (2 vars, aviso sin enlace)
+    const r2 = await enviar({
+      messaging_product: "whatsapp", to: tel, type: "template",
+      template: {
+        name: "documento_pedido", language: { code: "es" },
+        components: [{ type: "body", parameters: [
+          { type: "text", text: nombre },
+          { type: "text", text: codigo(o) },
+        ] }],
+      },
+    }, c);
+    if (r2.ok) {
+      res = r2;
+      plantillaUsada = "documento_pedido";
+    } else {
+      // fallback 2: texto libre (solo dentro de la ventana de 24 h)
+      const alt = await enviar({
+        messaging_product: "whatsapp", to: tel, type: "text",
+        text: { body: `Hola ${nombre}, acá está el ticket de tu pedido ${codigo(o)}:\n${link}`, preview_url: true },
+      }, c);
+      via = "texto libre";
+      plantillaUsada = null;
+      res = alt.ok ? alt : { ...alt, error: `${res.error} | documento: ${r2.error} | texto: ${alt.error}` };
+    }
+  }
+
   await sb.from("ts_outbound_messages").insert({
-    channel: "whatsapp", order_id: o.id, template: null, phone: tel,
-    body: `Ticket de compra (PDF) · pedido ${codigo(o)}`,
+    channel: "whatsapp", order_id: o.id, template: plantillaUsada, template_lang: plantillaUsada ? "es" : null,
+    phone: tel,
+    body: `Ticket de compra (enlace) · pedido ${codigo(o)}`,
     status: res.ok ? "enviado" : "error", provider_id: res.ok ? res.id : null,
     sent_at: res.ok ? new Date().toISOString() : null, error: res.ok ? null : res.error,
   });
 
   return res;
+}
+
+// ---------- CONFIRMACIÓN DE LLEGADA (botones interactivos) ----------
+// Mensaje interactivo con dos botones (solo uno seleccionable). Fuera de la
+// ventana de 24 h Meta exige plantilla interactiva aprobada; si la rechaza,
+// cae a texto libre numerado (1 = confirmo, 2 = reagendar) que el webhook
+// también entiende.
+async function enviarConfirmacion(o: any, c: { tok: string; pn: string }, tel: string) {
+  const nombre = primerNombre(o.customer_name);
+  const cod = codigo(o);
+  const esErrorPlantilla = (code: number | undefined) =>
+    code === 132001 || code === 132000 || code === 132005 || code === 131047;
+
+  let res = await enviar({
+    messaging_product: "whatsapp", to: tel, type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: `Hola ${nombre}, hoy entregamos tu pedido *${cod}* 📦\nTocá una opción para confirmar tu asistencia.` },
+      action: {
+        buttons: [
+          { type: "reply", reply: { id: `conf_${o.id}`, title: "Confirmo que llegaré" } },
+          { type: "reply", reply: { id: `reag_${o.id}`, title: "Quiero reagendar" } },
+        ],
+      },
+    },
+  }, c);
+
+  let via = "interactivo";
+
+  if (!res.ok && esErrorPlantilla(res.code)) {
+    const alt = await enviar({
+      messaging_product: "whatsapp", to: tel, type: "text",
+      text: { preview_url: false, body: `Hola ${nombre}, hoy entregamos tu pedido *${cod}* 📦\n\nRespondé:\n1️⃣ Confirmo que sí llegaré\n2️⃣ No podré asistir, quiero reagendar` },
+    }, c);
+    via = "texto libre";
+    res = alt.ok ? alt : { ...alt, error: `${res.error} | texto: ${alt.error}` };
+  }
+
+  // 'template' se usa aquí como marcador interno para el dedupe del cron.
+  await sb.from("ts_outbound_messages").insert({
+    channel: "whatsapp", order_id: o.id, template: "confirmacion", template_lang: null,
+    phone: tel, body: `Confirmación de asistencia · pedido ${cod}`,
+    status: res.ok ? "enviado" : "error", provider_id: res.ok ? res.id : null,
+    sent_at: res.ok ? new Date().toISOString() : null, error: res.ok ? null : res.error,
+  });
+
+  return { res, via };
 }
 
 Deno.serve(async (req) => {
@@ -208,7 +294,7 @@ Deno.serve(async (req) => {
 
   const { order_id, evento } = body ?? {};
   if (!order_id) return json({ error: "falta order_id" }, 400);
-  if (evento !== "ticket" && !EVENTOS[String(evento)]) return json({ error: "evento inválido" }, 400);
+  if (evento !== "ticket" && evento !== "confirmacion" && !EVENTOS[String(evento)]) return json({ error: "evento inválido" }, 400);
 
   const { data: o, error } = await sb.from("ts_orders")
     .select("id,code,status,total,subtotal,shipping_cost,customer_name,customer_phone,ship_line1,ship_city,ship_department,user_id,created_at,courier_id")
@@ -234,6 +320,11 @@ Deno.serve(async (req) => {
   if (evento === "ticket") {
     const res = await enviarTicket(o, c, tel);
     return json({ enviado: res.ok, tipo: "ticket", telefono: tel, error: res.ok ? null : res.error });
+  }
+
+  if (evento === "confirmacion") {
+    const r = await enviarConfirmacion(o, c, tel);
+    return json({ enviado: r.res.ok, via: r.via, telefono: tel, error: r.res.ok ? null : r.res.error });
   }
 
   if (String(o.status) === "cancelado" && evento !== "compra") return json({ omitido: "pedido cancelado" });
