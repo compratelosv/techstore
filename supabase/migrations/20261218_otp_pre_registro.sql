@@ -100,7 +100,7 @@ begin
     order by created_at desc limit 1;
   if not found then raise exception 'Pedí un código nuevo'; end if;
   if v_row.expires_at < now() then raise exception 'El código venció. Pedí otro.'; end if;
-  if v_row.attempts >= 5 then raise exception 'Demasiados intentos con ese código. Pedí otro.'; end if;
+  if v_row.attempts >= 3 then raise exception 'Demasiados intentos con ese código. Pedí otro.'; end if;
   if trim(p_code) <> v_row.code then
     update ts_phone_otp set attempts = attempts + 1 where id = v_row.id;
     raise exception 'Código incorrecto';

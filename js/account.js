@@ -74,11 +74,7 @@ function pintarTimer() {
   if (!t) return;
   const restante = otpDeadline - Date.now();
   if (restante <= 0) {
-    t.textContent = 'Código vencido — pedí uno nuevo';
-    t.style.color = 'var(--err,#e33)';
-    document.getElementById('sCode').disabled = true;
-    document.getElementById('f2Verify').disabled = true;
-    pararTimer();
+    bloquearCodigo('Código vencido — pedí uno nuevo');
     return;
   }
   const s = Math.ceil(restante / 1000);
@@ -114,6 +110,15 @@ function mostrarAyuda() {
       a.hidden = true;
     }
   }
+}
+
+/* --- bloquea el campo de código (vencido o 3 fallos) --- */
+function bloquearCodigo(texto) {
+  const t = document.getElementById('sTimer');
+  if (t) { t.textContent = texto; t.style.color = 'var(--err,#e33)'; }
+  document.getElementById('sCode').disabled = true;
+  document.getElementById('f2Verify').disabled = true;
+  pararTimer();
 }
 
 document.getElementById('f2Send').addEventListener('click', async (e) => {
@@ -163,7 +168,10 @@ document.getElementById('f2Verify').addEventListener('click', async (e) => {
       const msg = errMessage(error) || '';
       if (/incorrecto|intentos/i.test(msg)) fallosCodigo += 1;
       toast(msg || 'Código incorrecto', 'err');
-      if (fallosCodigo >= 3) mostrarAyuda();
+      if (fallosCodigo >= 3) {
+        mostrarAyuda();
+        bloquearCodigo('Código bloqueado — pedí uno nuevo');
+      }
       return;
     }
     fallosCodigo = 0;
@@ -176,8 +184,8 @@ document.getElementById('f2Verify').addEventListener('click', async (e) => {
   } catch (err) {
     toast(errMessage(err) || 'No se pudo verificar', 'err');
   } finally {
-    btn.disabled = false;
     btn.textContent = 'Verificar y continuar';
+    if (fallosCodigo < 3) btn.disabled = false;
   }
 });
 
