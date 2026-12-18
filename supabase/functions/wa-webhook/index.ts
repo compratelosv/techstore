@@ -134,20 +134,24 @@ async function marcarNoAsiste(order_id: string, tel: string) {
   return { ok: true as const };
 }
 
+// WhatsApp entrega el teléfono en E.164 (503XXXXXXXX); la BD guarda el número
+// local (XXXXXXXX). Normalizamos para que las búsquedas coincidan.
+function telLocal(tel: string): string {
+  return (tel ?? "").replace(/^503(?=\d{8}$)/, "");
+}
+
 async function pedidoDelDia(tel: string): Promise<string | null> {
-  const { data: perfil } = await sb.from("ts_profiles").select("id").eq("phone", tel).maybeSingle();
-  if (!perfil?.id) return null;
+  const local = telLocal(tel);
   const { data: pedido } = await sb.from("ts_orders").select("id")
-    .eq("user_id", perfil.id).in("status", ["pagado","en_preparacion","listo","en_ruta"])
+    .eq("customer_phone", local).in("status", ["pagado","en_preparacion","listo","en_ruta"])
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   return pedido?.id ?? null;
 }
 
 async function pedidoPendienteReagenda(tel: string): Promise<string | null> {
-  const { data: perfil } = await sb.from("ts_profiles").select("id").eq("phone", tel).maybeSingle();
-  if (!perfil?.id) return null;
+  const local = telLocal(tel);
   const { data: pedido } = await sb.from("ts_orders").select("id")
-    .eq("user_id", perfil.id).eq("client_confirm", "no_asiste")
+    .eq("customer_phone", local).eq("client_confirm", "no_asiste")
     .in("status", ["pagado","en_preparacion","listo","en_ruta"])
     .order("updated_at", { ascending: false }).limit(1).maybeSingle();
   return pedido?.id ?? null;
@@ -252,16 +256,11 @@ Deno.serve(async (req) => {
             (m.image ? "[imagen]" : m.audio ? "[audio]" : m.document ? "[documento]" : m.sticker ? "[sticker]" : null);
 
           // ¿El remitente es un cliente conocido? Se enlaza el pedido más reciente.
-          const { data: perfil } = await sb
-            .from("ts_profiles").select("id").eq("phone", de).maybeSingle();
-
-          let order_id: string | null = null;
-          if (perfil?.id) {
-            const { data: pedido } = await sb
-              .from("ts_orders").select("id").eq("user_id", perfil.id)
-              .order("created_at", { ascending: false }).limit(1).maybeSingle();
-            order_id = pedido?.id ?? null;
-          }
+          const local = telLocal(de);
+          const { data: pedidoEnlazado } = await sb
+            .from("ts_orders").select("id").eq("customer_phone", local)
+            .order("created_at", { ascending: false }).limit(1).maybeSingle();
+          const order_id: string | null = pedidoEnlazado?.id ?? null;
 
           const { error } = await sb.from("ts_wa_inbox").insert({
             phone: de,
